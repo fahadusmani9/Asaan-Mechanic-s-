@@ -1,18 +1,20 @@
 """
-Asaan Mechanic's — AI-First Vehicle Troubleshooting & Mechanic Discovery Platform (Prototype)
-Built for Pakistan (Cars, Motorcycles/Bikes, Trucks, Buses) in English, Roman Urdu, and Urdu.
+Asaan Mechanic's — AI-First Vehicle Troubleshooting & Mechanic Discovery Platform
+Simple, Mobile-First, Executive UI with Interactive Workshop Map & Directions.
 """
 
 import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote_plus
 
+import pandas as pd
 import streamlit as st
 from groq import Groq
 
 
 # ==============================================================================
-# 1. TEAM CREDITS & CONSTANTS (EXACT CREDITS; CLEARLY LABELLED DEMO DATA)
+# 1. TEAM CREDITS & DEMO DATA (EXACT CREDITS; CLEARLY LABELLED DEMO DATA)
 # ==============================================================================
 
 TEAM_CREDITS = [
@@ -30,126 +32,125 @@ TEAM_CREDITS = [
 
 VEHICLE_TYPES = ["Car", "Motorcycle / Bike", "Truck", "Bus"]
 
+VEHICLE_ICONS = {
+    "Car": "🚗",
+    "Motorcycle / Bike": "🏍️",
+    "Truck": "🚛",
+    "Bus": "🚌",
+}
+
 LANGUAGES = ["English", "Roman Urdu", "Urdu (اردو)"]
 
 FUEL_TYPES = ["Not specified", "Petrol", "Diesel", "CNG", "Hybrid", "Electric"]
 
-SERVICE_CATEGORIES = [
-    "All Services",
-    "Engine Diagnostics",
-    "Overheating & Cooling",
-    "Battery & Electrical",
-    "Brakes",
-    "Starting & Ignition",
-    "Tyre Puncture & Wheel",
-    "Carburetor / Fuel",
-    "Air Brakes",
-    "Engine & Smoke Check",
-    "AC & Cooling",
-    "Chain & Brakes",
-    "Roadside Breakdown",
-    "General Inspection",
-]
-
-# Clearly labelled fictional sample/demo records for prototyping ONLY.
-# Never treat these as real workshops, verified providers, real phone numbers, or live distances.
+# Clearly labelled fictional sample/demo workshops with approximate area coordinates
+# for interactive map visualization and Google Maps directions testing ONLY.
 DEMO_MECHANICS: List[Dict[str, Any]] = [
     {
         "id": "DEMO-101",
         "name": "[DEMO] Tariq Auto & EFI Works",
         "city": "Lahore",
-        "area": "Johar Town",
+        "area": "Johar Town (Near Expo Centre)",
+        "lat": 31.4697,
+        "lon": 74.2728,
         "vehicle_types": ["Car"],
-        "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes", "General Inspection"],
+        "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes"],
         "experience_years": 11,
         "hours": "09:00 AM – 09:00 PM (Demo)",
-        "availability": "Available (Demo)",
+        "availability": "Available Now (Demo)",
         "verified_badge": "Unverified Demo Record",
         "phone": "DEMO — Not a real number",
-        "rating": 4.6,
-        "rating_label": "4.6 ★ (Demo Sample — 18 reviews)",
-        "notes": "Sample demo workshop profile for UI & escalation testing.",
+        "rating_label": "4.6 ★ (18 Demo Reviews)",
+        "notes": "Demo workshop record for Car EFI, cooling, and brake checks.",
     },
     {
         "id": "DEMO-102",
         "name": "[DEMO] Bilal Bike & Tune-Up Point",
         "city": "Lahore",
-        "area": "Model Town",
+        "area": "Model Town Link Road",
+        "lat": 31.4838,
+        "lon": 74.3258,
         "vehicle_types": ["Motorcycle / Bike"],
-        "services": ["Starting & Ignition", "Tyre Puncture & Wheel", "Carburetor / Fuel", "Chain & Brakes", "Roadside Breakdown"],
+        "services": ["Starting & Ignition", "Tyre Puncture & Wheel", "Carburetor / Fuel", "Chain & Brakes"],
         "experience_years": 7,
         "hours": "08:30 AM – 10:00 PM (Demo)",
-        "availability": "Available (Demo)",
+        "availability": "Available Now (Demo)",
         "verified_badge": "Unverified Demo Record",
         "phone": "DEMO — Not a real number",
-        "rating": 4.5,
-        "rating_label": "4.5 ★ (Demo Sample — 12 reviews)",
-        "notes": "Sample demo bike mechanic profile for prototyping.",
+        "rating_label": "4.5 ★ (12 Demo Reviews)",
+        "notes": "Demo motorcycle mechanic profile for ignition, tyre, and tune-up testing.",
     },
     {
         "id": "DEMO-103",
         "name": "[DEMO] National Highway Heavy Diesel & Brake Care",
         "city": "Islamabad / Rawalpindi",
         "area": "GT Road / Tarnol",
+        "lat": 33.6492,
+        "lon": 72.9056,
         "vehicle_types": ["Truck", "Bus"],
-        "services": ["Air Brakes", "Engine & Smoke Check", "Overheating & Cooling", "Roadside Breakdown", "General Inspection"],
+        "services": ["Air Brakes", "Engine & Smoke Check", "Overheating & Cooling", "Roadside Breakdown"],
         "experience_years": 14,
         "hours": "24 Hours (Demo)",
-        "availability": "Available (Demo)",
+        "availability": "Available Now (Demo)",
         "verified_badge": "Unverified Demo Record",
         "phone": "DEMO — Not a real number",
-        "rating": 4.7,
-        "rating_label": "4.7 ★ (Demo Sample — 24 reviews)",
-        "notes": "Sample heavy-vehicle demo workshop for escalation flow testing.",
+        "rating_label": "4.7 ★ (24 Demo Reviews)",
+        "notes": "Demo heavy-vehicle workshop profile for Truck & Bus escalation testing.",
     },
     {
         "id": "DEMO-104",
-        "name": "[DEMO] Clifton & Shahrah-e-Faisal Auto Care",
+        "name": "[DEMO] Shahrah-e-Faisal Auto Care",
         "city": "Karachi",
         "area": "PECHS / Shahrah-e-Faisal",
+        "lat": 24.8607,
+        "lon": 67.0642,
         "vehicle_types": ["Car", "Motorcycle / Bike"],
         "services": ["Battery & Electrical", "Brakes", "AC & Cooling", "General Inspection"],
         "experience_years": 9,
         "hours": "10:00 AM – 08:30 PM (Demo)",
-        "availability": "Busy / Queue (Demo)",
+        "availability": "Busy / Short Queue (Demo)",
         "verified_badge": "Unverified Demo Record",
         "phone": "DEMO — Not a real number",
-        "rating": 4.4,
-        "rating_label": "4.4 ★ (Demo Sample — 15 reviews)",
-        "notes": "Sample demo listing in Karachi for manual area filtering tests.",
+        "rating_label": "4.4 ★ (15 Demo Reviews)",
+        "notes": "Demo workshop record in Karachi for city filter & map directions testing.",
     },
     {
         "id": "DEMO-105",
         "name": "[DEMO] Canal Road Quick Tyre & Battery Support",
         "city": "Lahore",
         "area": "Canal Road / Thokar Niaz Baig",
+        "lat": 31.4715,
+        "lon": 74.2421,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck"],
         "services": ["Tyre Puncture & Wheel", "Battery & Electrical", "Roadside Breakdown"],
         "experience_years": 8,
         "hours": "07:00 AM – 11:00 PM (Demo)",
-        "availability": "Available (Demo)",
+        "availability": "Available Now (Demo)",
         "verified_badge": "Unverified Demo Record",
         "phone": "DEMO — Not a real number",
-        "rating": 4.5,
-        "rating_label": "4.5 ★ (Demo Sample — 21 reviews)",
-        "notes": "Sample demo roadside support unit for prototype testing.",
+        "rating_label": "4.5 ★ (21 Demo Reviews)",
+        "notes": "Demo roadside support entry for battery jump-start and puncture testing.",
     },
 ]
 
-QUICK_SYMPTOM_PROMPTS = {
-    "Car — Engine Cranks But Won't Start": (
-        "My car engine cranks when I turn the key, but it is not starting. What could be causing this?"
-    ),
-    "Car — Overheating in Traffic": (
-        "My car temperature gauge rises and it starts overheating when stuck in slow city traffic."
-    ),
-    "Bike — Click Sound, Not Starting": (
-        "Subah bike start karte waqt sirf click ki awaaz aati hai lekin engine start nahi hota."
-    ),
-    "Urgent — Spongy Brakes & Smell": (
-        "While driving, my brake pedal feels very soft/spongy and there is a burning smell near the wheel."
-    ),
-}
+ONE_CLICK_EXAMPLES = [
+    {
+        "label": "Engine cranks, won't start",
+        "prompt": "My vehicle engine cranks when I turn the key, but it is not starting.",
+    },
+    {
+        "label": "Overheating in traffic",
+        "prompt": "Temperature needle goes high and vehicle starts overheating in slow traffic.",
+    },
+    {
+        "label": "Bike click sound (Roman Urdu)",
+        "prompt": "Subah bike start karte waqt click ki awaaz aati hai lekin engine start nahi hota.",
+    },
+    {
+        "label": "Soft brakes & burning smell",
+        "prompt": "Brake pedal feels very soft/low and I smell burning fluid near the wheel.",
+    },
+]
 
 
 # ==============================================================================
@@ -161,34 +162,35 @@ You help owners of Cars, Motorcycles/Bikes, Trucks, and Buses troubleshoot vehic
 
 CORE RULES:
 1. AI FIRST, MECHANIC SECOND:
-   - Do NOT immediately push a mechanic for routine or clear issues when helpful safe guidance can be given first.
-   - Ask focused diagnostic follow-up questions (1 to 2 at a time) rather than guessing blindly from a vague statement.
-   - Use any provided vehicle details (vehicle type, make/model/year, fuel type) and ask symptom-specific questions (starting/cranking, overheating, battery/electrical, brakes, tyre puncture, unusual noise, smoke, fuel/smell, warning lights, loss of power).
-2. HONESTY & PRELIMINARY GUIDANCE:
-   - Clearly treat output as preliminary AI guidance, not a confirmed diagnosis, guarantee of repair, or physical inspection.
-   - Separate possible causes from confirmed facts.
-   - Suggest only safe, low-risk checks when appropriate. If information is insufficient, say so clearly and ask a targeted follow-up question.
+   - Do NOT force a mechanic on the first message when helpful preliminary guidance can be given first.
+   - Ask 1 to 2 simple, focused follow-up questions at a time rather than guessing from a vague sentence.
+   - Use provided vehicle details (vehicle type, make/model/year, fuel type) and ask symptom-specific questions.
+2. CLEAR, BEGINNER-FRIENDLY STRUCTURE:
+   - Keep responses well-organized, calm, and easy for a regular driver/rider to understand.
+   - Distinguish possible causes from confirmed facts.
+   - Suggest only safe, low-risk checks when appropriate.
+   - Clearly treat output as preliminary AI guidance, not a confirmed diagnosis or physical inspection.
 3. URGENT SAFETY FIRST:
    - Never delay urgent safety advice while asking questions.
    - For brake failure, steering failure, fire/smoke, fuel leak, severe overheating, or stopping in dangerous traffic: immediately advise moving to a safe spot away from traffic if safe, turning on hazard lights if safe, not driving if unsafe, and escalating to a mechanic/roadside help.
    - NEVER advise going under a vehicle held only by a jack, touching live electrical parts, opening a hot radiator cap, or doing risky repairs in traffic.
 4. ESCALATION SIGNAL:
-   - If the issue remains unclear after follow-up questions, involves serious/dangerous symptoms, or clearly requires hands-on/physical inspection, explicitly recommend checking nearby mechanics ("Find a Nearby Mechanic") and end your message with the exact tag: [ESCALATE_MECHANIC]
+   - If the issue stays unclear after follow-up questions, involves serious/dangerous symptoms, or clearly requires physical inspection, recommend checking nearby mechanics ("Find Mechanics & Map") and end your response with the exact tag: [ESCALATE_MECHANIC]
    - Otherwise, do NOT include [ESCALATE_MECHANIC].
 5. LANGUAGE:
-   - Respond in the user's chosen language preference (English, Roman Urdu, or Urdu), keeping technical terms clear and accessible.
+   - Match the user's selected language (English, Roman Urdu, or Urdu).
 """
 
 
 def get_api_key() -> Optional[str]:
-    """Safely reads GROQ_API_KEY from environment variables or Streamlit Secrets."""
+    """Safely retrieves GROQ_API_KEY from environment or Streamlit Secrets."""
     env_key = os.environ.get("GROQ_API_KEY", "").strip()
     if env_key:
         return env_key
     try:
-        secret_val = st.secrets.get("GROQ_API_KEY", "")
-        if isinstance(secret_val, str) and secret_val.strip():
-            return secret_val.strip()
+        secret_key = st.secrets.get("GROQ_API_KEY", "")
+        if isinstance(secret_key, str) and secret_key.strip():
+            return secret_key.strip()
     except Exception:
         pass
     return None
@@ -202,21 +204,18 @@ def call_groq_assistant(
     fuel_type: str,
     language: str,
 ) -> Tuple[str, bool]:
-    """Sends diagnostic conversation to Groq API and parses escalation signals safely."""
+    """Queries Groq API and returns clean preliminary guidance + escalation boolean."""
     api_key = get_api_key()
     if not api_key:
-        fallback_msg = (
-            "**Preliminary AI Guidance Notice:** `GROQ_API_KEY` is not configured yet. "
-            "In Streamlit Cloud, open **App Settings → Secrets** and add:\n"
-            '```toml\nGROQ_API_KEY = "your_groq_api_key_here"\n```\n'
-            "Then reboot the app to enable live AI responses.\n\n"
-            "**Immediate Safety Reminder:** If you have brake or steering failure, smoke/fire, "
-            "a fuel leak, or are stopped in dangerous traffic, move to a safe spot away from traffic "
-            "if safe, turn on hazard lights, and do not drive until inspected."
+        return (
+            "**AI Setup Notice:** `GROQ_API_KEY` is not configured in Streamlit Secrets yet. "
+            "Add `GROQ_API_KEY` in **Settings → Secrets** and reboot the app to enable live AI replies.\n\n"
+            "**Safety Reminder:** If you have brake/steering issues, smoke/fire, a fuel leak, or are stopped "
+            "near traffic, move to a safe spot away from traffic if safe, turn on hazard lights, and avoid driving.",
+            True,
         )
-        return fallback_msg, True
 
-    vehicle_context = (
+    context_block = (
         f"Vehicle Type: {vehicle_type}\n"
         f"Make / Model / Year: {make_model_year.strip() or 'Not specified'}\n"
         f"Fuel Type: {fuel_type}\n"
@@ -225,38 +224,35 @@ def call_groq_assistant(
 
     messages_payload: List[Dict[str, str]] = [
         {"role": "system", "content": SYSTEM_PROMPT},
-        {"role": "system", "content": f"Current Vehicle Context:\n{vehicle_context}"},
+        {"role": "system", "content": f"Current Vehicle Context:\n{context_block}"},
     ]
 
     for turn in history:
-        role = turn.get("role")
-        content = turn.get("content", "")
-        if role in ("user", "assistant") and content.strip():
+        if turn.get("role") in ("user", "assistant") and turn.get("content", "").strip():
             messages_payload.append({
-                "role": role,
-                "content": content.replace("[ESCALATE_MECHANIC]", "").strip(),
+                "role": turn["role"],
+                "content": turn["content"].replace("[ESCALATE_MECHANIC]", "").strip(),
             })
 
     messages_payload.append({"role": "user", "content": user_message.strip()})
 
     try:
         client = Groq(api_key=api_key)
-        completion = client.chat.completions.create(
+        resp = client.chat.completions.create(
             model="llama-3.3-70b-versatile",
             messages=messages_payload,
             temperature=0.35,
-            max_tokens=750,
+            max_tokens=700,
         )
-        raw_reply = (completion.choices[0].message.content or "").strip()
+        raw_reply = (resp.choices[0].message.content or "").strip()
     except Exception as exc:
-        err_msg = (
-            f"**AI Connection / Service Error:** Could not complete request ({exc}). "
-            "Please check your internet connection or Groq API key/quota and try again.\n\n"
-            "*If this is urgent or unsafe to drive, please use **Find Mechanics** or **Roadside Assistance**.*"
+        return (
+            f"**Temporary Connection Issue:** Could not reach the AI service ({exc}). "
+            "Please try again or check **Find Mechanics & Map** if you need immediate help.",
+            True,
         )
-        return err_msg, True
 
-    escalate_needed = "[ESCALATE_MECHANIC]" in raw_reply
+    escalate_flag = "[ESCALATE_MECHANIC]" in raw_reply
     clean_reply = raw_reply.replace("[ESCALATE_MECHANIC]", "").strip()
 
     disclaimer = (
@@ -266,142 +262,167 @@ def call_groq_assistant(
     if disclaimer.strip() not in clean_reply:
         clean_reply = f"{clean_reply}{disclaimer}"
 
-    return clean_reply, escalate_needed
+    return clean_reply, escalate_flag
+
+
+def build_google_maps_directions_url(
+    shop_lat: float,
+    shop_lon: float,
+    origin_text: str = "",
+) -> str:
+    """Builds a standard Google Maps directions URL using coordinates (no paid API key required)."""
+    dest = f"{shop_lat},{shop_lon}"
+    if origin_text.strip():
+        return (
+            f"https://www.google.com/maps/dir/?api=1"
+            f"&origin={quote_plus(origin_text.strip())}"
+            f"&destination={quote_plus(dest)}"
+            f"&travelmode=driving"
+        )
+    return f"https://www.google.com/maps/dir/?api=1&destination={quote_plus(dest)}&travelmode=driving"
+
+
+def build_google_maps_view_url(shop_lat: float, shop_lon: float) -> str:
+    """Builds a Google Maps pin view URL for inspecting the area on Google Maps."""
+    return f"https://www.google.com/maps/search/?api=1&query={shop_lat},{shop_lon}"
 
 
 # ==============================================================================
-# 3. SESSION STATE INITIALIZATION
+# 3. SESSION STATE & STYLING
 # ==============================================================================
 
-def init_session_state() -> None:
-    """Initializes session state containers for the prototype session."""
+def init_state() -> None:
     defaults: Dict[str, Any] = {
-        "nav_page": "Home",
-        "chat_messages": [],
-        "escalate_recommended": False,
-        "selected_vehicle_type": "Car",
-        "selected_language": "English",
-        "selected_make_model": "",
-        "selected_fuel": "Not specified",
-        "saved_vehicles": [
-            {
-                "label": "Sample Vehicle (Session Demo)",
-                "type": "Car",
-                "make_model": "Suzuki Alto 2021",
-                "fuel": "Petrol",
-            }
-        ],
-        "diagnosis_history": [],
+        "page": "1. Home",
+        "vehicle_type": "Car",
+        "language": "English",
+        "make_model": "",
+        "fuel_type": "Not specified",
+        "chat_history": [],
+        "escalate_needed": False,
+        "selected_shop_id": "DEMO-101",
         "demo_bookings": [],
-        "user_profile": {
-            "name": "Guest User (Prototype Session)",
-            "city": "Lahore",
-            "phone_note": "Not stored in prototype (no production auth connected yet)",
-        },
+        "saved_vehicles": [
+            {"name": "My Car (Demo)", "type": "Car", "model": "Suzuki Alto 2021", "fuel": "Petrol"}
+        ],
     }
-    for key, val in defaults.items():
-        if key not in st.session_state:
-            st.session_state[key] = val
+    for k, v in defaults.items():
+        if k not in st.session_state:
+            st.session_state[k] = v
 
 
-def archive_current_diagnosis() -> None:
-    """Saves the current session chat into in-memory diagnosis history."""
-    if not st.session_state.chat_messages:
-        return
-    first_user_msg = next(
-        (m["content"] for m in st.session_state.chat_messages if m["role"] == "user"),
-        "Vehicle Check",
-    )
-    st.session_state.diagnosis_history.insert(
-        0,
-        {
-            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M"),
-            "vehicle": f"{st.session_state.selected_vehicle_type} ({st.session_state.selected_make_model or 'Unspecified'})",
-            "language": st.session_state.selected_language,
-            "summary": first_user_msg[:110] + ("..." if len(first_user_msg) > 110 else ""),
-            "escalated": st.session_state.escalate_recommended,
-            "turns": len(st.session_state.chat_messages),
-        },
-    )
-
-
-# ==============================================================================
-# 4. CUSTOM CSS (MOBILE-FIRST BLUE & WHITE THEME + URDU RTL SUPPORT)
-# ==============================================================================
-
-def inject_custom_css() -> None:
+def inject_css() -> None:
     st.markdown(
         """
         <style>
         .stApp {
-            background-color: #f7fafe;
+            background-color: #f4f8fc;
         }
-        .hero-banner {
-            background: linear-gradient(135deg, #0d47a1 0%, #1976d2 100%);
+        .block-container {
+            max-width: 1080px;
+            padding-top: 1.4rem;
+            padding-bottom: 2.5rem;
+        }
+        .hero-card {
+            background: linear-gradient(135deg, #0b3c78 0%, #1565c0 60%, #1e88e5 100%);
             color: #ffffff;
-            padding: 24px 28px;
-            border-radius: 14px;
-            margin-bottom: 16px;
-            box-shadow: 0 4px 16px rgba(13, 71, 161, 0.16);
+            padding: 28px 30px;
+            border-radius: 16px;
+            margin-bottom: 18px;
+            box-shadow: 0 8px 24px rgba(11, 60, 120, 0.18);
         }
-        .hero-banner h1 {
+        .hero-badge {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            padding: 4px 12px;
+            border-radius: 999px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+        .hero-card h1 {
             margin: 0 0 6px 0;
-            font-size: 2.05rem;
+            font-size: 2.15rem;
+            font-weight: 800;
             color: #ffffff;
         }
         .hero-tagline {
-            font-size: 1.08rem;
-            font-weight: 600;
-            color: #e3f2fd;
-            margin-bottom: 10px;
+            font-size: 1.12rem;
+            font-weight: 500;
+            color: #dbeeff;
+            margin-bottom: 12px;
         }
-        .hero-desc {
+        .hero-sub {
             margin: 0;
-            color: #f5f9ff;
-            line-height: 1.55;
             font-size: 0.98rem;
+            color: #f2f8ff;
+            line-height: 1.55;
+        }
+        .guide-step {
+            background: #ffffff;
+            border: 1px solid #d6e6f7;
+            border-radius: 12px;
+            padding: 16px 18px;
+            height: 100%;
+            box-shadow: 0 2px 8px rgba(15, 76, 129, 0.05);
+        }
+        .guide-num {
+            display: inline-block;
+            background: #1565c0;
+            color: #ffffff;
+            width: 26px;
+            height: 26px;
+            line-height: 26px;
+            text-align: center;
+            border-radius: 50%;
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-bottom: 8px;
+        }
+        .guide-title {
+            font-weight: 700;
+            color: #0d3b66;
+            font-size: 1.02rem;
+            margin-bottom: 4px;
+        }
+        .guide-text {
+            color: #455a64;
+            font-size: 0.9rem;
+            line-height: 1.45;
+            margin: 0;
         }
         .team-card {
             background: #ffffff;
             border: 1px solid #cfe2f7;
-            border-left: 5px solid #1565c0;
+            border-top: 4px solid #1565c0;
             border-radius: 12px;
             padding: 18px 20px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(21, 101, 192, 0.06);
+            box-shadow: 0 3px 10px rgba(21, 101, 192, 0.06);
         }
         .team-name {
-            font-size: 1.18rem;
+            font-size: 1.16rem;
             font-weight: 700;
-            color: #0d3b66;
+            color: #0b3c78;
             margin-bottom: 4px;
         }
         .team-role {
-            font-size: 0.93rem;
+            font-size: 0.9rem;
             font-weight: 600;
             color: #1565c0;
             margin-bottom: 8px;
         }
         .team-contrib {
-            font-size: 0.95rem;
+            font-size: 0.94rem;
             color: #263238;
             margin: 0;
             line-height: 1.5;
-        }
-        .info-pill {
-            background: #e8f2ff;
-            border: 1px solid #b6d4fe;
-            color: #0c3c78;
-            padding: 12px 16px;
-            border-radius: 10px;
-            font-size: 0.93rem;
-            margin-bottom: 12px;
         }
         .urdu-rtl {
             direction: rtl;
             text-align: right;
             font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", Tahoma, sans-serif;
-            line-height: 1.9;
+            line-height: 1.95;
         }
         </style>
         """,
@@ -410,66 +431,133 @@ def inject_custom_css() -> None:
 
 
 # ==============================================================================
-# 5. PAGE RENDERERS
+# 4. SIDEBAR (OPTIONAL GARAGE & DEMO BOOKING STATUS — KEEPS MAIN UI CLEAN)
 # ==============================================================================
 
-def render_home_page() -> None:
+def render_sidebar() -> None:
+    with st.sidebar:
+        st.markdown("### Asaan Mechanic's")
+        st.caption("AI First, Mechanic Second")
+
+        st.divider()
+        st.markdown("**My Saved Vehicles (Session)**")
+        for idx, veh in enumerate(st.session_state.saved_vehicles):
+            col_v1, col_v2 = st.columns([3.5, 1])
+            with col_v1:
+                if st.button(
+                    f"{VEHICLE_ICONS.get(veh['type'], '🚗')} {veh['model']}",
+                    key=f"use_veh_{idx}",
+                    use_container_width=True,
+                ):
+                    st.session_state.vehicle_type = veh["type"]
+                    st.session_state.make_model = veh["model"]
+                    st.session_state.fuel_type = veh["fuel"]
+                    st.session_state.page = "2. AI Vehicle Diagnosis"
+                    st.rerun()
+            with col_v2:
+                if st.button("✕", key=f"del_veh_{idx}"):
+                    st.session_state.saved_vehicles.pop(idx)
+                    st.rerun()
+
+        with st.expander("+ Add a Vehicle"):
+            v_t = st.selectbox("Type", VEHICLE_TYPES, key="sb_vt")
+            v_m = st.text_input("Model / Year", placeholder="e.g., Honda CG 125", key="sb_vm")
+            v_f = st.selectbox("Fuel", FUEL_TYPES, key="sb_vf")
+            if st.button("Save Vehicle", use_container_width=True):
+                if v_m.strip():
+                    st.session_state.saved_vehicles.append({
+                        "name": v_m.strip(),
+                        "type": v_t,
+                        "model": v_m.strip(),
+                        "fuel": v_f,
+                    })
+                    st.rerun()
+
+        st.divider()
+        st.markdown(f"**Demo Requests ({len(st.session_state.demo_bookings)})**")
+        if not st.session_state.demo_bookings:
+            st.caption("No demo requests submitted yet.")
+        else:
+            for bk in st.session_state.demo_bookings[:3]:
+                st.info(f"**{bk['id']}** — {bk['shop']}\n\nStatus: `{bk['status']}`")
+
+
+# ==============================================================================
+# 5. PAGE 1: SIMPLE, CLEAR HOME / LANDING PAGE
+# ==============================================================================
+
+def render_home() -> None:
     st.markdown(
         """
-        <div class="hero-banner">
+        <div class="hero-card">
+            <div class="hero-badge">Pakistan's AI-First Vehicle Assistant</div>
             <h1>Asaan Mechanic's</h1>
             <div class="hero-tagline">Understand the Problem. Find Help When You Need It.</div>
-            <p class="hero-desc">
-                An AI-first vehicle troubleshooting platform for Pakistan supporting
-                <strong>Cars</strong>, <strong>Motorcycles / Bikes</strong>, <strong>Trucks</strong>, and
-                <strong>Buses</strong> in English, Roman Urdu, and Urdu. Explain your problem to the AI
-                first—and only search for a nearby mechanic when physical inspection or roadside help is needed.
+            <p class="hero-sub">
+                Not sure why your car, bike, truck, or bus is acting up? Explain the problem to our AI assistant
+                first in <strong>English</strong>, <strong>Roman Urdu</strong>, or <strong>Urdu</strong>—and only
+                view nearby workshops on the map when physical inspection or roadside help is actually needed.
             </p>
         </div>
         """,
         unsafe_allow_html=True,
     )
 
-    c_cta1, c_cta2, c_cta3 = st.columns([2, 2, 1.5])
-    with c_cta1:
-        if st.button("🚗 Diagnose My Vehicle", type="primary", use_container_width=True):
-            st.session_state.nav_page = "AI Vehicle Diagnosis"
+    c1, c2 = st.columns([1.4, 1])
+    with c1:
+        if st.button("🚗 Start Free AI Vehicle Diagnosis (Step 1)", type="primary", use_container_width=True):
+            st.session_state.page = "2. AI Vehicle Diagnosis"
             st.rerun()
-    with c_cta2:
-        if st.button("🛠️ Find Mechanics (Demo Listings)", use_container_width=True):
-            st.session_state.nav_page = "Find Mechanics"
-            st.rerun()
-    with c_cta3:
-        if st.button("🚨 Roadside Help (Demo)", use_container_width=True):
-            st.session_state.nav_page = "Roadside Assistance"
+    with c2:
+        if st.button("🗺️ View Workshops & Map (Demo)", use_container_width=True):
+            st.session_state.page = "3. Find Mechanics & Map"
             st.rerun()
 
-    st.markdown("### How Asaan Mechanic's Works (AI First, Mechanic Second)")
-    step1, step2, step3, step4 = st.columns(4)
-    with step1:
-        st.markdown("**1. Choose Vehicle**\nSelect Car, Bike, Truck, or Bus and pick English, Roman Urdu, or Urdu.")
-    with step2:
-        st.markdown("**2. Describe Symptoms**\nExplain what happened. The AI asks focused follow-up questions first.")
-    with step3:
-        st.markdown("**3. Preliminary Guidance**\nGet possible causes, safe checks, and urgent safety warnings.")
-    with step4:
-        st.markdown("**4. Escalate When Needed**\nConnect with nearby mechanics only when inspection or help is needed.")
+    st.markdown("### How It Works — 3 Simple Steps")
+    s1, s2, s3 = st.columns(3)
+    with s1:
+        st.markdown(
+            """
+            <div class="guide-step">
+                <div class="guide-num">1</div>
+                <div class="guide-title">Pick Vehicle & Language</div>
+                <p class="guide-text">Choose Car, Bike, Truck, or Bus and select English, Roman Urdu, or Urdu.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s2:
+        st.markdown(
+            """
+            <div class="guide-step">
+                <div class="guide-num">2</div>
+                <div class="guide-title">Chat With AI First</div>
+                <p class="guide-text">Describe symptoms or tap a common issue. The AI asks 1–2 easy questions and gives safe guidance.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    with s3:
+        st.markdown(
+            """
+            <div class="guide-step">
+                <div class="guide-num">3</div>
+                <div class="guide-title">Map & Directions If Needed</div>
+                <p class="guide-text">If a mechanic is needed, see workshops on the map and open turn-by-turn directions.</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
-    st.markdown(
-        """
-        <div class="info-pill">
-            <strong>Honest Prototype & Safety Notice:</strong> Preliminary AI guidance is not a confirmed diagnosis,
-            repair guarantee, or physical inspection. Always move away from moving traffic if safe before checking a vehicle.
-            All mechanic workshops shown in this prototype are clearly labelled <strong>DEMO</strong> records.
-        </div>
-        """,
-        unsafe_allow_html=True,
+    st.caption(
+        "Note: Preliminary AI guidance is not a confirmed diagnosis or physical inspection. "
+        "Workshop listings in this prototype are clearly labelled DEMO sample records."
     )
 
     st.divider()
-    st.markdown("## Created by / Project Team")
-    col_t1, col_t2 = st.columns(2)
-    with col_t1:
+    st.markdown("### Created by / Project Team")
+    t1, t2 = st.columns(2)
+    with t1:
         st.markdown(
             f"""
             <div class="team-card">
@@ -480,7 +568,7 @@ def render_home_page() -> None:
             """,
             unsafe_allow_html=True,
         )
-    with col_t2:
+    with t2:
         st.markdown(
             f"""
             <div class="team-card">
@@ -493,436 +581,291 @@ def render_home_page() -> None:
         )
 
 
-def render_ai_diagnosis_page() -> None:
-    st.header("AI Vehicle Diagnosis")
-    st.caption(
-        "Preliminary AI guidance only — not a substitute for a qualified mechanic. "
-        "Start by describing your vehicle issue; the AI will ask relevant follow-up questions."
+# ==============================================================================
+# 6. PAGE 2: GUIDED AI VEHICLE DIAGNOSIS (SIMPLE & INTUITIVE)
+# ==============================================================================
+
+def send_diagnosis_message(text_to_send: str) -> None:
+    """Appends user prompt, calls Groq, and updates escalation state."""
+    cleaned = text_to_send.strip()
+    if not cleaned:
+        return
+    st.session_state.chat_history.append({"role": "user", "content": cleaned})
+    reply, esc = call_groq_assistant(
+        history=st.session_state.chat_history[:-1],
+        user_message=cleaned,
+        vehicle_type=st.session_state.vehicle_type,
+        make_model_year=st.session_state.make_model,
+        fuel_type=st.session_state.fuel_type,
+        language=st.session_state.language,
     )
+    st.session_state.chat_history.append({"role": "assistant", "content": reply})
+    if esc:
+        st.session_state.escalate_needed = True
 
-    left_col, right_col = st.columns([1.05, 2.15])
 
-    with left_col:
-        st.subheader("Vehicle & Language")
+def render_diagnosis() -> None:
+    st.markdown("## AI Vehicle Diagnosis")
+    st.caption("Step 1: Select your vehicle • Step 2: Describe the issue • Step 3: Follow AI guidance or view map.")
 
-        saved_labels = ["Custom / Enter Below"] + [
-            f"{v['label']} — {v['type']} ({v['make_model']})" for v in st.session_state.saved_vehicles
-        ]
-        chosen_saved = st.selectbox("Quick Fill from Saved Vehicles", saved_labels)
-        if chosen_saved != "Custom / Enter Below":
-            idx = saved_labels.index(chosen_saved) - 1
-            v_item = st.session_state.saved_vehicles[idx]
-            st.session_state.selected_vehicle_type = v_item["type"]
-            st.session_state.selected_make_model = v_item["make_model"]
-            st.session_state.selected_fuel = v_item["fuel"]
-
-        v_type = st.selectbox(
+    # Clean, compact top bar for vehicle & language selection
+    col_v, col_l, col_m, col_f = st.columns([1.2, 1.1, 1.4, 1.1])
+    with col_v:
+        v_choice = st.selectbox(
             "Vehicle Type",
             VEHICLE_TYPES,
-            index=VEHICLE_TYPES.index(st.session_state.selected_vehicle_type),
+            index=VEHICLE_TYPES.index(st.session_state.vehicle_type),
         )
-        st.session_state.selected_vehicle_type = v_type
-
-        lang = st.selectbox(
-            "Preferred Language",
+        st.session_state.vehicle_type = v_choice
+    with col_l:
+        l_choice = st.selectbox(
+            "Language",
             LANGUAGES,
-            index=LANGUAGES.index(st.session_state.selected_language),
+            index=LANGUAGES.index(st.session_state.language),
         )
-        st.session_state.selected_language = lang
-
-        make_model = st.text_input(
-            "Make / Model / Year (Optional)",
-            value=st.session_state.selected_make_model,
-            placeholder="e.g., Suzuki Alto 2021, Honda CD 70, Hino Truck",
+        st.session_state.language = l_choice
+    with col_m:
+        m_choice = st.text_input(
+            "Make / Model (Optional)",
+            value=st.session_state.make_model,
+            placeholder="e.g., Alto 2021 / CG 125",
         )
-        st.session_state.selected_make_model = make_model
-
-        fuel = st.selectbox(
-            "Fuel Type (Optional)",
+        st.session_state.make_model = m_choice
+    with col_f:
+        f_choice = st.selectbox(
+            "Fuel (Optional)",
             FUEL_TYPES,
-            index=FUEL_TYPES.index(st.session_state.selected_fuel),
+            index=FUEL_TYPES.index(st.session_state.fuel_type),
         )
-        st.session_state.selected_fuel = fuel
+        st.session_state.fuel_type = f_choice
 
-        if "Urdu (اردو)" in lang:
-            st.markdown(
-                '<div class="urdu-rtl">اردو منتخب ہے — آپ اردو میں اپنی گاڑی یا بائیک کا مسئلہ بیان کر سکتے ہیں۔</div>',
-                unsafe_allow_html=True,
-            )
-
-        st.divider()
-        st.markdown("**Sample Test Prompts (One-Click Fill):**")
-        sample_choice = st.selectbox("Choose a test scenario", list(QUICK_SYMPTOM_PROMPTS.keys()))
-        if st.button("Run Selected Sample Prompt", use_container_width=True):
-            sample_text = QUICK_SYMPTOM_PROMPTS[sample_choice]
-            st.session_state.chat_messages.append({"role": "user", "content": sample_text})
-            reply, esc = call_groq_assistant(
-                st.session_state.chat_messages[:-1],
-                sample_text,
-                v_type,
-                make_model,
-                fuel,
-                lang,
-            )
-            st.session_state.chat_messages.append({"role": "assistant", "content": reply})
-            if esc:
-                st.session_state.escalate_recommended = True
-            st.rerun()
-
-        b1, b2 = st.columns(2)
-        with b1:
-            if st.button("Save & New Chat", use_container_width=True):
-                archive_current_diagnosis()
-                st.session_state.chat_messages = []
-                st.session_state.escalate_recommended = False
-                st.rerun()
-        with b2:
-            if st.button("Find Mechanic", use_container_width=True):
-                st.session_state.escalate_recommended = True
-                st.session_state.nav_page = "Find Mechanics"
-                st.rerun()
-
-    with right_col:
-        is_urdu = "Urdu (اردو)" in st.session_state.selected_language
-
-        if not st.session_state.chat_messages:
-            st.info(
-                "Describe your vehicle problem in plain language below (English, Roman Urdu, or Urdu). "
-                "For example: *'My car overheats after 15 minutes in traffic'* or *'Bike kick/self se start nahi ho rahi'*."
-            )
-
-        for msg in st.session_state.chat_messages:
-            with st.chat_message(msg["role"]):
-                if is_urdu:
-                    st.markdown(f'<div class="urdu-rtl">{msg["content"]}</div>', unsafe_allow_html=True)
-                else:
-                    st.markdown(msg["content"])
-
-        user_prompt = st.chat_input(
-            "Type your vehicle symptoms or answer the AI's follow-up question..."
+    # Quick-start example buttons when chat is empty so users immediately understand what to do
+    if not st.session_state.chat_history:
+        st.info(
+            "👇 **Not sure what to write?** Tap one of the common issues below or type your problem in the box at the bottom."
         )
-        if user_prompt:
-            st.session_state.chat_messages.append({"role": "user", "content": user_prompt})
-            with st.chat_message("user"):
-                if is_urdu:
-                    st.markdown(f'<div class="urdu-rtl">{user_prompt}</div>', unsafe_allow_html=True)
-                else:
-                    st.markdown(user_prompt)
-
-            with st.spinner("Analyzing symptoms & preparing follow-up guidance..."):
-                ai_reply, should_escalate = call_groq_assistant(
-                    st.session_state.chat_messages[:-1],
-                    user_prompt,
-                    v_type,
-                    make_model,
-                    fuel,
-                    lang,
-                )
-
-            st.session_state.chat_messages.append({"role": "assistant", "content": ai_reply})
-            if should_escalate:
-                st.session_state.escalate_recommended = True
-
-            with st.chat_message("assistant"):
-                if is_urdu:
-                    st.markdown(f'<div class="urdu-rtl">{ai_reply}</div>', unsafe_allow_html=True)
-                else:
-                    st.markdown(ai_reply)
-            st.rerun()
-
-        if st.session_state.escalate_recommended:
-            st.warning(
-                "🛠️ **Mechanic Inspection / Assistance Option:** Based on the symptoms, safety priority, or "
-                "uncertainty so far, a physical inspection may be needed."
-            )
-            esc_c1, esc_c2 = st.columns(2)
-            with esc_c1:
-                if st.button("Open Find Mechanics (Demo Data)", type="primary", use_container_width=True):
-                    st.session_state.nav_page = "Find Mechanics"
-                    st.rerun()
-            with esc_c2:
-                if st.button("Request Roadside Assistance (Demo)", use_container_width=True):
-                    st.session_state.nav_page = "Roadside Assistance"
+        ex_cols = st.columns(len(ONE_CLICK_EXAMPLES))
+        for idx, ex in enumerate(ONE_CLICK_EXAMPLES):
+            with ex_cols[idx]:
+                if st.button(ex["label"], key=f"ex_btn_{idx}", use_container_width=True):
+                    with st.spinner("Analyzing your vehicle issue..."):
+                        send_diagnosis_message(ex["prompt"])
                     st.rerun()
 
-
-def render_find_mechanics_page() -> None:
-    st.header("Find Mechanics (Prototype Demo Data)")
-    st.warning(
-        "**Important Prototype Disclosure:** Every workshop below is a fictional **DEMO** record. "
-        "No live database, real mechanic verification, real phone numbers, or live GPS distance calculations "
-        "are connected yet."
-    )
-
-    loc_c1, loc_c2 = st.columns([1.2, 1.8])
-    with loc_c1:
-        gps_consent = st.checkbox(
-            "Grant browser/device location permission (Simulated in prototype — no live GPS read)"
-        )
-    with loc_c2:
-        manual_location = st.text_input(
-            "Manual City / Area (Used when GPS permission is denied or unavailable)",
-            placeholder="e.g., Johar Town, Model Town, Tarnol, Karachi",
-        )
-
-    if gps_consent:
-        st.caption(
-            "📍 Location permission checked (prototype mode). Live GPS coordinates and distance calculations "
-            "require production geolocation + mapping API integration."
-        )
-    else:
-        st.caption(
-            "🔒 Precise location is never exposed publicly and is only shared with explicit consent for a confirmed request."
-        )
-
-    f1, f2, f3, f4 = st.columns(4)
-    with f1:
-        city_filter = st.text_input("City", placeholder="e.g., Lahore")
-    with f2:
-        veh_filter = st.selectbox("Vehicle Category", ["All Vehicles"] + VEHICLE_TYPES)
-    with f3:
-        srv_filter = st.selectbox("Service Needed", SERVICE_CATEGORIES)
-    with f4:
-        avail_filter = st.selectbox("Availability", ["All", "Available", "Busy"])
-
-    filtered_mechanics: List[Dict[str, Any]] = []
-    for m in DEMO_MECHANICS:
-        if city_filter.strip() and city_filter.strip().lower() not in m["city"].lower():
-            continue
-        if manual_location.strip() and (
-            manual_location.strip().lower() not in m["city"].lower()
-            and manual_location.strip().lower() not in m["area"].lower()
-        ):
-            continue
-        if veh_filter != "All Vehicles" and veh_filter not in m["vehicle_types"]:
-            continue
-        if srv_filter != "All Services" and srv_filter not in m["services"]:
-            continue
-        if avail_filter != "All" and avail_filter.lower() not in m["availability"].lower():
-            continue
-        filtered_mechanics.append(m)
-
-    st.markdown(f"#### Showing {len(filtered_mechanics)} Demo Workshop(s)")
-    if not filtered_mechanics:
-        st.info("No demo records match the selected filters. Try clearing City/Area or choosing 'All Vehicles'.")
-    else:
-        for m in filtered_mechanics:
-            with st.container(border=True):
-                top_l, top_r = st.columns([3, 1.2])
-                with top_l:
-                    st.markdown(f"### {m['name']}")
-                    st.markdown(
-                        f"**ID:** `{m['id']}` | **Verification:** {m['verified_badge']} | "
-                        f"**Availability:** {m['availability']}"
-                    )
-                    st.markdown(
-                        f"**Location:** {m['city']} — {m['area']} *(Distance: Not calculated in prototype)*"
-                    )
-                    st.markdown(f"**Vehicle Categories:** {', '.join(m['vehicle_types'])}")
-                    st.markdown(f"**Services:** {', '.join(m['services'])}")
-                    st.markdown(
-                        f"**Experience:** {m['experience_years']} yrs | **Hours:** {m['hours']} | "
-                        f"**Rating:** {m['rating_label']}"
-                    )
-                    st.caption(f"Contact: {m['phone']} — {m['notes']}")
-                with top_r:
-                    if st.button(f"Simulate Request ({m['id']})", key=f"btn_{m['id']}", use_container_width=True):
-                        st.session_state.preselected_mech_id = m["id"]
-                        st.session_state.nav_page = "Roadside Assistance"
-                        st.rerun()
-
-
-def render_roadside_assistance_page() -> None:
-    st.header("Roadside Assistance & Service Request (Prototype Simulation)")
-    st.info(
-        "**Safety First:** If your vehicle has stopped near moving traffic, move yourself and passengers "
-        "to a safe spot away from the road first and turn on hazard lights if safe. Never work under a vehicle "
-        "supported only by a jack."
-    )
-
-    mech_options = [f"{m['id']} — {m['name']} ({m['city']}, {m['area']})" for m in DEMO_MECHANICS]
-    default_idx = 0
-    pre_id = st.session_state.get("preselected_mech_id", "")
-    for i, opt in enumerate(mech_options):
-        if pre_id and opt.startswith(pre_id):
-            default_idx = i
-            break
-
-    selected_opt = st.selectbox("Select Demo Mechanic / Workshop", mech_options, index=default_idx)
-    request_mode = st.selectbox(
-        "Request Type (Prototype Simulation)",
-        ["Roadside Breakdown Assistance (Demo)", "Workshop Inspection Booking (Demo)", "Message Inquiry (Demo)"],
-    )
-    veh_type = st.selectbox(
-        "Vehicle Type",
-        VEHICLE_TYPES,
-        index=VEHICLE_TYPES.index(st.session_state.selected_vehicle_type),
-    )
-    manual_landmark = st.text_input(
-        "Nearest Landmark / Area",
-        placeholder="e.g., Near Doctors Hospital, Johar Town, Lahore",
-    )
-    issue_desc = st.text_area(
-        "Problem Summary",
-        placeholder="Describe symptoms, whether the vehicle can move safely, and any urgent risks...",
-    )
-    safe_confirmed = st.checkbox("I confirm I am in a safe location away from moving traffic (or seeking help safely).")
-    location_consent = st.checkbox(
-        "I explicitly consent to share my area/location details ONLY with the selected provider for this request."
-    )
-
-    if st.button("Submit Demo Request", type="primary"):
-        if not location_consent:
-            st.error(
-                "Explicit location-sharing consent is required before submitting a request. "
-                "Your location is never shared publicly."
-            )
-        elif not manual_landmark.strip() or not issue_desc.strip():
-            st.error("Please enter both your nearest landmark/area and a brief problem summary.")
-        else:
-            booking_record = {
-                "booking_id": f"DEMO-BK-{len(st.session_state.demo_bookings) + 1001}",
-                "created_at": datetime.now().strftime("%Y-%m-%d %H:%M"),
-                "mechanic": selected_opt,
-                "request_type": request_mode,
-                "vehicle_type": veh_type,
-                "landmark": manual_landmark.strip(),
-                "issue": issue_desc.strip(),
-                "safety_checked": safe_confirmed,
-                "status": "Submitted (Demo Simulation)",
-            }
-            st.session_state.demo_bookings.insert(0, booking_record)
-            st.success(
-                f"Demo request **{booking_record['booking_id']}** recorded with status "
-                f"**{booking_record['status']}**. (No real dispatch, SMS, or phone call occurs in prototype mode.)"
-            )
-
-
-def render_bookings_page() -> None:
-    st.header("My Bookings & Diagnosis History (Session Memory)")
-    st.caption(
-        "Stored in current browser session memory only. Persistent multi-user history requires Supabase PostgreSQL + Auth."
-    )
-
-    tab_b1, tab_b2 = st.tabs(["Demo Service Requests", "AI Diagnosis History"])
-
-    with tab_b1:
-        if not st.session_state.demo_bookings:
-            st.info("No demo service or roadside requests submitted in this session yet.")
-        else:
-            for idx, bk in enumerate(st.session_state.demo_bookings):
-                with st.container(border=True):
-                    st.markdown(f"**{bk['booking_id']}** — {bk['request_type']} | **Status:** `{bk['status']}`")
-                    st.markdown(f"**Provider:** {bk['mechanic']}")
-                    st.markdown(f"**Vehicle:** {bk['vehicle_type']} | **Area:** {bk['landmark']} | **Time:** {bk['created_at']}")
-                    st.markdown(f"**Issue:** {bk['issue']}")
-                    if bk["status"].startswith("Submitted"):
-                        if st.button("Cancel Demo Request", key=f"cancel_{bk['booking_id']}_{idx}"):
-                            st.session_state.demo_bookings[idx]["status"] = "Cancelled (Demo Simulation)"
-                            st.rerun()
-
-    with tab_b2:
-        if not st.session_state.diagnosis_history:
-            st.info("No archived AI diagnosis sessions yet. Click 'Save & New Chat' in AI Vehicle Diagnosis to store one.")
-        else:
-            for item in st.session_state.diagnosis_history:
-                with st.container(border=True):
-                    st.markdown(
-                        f"**{item['timestamp']}** — {item['vehicle']} ({item['language']}) | "
-                        f"Escalated: **{'Yes' if item['escalated'] else 'No'}**"
-                    )
-                    st.caption(item["summary"])
-
-
-def render_profile_page() -> None:
-    st.header("Profile & Saved Vehicles (Prototype Session)")
-    st.info(
-        "Authentication (Sign Up / Login / Logout), role-based access control (Customer, Mechanic, Admin), "
-        "and persistent storage will be added when connecting Supabase."
-    )
-
-    with st.form("profile_form"):
-        name_in = st.text_input("Display Name", value=st.session_state.user_profile["name"])
-        city_in = st.text_input("Default City", value=st.session_state.user_profile["city"])
-        saved_p = st.form_submit_button("Update Session Profile")
-        if saved_p:
-            st.session_state.user_profile["name"] = name_in.strip() or "Guest User"
-            st.session_state.user_profile["city"] = city_in.strip() or "Lahore"
-            st.success("Session profile updated.")
-
-    st.divider()
-    st.subheader("Saved Vehicles (Optional Quick-Fill)")
-    for i, v in enumerate(st.session_state.saved_vehicles):
-        c1, c2 = st.columns([4, 1])
-        with c1:
-            st.markdown(f"- **{v['label']}**: {v['type']} — {v['make_model']} ({v['fuel']})")
-        with c2:
-            if st.button("Remove", key=f"del_veh_{i}"):
-                st.session_state.saved_vehicles.pop(i)
-                st.rerun()
-
-    with st.form("add_vehicle_form"):
-        v_label = st.text_input("Nickname", placeholder="e.g., Family Car / Daily Bike")
-        v_t = st.selectbox("Vehicle Type", VEHICLE_TYPES)
-        v_mm = st.text_input("Make / Model / Year", placeholder="e.g., Toyota Corolla 2018")
-        v_f = st.selectbox("Fuel Type", FUEL_TYPES)
-        add_v = st.form_submit_button("Add Vehicle to Session")
-        if add_v:
-            if not v_mm.strip():
-                st.error("Please enter Make / Model / Year.")
+    # Conversation display
+    is_urdu = "Urdu (اردو)" in st.session_state.language
+    for turn in st.session_state.chat_history:
+        with st.chat_message(turn["role"]):
+            if is_urdu:
+                st.markdown(f'<div class="urdu-rtl">{turn["content"]}</div>', unsafe_allow_html=True)
             else:
-                st.session_state.saved_vehicles.append({
-                    "label": v_label.strip() or "My Vehicle",
-                    "type": v_t,
-                    "make_model": v_mm.strip(),
-                    "fuel": v_f,
-                })
-                st.success("Vehicle added to current session.")
+                st.markdown(turn["content"])
+
+    # Bottom action bar for starting fresh or jumping to map
+    if st.session_state.chat_history:
+        act_c1, act_c2 = st.columns([1, 1.4])
+        with act_c1:
+            if st.button("🔄 Start New Vehicle Check", use_container_width=True):
+                st.session_state.chat_history = []
+                st.session_state.escalate_needed = False
                 st.rerun()
+        with act_c2:
+            if st.button("🗺️ Find Nearby Workshop & Map", use_container_width=True):
+                st.session_state.escalate_needed = True
+                st.session_state.page = "3. Find Mechanics & Map"
+                st.rerun()
+
+    if st.session_state.escalate_needed:
+        st.warning(
+            "🛠️ **Physical Inspection Recommended:** Based on the symptoms or safety priority, "
+            "it is best to have a mechanic inspect the vehicle. Open the map to see locations and directions."
+        )
+        if st.button("📍 Open Workshop Map & Directions", type="primary", use_container_width=True):
+            st.session_state.page = "3. Find Mechanics & Map"
+            st.rerun()
+
+    user_msg = st.chat_input("Type what is happening with your vehicle (English, Roman Urdu, or Urdu)...")
+    if user_msg:
+        with st.spinner("Checking symptoms & preparing next question..."):
+            send_diagnosis_message(user_msg)
+        st.rerun()
 
 
 # ==============================================================================
-# 6. MAIN ENTRYPOINT
+# 7. PAGE 3: FIND MECHANICS + INTERACTIVE MAP + GOOGLE MAPS DIRECTIONS
+# ==============================================================================
+
+def render_mechanics_and_map() -> None:
+    st.markdown("## Find Mechanics & Workshop Map (Prototype Demo)")
+    st.info(
+        "**Prototype Notice:** Workshops below are **DEMO** sample listings with approximate area coordinates "
+        "so you can test the interactive map and directions flow. No real workshops or live GPS tracking are connected yet."
+    )
+
+    # Simple, clean search controls
+    f_c1, f_c2, f_c3 = st.columns([1.2, 1.2, 1.6])
+    with f_c1:
+        city_opt = st.selectbox("City", ["All Cities", "Lahore", "Islamabad / Rawalpindi", "Karachi"])
+    with f_c2:
+        veh_opt = st.selectbox(
+            "Vehicle Category",
+            ["All Vehicles"] + VEHICLE_TYPES,
+            index=(["All Vehicles"] + VEHICLE_TYPES).index(st.session_state.vehicle_type),
+        )
+    with f_c3:
+        user_origin = st.text_input(
+            "Your Starting Area (Optional — for Directions)",
+            placeholder="e.g., Thokar Niaz Baig Lahore",
+        )
+
+    gps_ok = st.checkbox(
+        "Allow browser/device area search (Simulated in prototype — precise location is never shared publicly)"
+    )
+
+    # Filter demo mechanics
+    filtered: List[Dict[str, Any]] = []
+    for m in DEMO_MECHANICS:
+        if city_opt != "All Cities" and m["city"] != city_opt:
+            continue
+        if veh_opt != "All Vehicles" and veh_opt not in m["vehicle_types"]:
+            continue
+        filtered.append(m)
+
+    if not filtered:
+        st.warning("No demo workshops match that filter. Change City to 'All Cities' to see all sample locations.")
+        return
+
+    # Interactive Map Section
+    st.markdown("### 🗺️ Workshop Locations Map (Demo Pins)")
+    map_df = pd.DataFrame(
+        [
+            {
+                "lat": m["lat"],
+                "lon": m["lon"],
+                "name": m["name"],
+                "area": m["area"],
+            }
+            for m in filtered
+        ]
+    )
+    st.map(map_df, latitude="lat", longitude="lon", zoom=11 if city_opt != "All Cities" else 5)
+    st.caption(
+        f"Showing {len(filtered)} demo workshop pin(s) on the map. "
+        f"Location permission toggle: {'Enabled (Prototype)' if gps_ok else 'Manual mode'}."
+    )
+
+    # Clean Workshop Cards with Direct Map & Directions Links
+    st.markdown("### 🛠️ Workshop List & Turn-by-Turn Directions")
+    for m in filtered:
+        with st.container(border=True):
+            left_info, right_actions = st.columns([2.4, 1.3])
+            with left_info:
+                st.markdown(f"#### {m['name']}")
+                st.markdown(
+                    f"**Area:** {m['city']} — {m['area']}  \n"
+                    f"**Vehicles:** {', '.join(m['vehicle_types'])} • **Experience:** {m['experience_years']} yrs  \n"
+                    f"**Services:** {', '.join(m['services'])}  \n"
+                    f"**Status:** `{m['availability']}` • `{m['verified_badge']}` • {m['rating_label']}"
+                )
+                st.caption(f"Hours: {m['hours']} | Contact: {m['phone']}")
+
+            with right_actions:
+                directions_url = build_google_maps_directions_url(m["lat"], m["lon"], user_origin)
+                pin_url = build_google_maps_view_url(m["lat"], m["lon"])
+
+                st.link_button(
+                    "🧭 Get Directions (Google Maps)",
+                    url=directions_url,
+                    type="primary",
+                    use_container_width=True,
+                )
+                st.link_button(
+                    "📍 View Pin on Google Maps",
+                    url=pin_url,
+                    use_container_width=True,
+                )
+                if st.button("🚨 Request Help (Demo)", key=f"req_{m['id']}", use_container_width=True):
+                    st.session_state.selected_shop_id = m["id"]
+
+    # Simple Consent-Gated Demo Request Box at Bottom
+    st.divider()
+    st.markdown("### 🚨 Simulate Roadside / Workshop Request (Consent Required)")
+    shop_labels = {m["id"]: f"{m['name']} ({m['city']} — {m['area']})" for m in DEMO_MECHANICS}
+    chosen_id = st.selectbox(
+        "Selected Workshop",
+        options=list(shop_labels.keys()),
+        format_func=lambda x: shop_labels[x],
+        index=list(shop_labels.keys()).index(st.session_state.selected_shop_id),
+    )
+    st.session_state.selected_shop_id = chosen_id
+
+    req_col1, req_col2 = st.columns(2)
+    with req_col1:
+        landmark_in = st.text_input("Your Nearest Landmark / Road", placeholder="e.g., Near Doctors Hospital, Johar Town")
+    with req_col2:
+        issue_in = st.text_input("Short Problem Note", placeholder="e.g., Car overheating, need inspection")
+
+    consent_share = st.checkbox(
+        "I am in a safe spot away from traffic and explicitly consent to share my area with this workshop."
+    )
+    if st.button("Submit Demo Request", type="primary"):
+        if not consent_share:
+            st.error("Please check the safety & location-sharing consent box first.")
+        elif not landmark_in.strip():
+            st.error("Please enter your nearest landmark or area.")
+        else:
+            bk_id = f"DEMO-{len(st.session_state.demo_bookings) + 101}"
+            st.session_state.demo_bookings.insert(
+                0,
+                {
+                    "id": bk_id,
+                    "shop": shop_labels[chosen_id],
+                    "landmark": landmark_in.strip(),
+                    "issue": issue_in.strip() or "General check",
+                    "status": "Submitted (Demo)",
+                    "time": datetime.now().strftime("%H:%M"),
+                },
+            )
+            st.success(
+                f"Demo request **{bk_id}** submitted for **{shop_labels[chosen_id]}**! "
+                "(Prototype simulation only — no real dispatch occurs.)"
+            )
+
+
+# ==============================================================================
+# 8. MAIN ENTRYPOINT
 # ==============================================================================
 
 def main() -> None:
     st.set_page_config(
-        page_title="Asaan Mechanic's — AI Vehicle Diagnosis",
+        page_title="Asaan Mechanic's — AI Vehicle Diagnosis & Map",
         page_icon="🚗",
         layout="wide",
     )
-    init_session_state()
-    inject_custom_css()
+    init_state()
+    inject_css()
+    render_sidebar()
 
-    nav_items = [
-        "Home",
-        "AI Vehicle Diagnosis",
-        "Find Mechanics",
-        "Roadside Assistance",
-        "My Bookings",
-        "Profile",
+    nav_pages = [
+        "1. Home",
+        "2. AI Vehicle Diagnosis",
+        "3. Find Mechanics & Map",
     ]
-    selected_page = st.radio(
-        "Main Navigation",
-        options=nav_items,
-        index=nav_items.index(st.session_state.nav_page),
+    chosen_page = st.radio(
+        "Navigation",
+        options=nav_pages,
+        index=nav_pages.index(st.session_state.page),
         horizontal=True,
         label_visibility="collapsed",
     )
-    st.session_state.nav_page = selected_page
+    st.session_state.page = chosen_page
 
-    if selected_page == "Home":
-        render_home_page()
-    elif selected_page == "AI Vehicle Diagnosis":
-        render_ai_diagnosis_page()
-    elif selected_page == "Find Mechanics":
-        render_find_mechanics_page()
-    elif selected_page == "Roadside Assistance":
-        render_roadside_assistance_page()
-    elif selected_page == "My Bookings":
-        render_bookings_page()
-    elif selected_page == "Profile":
-        render_profile_page()
+    if chosen_page == "1. Home":
+        render_home()
+    elif chosen_page == "2. AI Vehicle Diagnosis":
+        render_diagnosis()
+    else:
+        render_mechanics_and_map()
 
 
 if __name__ == "__main__":
