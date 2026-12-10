@@ -1,11 +1,12 @@
 """
 Asaan Mechanic's — AI-First Vehicle Troubleshooting & Mechanic Discovery Platform
 Features:
-- User Login Gate (Name, Email / Google Sign-In Flow, Phone Number & Verification Code)
-- Bilingual UI (English & Urdu with RTL support)
+- User Login Gate (Name, Email / Google Sign-In Flow, Normalized PK Phone & 6-Digit OTP)
+- Bilingual UI (English with Plus Jakarta Sans & Urdu with Jameel Noori Nastaleeq / Nastaliq)
+- Distinct Main Heading Banner + Separated Professional Subtitle Card
+- Automotive / Highway Full-Page Background with Frosted Readability Overlay
 - AI Vehicle Diagnosis (Text + Camera/Photo Issue Detection with Groq Model Fallback)
 - GT Road & City-Based Nearby Mechanics Directory with Contact Numbers, Map & Directions
-- High-Contrast Sidebar & Executive Blue-and-White Theme
 """
 
 import base64
@@ -66,7 +67,6 @@ PREFERRED_VISION_MODELS = [
 ]
 
 # Workshop directory covering GT Road corridors and major cities in Pakistan.
-# Note: Placeholder sample numbers (0300-00001XX) are used until live workshop onboarding is connected.
 MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
     {
         "id": "MECH-101",
@@ -252,7 +252,7 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "nav_home": "🏠 Home & Team",
         "nav_diag": "🤖 AI Diagnosis & Photo",
         "nav_map": "📞 Mechanics, Contacts & Map",
-        "login_title": "Welcome to Asaan Mechanic's — Sign In to Continue",
+        "login_title": "Sign In to Continue",
         "login_sub": "Sign in with Google or Email, enter your contact number, and verify your code to access AI vehicle diagnosis and nearby mechanics.",
         "login_method": "Sign-In Method",
         "full_name": "Full Name",
@@ -284,7 +284,7 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "nav_home": "🏠 ہوم اور ٹیم",
         "nav_diag": "🤖 اے آئی تشخیص اور تصویر",
         "nav_map": "📞 قریبی مکینک، نمبر اور نقشہ",
-        "login_title": "آسان مکینک میں خوش آمدید — جاری رکھنے کے لیے لاگ اِن کریں",
+        "login_title": "جاری رکھنے کے لیے لاگ اِن کریں",
         "login_sub": "گوگل یا ای میل سے لاگ اِن کریں، اپنا نام، موبائل نمبر اور تصدیقی کوڈ درج کریں تاکہ آپ اے آئی تشخیص اور قریبی مکینکس کے نمبر دیکھ سکیں۔",
         "login_method": "لاگ اِن کا طریقہ",
         "full_name": "پورا نام",
@@ -579,7 +579,7 @@ def build_google_maps_view_url(shop_lat: float, shop_lon: float) -> str:
 
 
 # ==============================================================================
-# 4. SESSION STATE & HIGH-CONTRAST PROFESSIONAL CSS (FIXED SIDEBAR INPUTS)
+# 4. SESSION STATE & EXECUTIVE TYPOGRAPHY + BACKGROUND CSS
 # ==============================================================================
 
 def init_state() -> None:
@@ -591,6 +591,9 @@ def init_state() -> None:
             "phone": "",
             "provider": "Google",
         },
+        "login_name_val": "",
+        "login_email_val": "",
+        "login_phone_val": "",
         "generated_otp": "",
         "otp_sent_to": "",
         "page": "1. Home",
@@ -621,165 +624,180 @@ def init_state() -> None:
 
 
 def inject_css() -> None:
+    # Automotive / Highway service background photo with soft frosted overlay for high legibility
+    bg_image_url = "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1920&q=80"
+
     st.markdown(
-        """
+        f"""
         <style>
-        /* Main application surface */
-        [data-testid="stAppViewContainer"] {
-            background: linear-gradient(180deg, #e7f0f8 0%, #f6fafe 50%, #edf4fb 100%);
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap');
+
+        /* Global English Typography */
+        html, body, [class*="css"], .stApp {{
+            font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }}
+
+        /* Full-Page Automotive & Highway Background Image + Readable Frosted Overlay */
+        [data-testid="stAppViewContainer"] {{
+            background-image:
+                linear-gradient(180deg, rgba(235, 243, 251, 0.88) 0%, rgba(244, 248, 253, 0.91) 50%, rgba(233, 242, 250, 0.89) 100%),
+                url("{bg_image_url}");
+            background-size: cover;
+            background-position: center center;
+            background-attachment: fixed;
+            background-repeat: no-repeat;
             color: #0f2942;
-        }
-        [data-testid="stHeader"] {
-            background-color: rgba(255, 255, 255, 0.95);
+        }}
+        [data-testid="stHeader"] {{
+            background-color: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(8px);
             border-bottom: 1px solid #cbdceb;
-        }
+        }}
 
         /* Sidebar styling + crisp white readable input boxes */
-        [data-testid="stSidebar"] {
-            background-color: #0d2b4e;
-        }
+        [data-testid="stSidebar"] {{
+            background-color: #0b2545;
+        }}
         [data-testid="stSidebar"] h1,
         [data-testid="stSidebar"] h2,
         [data-testid="stSidebar"] h3,
         [data-testid="stSidebar"] p,
         [data-testid="stSidebar"] label,
         [data-testid="stSidebar"] span,
-        [data-testid="stSidebar"] .stCaption {
+        [data-testid="stSidebar"] .stCaption {{
             color: #f4f9ff !important;
-        }
-        /* Fix white-on-white input boxes inside sidebar */
+        }}
         [data-testid="stSidebar"] input,
-        [data-testid="stSidebar"] textarea {
+        [data-testid="stSidebar"] textarea {{
             background-color: #ffffff !important;
             color: #0f2942 !important;
             -webkit-text-fill-color: #0f2942 !important;
             border: 1.5px solid #90bce8 !important;
             border-radius: 8px !important;
-        }
-        [data-testid="stSidebar"] [data-baseweb="select"] > div {
+        }}
+        [data-testid="stSidebar"] [data-baseweb="select"] > div {{
             background-color: #ffffff !important;
             color: #0f2942 !important;
             border: 1.5px solid #90bce8 !important;
             border-radius: 8px !important;
-        }
+        }}
         [data-testid="stSidebar"] [data-baseweb="select"] span,
-        [data-testid="stSidebar"] [data-baseweb="select"] div {
+        [data-testid="stSidebar"] [data-baseweb="select"] div {{
             color: #0f2942 !important;
             -webkit-text-fill-color: #0f2942 !important;
-        }
-        [data-testid="stSidebar"] details {
+        }}
+        [data-testid="stSidebar"] details {{
             background-color: #133b6b !important;
             border: 1px solid #3c78b5 !important;
             border-radius: 10px !important;
             padding: 4px 8px !important;
-        }
-        [data-testid="stSidebar"] .stButton button {
+        }}
+        [data-testid="stSidebar"] .stButton button {{
             background-color: #184e88 !important;
             color: #ffffff !important;
             border: 1px solid #5390d9 !important;
             font-weight: 600 !important;
-        }
-        [data-testid="stSidebar"] .stButton button:hover {
+        }}
+        [data-testid="stSidebar"] .stButton button:hover {{
             background-color: #1e60a8 !important;
-        }
+        }}
 
-        .block-container {
+        .block-container {{
             max-width: 1100px;
             padding-top: 1.2rem;
             padding-bottom: 2.5rem;
-        }
+        }}
 
         /* High-contrast top navigation bar */
-        .top-nav-shell {
-            background: #ffffff;
+        .top-nav-shell {{
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
             border: 1px solid #c5d9ec;
             border-radius: 14px;
             padding: 10px 14px;
             margin-bottom: 16px;
-            box-shadow: 0 3px 12px rgba(13, 43, 78, 0.08);
-        }
-        .stButton > button {
+            box-shadow: 0 4px 14px rgba(13, 43, 78, 0.09);
+        }}
+        .stButton > button {{
             font-weight: 700 !important;
             border-radius: 10px !important;
             min-height: 44px;
-        }
-        .stButton > button[kind="secondary"] {
+        }}
+        .stButton > button[kind="secondary"] {{
             background-color: #ffffff !important;
             color: #0d2b4e !important;
             border: 1.5px solid #2b6cb0 !important;
-        }
-        .stButton > button[kind="secondary"]:hover {
+        }}
+        .stButton > button[kind="secondary"]:hover {{
             background-color: #e6f0fa !important;
             border-color: #0d3b66 !important;
-        }
+        }}
 
-        /* Login card */
-        .login-banner {
-            background: linear-gradient(135deg, #092c54 0%, #1565c0 100%);
-            color: #ffffff;
-            padding: 24px 28px;
-            border-radius: 16px;
-            margin-bottom: 18px;
-            box-shadow: 0 8px 22px rgba(9, 44, 84, 0.18);
-        }
-        .login-banner h1 {
-            margin: 0 0 6px 0;
-            font-size: 2rem;
-            color: #ffffff;
-        }
-        .login-banner p {
+        /* 1. Distinct Main Heading Banner ("Asaan Mechanic's") */
+        .brand-title-bar {{
+            background: linear-gradient(120deg, #071e3d 0%, #0f3460 55%, #164e87 100%);
+            border-left: 6px solid #f59e0b;
+            border-radius: 16px 16px 6px 6px;
+            padding: 20px 26px;
+            margin-bottom: 8px;
+            box-shadow: 0 8px 22px rgba(7, 30, 61, 0.22);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }}
+        .brand-title-bar h1 {{
             margin: 0;
-            color: #e3f2fd;
-            font-size: 0.98rem;
-            line-height: 1.5;
-        }
-
-        /* Hero & cards */
-        .hero-card {
-            background: linear-gradient(135deg, #092c54 0%, #124e8c 58%, #1976d2 100%);
-            color: #ffffff;
-            padding: 28px 30px;
-            border-radius: 16px;
-            margin-bottom: 18px;
-            box-shadow: 0 8px 24px rgba(9, 44, 84, 0.20);
-        }
-        .hero-badge {
-            display: inline-block;
-            background: #ffffff;
-            color: #092c54;
-            padding: 4px 12px;
-            border-radius: 999px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            margin-bottom: 10px;
-        }
-        .hero-card h1 {
-            margin: 0 0 6px 0;
-            font-size: 2.15rem;
+            font-size: 2.25rem;
             font-weight: 800;
+            letter-spacing: -0.02em;
             color: #ffffff;
-        }
-        .hero-tagline {
-            font-size: 1.12rem;
-            font-weight: 600;
-            color: #dbeeff;
-            margin-bottom: 12px;
-        }
-        .hero-sub {
+        }}
+        .brand-pill {{
+            background: rgba(245, 158, 11, 0.18);
+            border: 1px solid #fbbf24;
+            color: #fde68a;
+            padding: 5px 14px;
+            border-radius: 999px;
+            font-size: 0.84rem;
+            font-weight: 700;
+        }}
+
+        /* Separated Sub-Header Card Below Main Heading */
+        .hero-sub-card {{
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+            border: 1px solid #c5d9ec;
+            border-top: 3px solid #1565c0;
+            border-radius: 6px 6px 16px 16px;
+            padding: 18px 26px;
+            margin-bottom: 18px;
+            box-shadow: 0 6px 18px rgba(13, 43, 78, 0.08);
+        }}
+        .hero-tagline {{
+            font-size: 1.14rem;
+            font-weight: 700;
+            color: #0f3460;
+            margin-bottom: 6px;
+        }}
+        .hero-sub {{
             margin: 0;
             font-size: 0.98rem;
-            color: #f4f9ff;
-            line-height: 1.55;
-        }
-        .guide-step {
-            background: #ffffff;
+            color: #263f59;
+            line-height: 1.6;
+        }}
+
+        /* Step & Team cards */
+        .guide-step {{
+            background: rgba(255, 255, 255, 0.96);
             border: 1px solid #c9ddf0;
             border-radius: 12px;
             padding: 16px 18px;
             height: 100%;
-            box-shadow: 0 2px 8px rgba(13, 43, 78, 0.06);
-        }
-        .guide-num {
+            box-shadow: 0 3px 10px rgba(13, 43, 78, 0.07);
+        }}
+        .guide-num {{
             display: inline-block;
             background: #0d3b66;
             color: #ffffff;
@@ -791,46 +809,46 @@ def inject_css() -> None:
             font-weight: 800;
             font-size: 0.88rem;
             margin-bottom: 8px;
-        }
-        .guide-title {
+        }}
+        .guide-title {{
             font-weight: 700;
             color: #092c54;
             font-size: 1.03rem;
             margin-bottom: 4px;
-        }
-        .guide-text {
+        }}
+        .guide-text {{
             color: #2b435c;
             font-size: 0.92rem;
             line-height: 1.48;
             margin: 0;
-        }
-        .team-card {
-            background: #ffffff;
+        }}
+        .team-card {{
+            background: rgba(255, 255, 255, 0.96);
             border: 1px solid #c9ddf0;
             border-top: 4px solid #0d3b66;
             border-radius: 12px;
             padding: 18px 20px;
-            box-shadow: 0 3px 10px rgba(13, 43, 78, 0.07);
-        }
-        .team-name {
+            box-shadow: 0 3px 10px rgba(13, 43, 78, 0.08);
+        }}
+        .team-name {{
             font-size: 1.18rem;
             font-weight: 800;
             color: #092c54;
             margin-bottom: 4px;
-        }
-        .team-role {
+        }}
+        .team-role {{
             font-size: 0.92rem;
             font-weight: 700;
             color: #1565c0;
             margin-bottom: 8px;
-        }
-        .team-contrib {
+        }}
+        .team-contrib {{
             font-size: 0.95rem;
             color: #1f354d;
             margin: 0;
             line-height: 1.5;
-        }
-        .contact-pill {
+        }}
+        .contact-pill {{
             display: inline-block;
             background: #e8f3ff;
             border: 1px solid #9ec5fe;
@@ -840,13 +858,16 @@ def inject_css() -> None:
             border-radius: 8px;
             margin: 4px 0 8px 0;
             font-size: 0.96rem;
-        }
-        .urdu-rtl {
+        }}
+
+        /* 2. Urdu Jameel Noori Nastaleeq Typography */
+        .urdu-rtl {{
             direction: rtl;
             text-align: right;
-            font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", Tahoma, sans-serif;
-            line-height: 1.95;
-        }
+            font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", Tahoma, sans-serif !important;
+            font-size: 1.16rem;
+            line-height: 2.15;
+        }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -854,13 +875,26 @@ def inject_css() -> None:
 
 
 # ==============================================================================
-# 5. LOGIN & VERIFICATION GATE (GOOGLE / EMAIL + NAME + PHONE + CODE)
+# 5. LOGIN & VERIFICATION GATE (GOOGLE / EMAIL + NAME + NORMALIZED PHONE + OTP)
 # ==============================================================================
+
+def _normalize_pk_phone(raw_phone: str) -> Optional[str]:
+    """Validates and normalizes Pakistani mobile numbers (03XXXXXXXXX or +923XXXXXXXXX)."""
+    cleaned = re.sub(r"[\s\-\(\)]", "", raw_phone.strip())
+    if re.fullmatch(r"03\d{9}", cleaned):
+        return cleaned
+    if re.fullmatch(r"\+923\d{9}", cleaned):
+        return "0" + cleaned[3:]
+    if re.fullmatch(r"923\d{9}", cleaned):
+        return "0" + cleaned[2:]
+    return None
+
 
 def render_login_screen() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
     is_urdu = lang == "اردو (Urdu)"
+    rtl_class = ' class="urdu-rtl"' if is_urdu else ""
 
     top_l1, top_l2 = st.columns([3, 1.2])
     with top_l2:
@@ -874,12 +908,16 @@ def render_login_screen() -> None:
             st.session_state.ui_language = chosen_lang
             st.rerun()
 
-    rtl_class = ' class="urdu-rtl"' if is_urdu else ""
+    # Separate Main Heading Bar + Separated Description Card
     st.markdown(
         f"""
-        <div class="login-banner"{rtl_class}>
+        <div class="brand-title-bar">
             <h1>🚗 Asaan Mechanic's</h1>
-            <p><strong>{t['login_title']}</strong><br/>{t['login_sub']}</p>
+            <span class="brand-pill">{t['hero_badge']}</span>
+        </div>
+        <div class="hero-sub-card"{rtl_class}>
+            <div class="hero-tagline">{t['login_title']}</div>
+            <p class="hero-sub">{t['login_sub']}</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -895,29 +933,41 @@ def render_login_screen() -> None:
         with col1:
             name_in = st.text_input(
                 t["full_name"],
+                value=st.session_state.login_name_val,
                 placeholder="e.g., Muhammad Fahad Usmani",
+                key="inp_full_name",
             )
             email_in = st.text_input(
                 t["email_addr"],
+                value=st.session_state.login_email_val,
                 placeholder="e.g., fahad@gmail.com",
+                key="inp_email_addr",
             )
         with col2:
             phone_in = st.text_input(
                 t["phone_num"],
-                placeholder="e.g., 0300-1234567 or +923001234567",
+                value=st.session_state.login_phone_val,
+                placeholder="e.g., 03026876128 or +923026876128",
+                key="inp_phone_num",
             )
-            if st.button(f"📲 {t['send_code_btn']}", use_container_width=True):
-                clean_phone = re.sub(r"[\s\-]", "", phone_in.strip())
-                if not name_in.strip() or "@" not in email_in or len(clean_phone) < 10:
+            if st.button(f"📲 {t['send_code_btn']}", use_container_width=True, key="btn_send_otp"):
+                st.session_state.login_name_val = name_in.strip()
+                st.session_state.login_email_val = email_in.strip()
+                st.session_state.login_phone_val = phone_in.strip()
+
+                norm_phone = _normalize_pk_phone(phone_in)
+                email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
+
+                if not name_in.strip() or not email_ok or not norm_phone:
                     st.error(
-                        "Please enter your valid Name, Email address, and Pakistani Mobile Number first."
+                        "Please enter your valid Name, Email address, and Pakistani Mobile Number (e.g., 03026876128 or +923026876128), press Enter, and click Send Verification Code."
                         if not is_urdu
-                        else "براہ کرم پہلے اپنا درست نام، ای میل اور موبائل نمبر درج کریں۔"
+                        else "براہ کرم پہلے اپنا درست نام، ای میل اور پاکستانی موبائل نمبر (مثلاً 03026876128) درج کریں، انٹر دبائیں اور پھر کوڈ بھیجیں۔"
                     )
                 else:
                     code = str(random.randint(100000, 999999))
                     st.session_state.generated_otp = code
-                    st.session_state.otp_sent_to = f"{email_in.strip()} / {phone_in.strip()}"
+                    st.session_state.otp_sent_to = f"{email_in.strip()} / {norm_phone}"
 
         if st.session_state.generated_otp:
             st.success(
@@ -929,16 +979,23 @@ def render_login_screen() -> None:
             t["verify_code"],
             max_chars=6,
             placeholder="e.g., 482910",
+            key="inp_otp_code",
         )
 
-        if st.button(f"✅ {t['login_btn']}", type="primary", use_container_width=True):
-            clean_phone = re.sub(r"[\s\-]", "", phone_in.strip())
+        if st.button(f"✅ {t['login_btn']}", type="primary", use_container_width=True, key="btn_verify_login"):
+            norm_phone = _normalize_pk_phone(phone_in)
+            email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
+
             if not name_in.strip():
                 st.error("Please enter your full name." if not is_urdu else "براہ کرم اپنا پورا نام درج کریں۔")
-            elif "@" not in email_in.strip():
+            elif not email_ok:
                 st.error("Please enter a valid Google / Email address." if not is_urdu else "درست ای میل درج کریں۔")
-            elif len(clean_phone) < 10:
-                st.error("Please enter a valid mobile number." if not is_urdu else "درست موبائل نمبر درج کریں۔")
+            elif not norm_phone:
+                st.error(
+                    "Please enter a valid Pakistani mobile number (03XXXXXXXXX or +923XXXXXXXXX)."
+                    if not is_urdu
+                    else "درست پاکستانی موبائل نمبر درج کریں (03XXXXXXXXX یا +923XXXXXXXXX)۔"
+                )
             elif not st.session_state.generated_otp:
                 st.error(
                     "Please click 'Send Verification Code' first."
@@ -956,7 +1013,7 @@ def render_login_screen() -> None:
                 st.session_state.user_account = {
                     "name": name_in.strip(),
                     "email": email_in.strip(),
-                    "phone": phone_in.strip(),
+                    "phone": norm_phone,
                     "provider": "Google" if "Google" in provider else "Email",
                 }
                 st.rerun()
@@ -989,7 +1046,7 @@ def render_login_screen() -> None:
 
 
 # ==============================================================================
-# 6. TOP NAVIGATION BAR & SIDEBAR (FIXED HIGH-CONTRAST SIDEBAR BOXES)
+# 6. TOP NAVIGATION BAR & SIDEBAR
 # ==============================================================================
 
 def render_top_nav() -> None:
@@ -1113,7 +1170,7 @@ def render_sidebar() -> None:
 
 
 # ==============================================================================
-# 7. PAGE 1: HOME / LANDING PAGE
+# 7. PAGE 1: HOME / LANDING PAGE (SEPARATED HEADING & SUB-CONTENT CARD)
 # ==============================================================================
 
 def render_home() -> None:
@@ -1122,11 +1179,14 @@ def render_home() -> None:
     is_urdu = lang == "اردو (Urdu)"
     rtl_attr = ' class="urdu-rtl"' if is_urdu else ""
 
+    # Distinct Main Heading Banner + Separated Description Card
     st.markdown(
         f"""
-        <div class="hero-card"{rtl_attr}>
-            <div class="hero-badge">{t['hero_badge']}</div>
-            <h1>Asaan Mechanic's</h1>
+        <div class="brand-title-bar">
+            <h1>🚗 Asaan Mechanic's</h1>
+            <span class="brand-pill">{t['hero_badge']}</span>
+        </div>
+        <div class="hero-sub-card"{rtl_attr}>
             <div class="hero-tagline">{t['tagline']}</div>
             <p class="hero-sub">{t['hero_desc']}</p>
         </div>
@@ -1379,7 +1439,6 @@ def render_mechanics_and_map() -> None:
     st.markdown(f"## {t['mech_title']}")
     st.caption(t["mech_sub"])
 
-    # Location / Highway corridor search (e.g., GT Road)
     f_c1, f_c2, f_c3 = st.columns([1.4, 1.1, 1.5])
     with f_c1:
         location_options = [
@@ -1424,7 +1483,6 @@ def render_mechanics_and_map() -> None:
         st.warning("No workshops matched this exact filter. Select 'All Locations (GT Road & Cities)' or 'All Vehicles'.")
         return
 
-    # Interactive Map Section
     st.markdown("### 🗺️ Nearby Workshop Locations on Map")
     map_df = pd.DataFrame(
         [
@@ -1443,7 +1501,6 @@ def render_mechanics_and_map() -> None:
         f"{'Active' if gps_ok else 'Manual selection'}."
     )
 
-    # Full Workshop Cards with Prominent Contact Numbers, Details, Map Pin & Directions
     st.markdown("### 📞 Nearby Mechanics — Full Details & Direct Contact Numbers")
     for m in filtered:
         with st.container(border=True):
@@ -1485,7 +1542,6 @@ def render_mechanics_and_map() -> None:
                 if st.button("🚨 Request Roadside / Workshop Help", key=f"req_{m['id']}", use_container_width=True):
                     st.session_state.selected_shop_id = m["id"]
 
-    # Request Assistance Form
     st.divider()
     st.markdown("### 🚨 Send Location & Request Help From Selected Mechanic")
     shop_labels = {m["id"]: f"{m['name']} — 📞 {m['phone']} ({m['city']})" for m in MECHANICS_DIRECTORY}
