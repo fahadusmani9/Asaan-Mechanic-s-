@@ -310,6 +310,16 @@ def init_state() -> None:
         if k not in st.session_state:
             st.session_state[k] = v
 
+    if not isinstance(st.session_state.saved_vehicles, list):
+        st.session_state.saved_vehicles = defaults["saved_vehicles"]
+
+    if st.session_state.vehicle_type not in VEHICLE_TYPES:
+        st.session_state.vehicle_type = "Car"
+    if st.session_state.language not in LANGUAGES:
+        st.session_state.language = "English"
+    if st.session_state.fuel_type not in FUEL_TYPES:
+        st.session_state.fuel_type = "Not specified"
+
 
 def inject_css() -> None:
     st.markdown(
@@ -431,7 +441,7 @@ def inject_css() -> None:
 
 
 # ==============================================================================
-# 4. SIDEBAR (OPTIONAL GARAGE & DEMO BOOKING STATUS — KEEPS MAIN UI CLEAN)
+# 4. SIDEBAR (SAFE SESSION STATE ACCESS — NO KeyError ON STALE SESSIONS)
 # ==============================================================================
 
 def render_sidebar() -> None:
@@ -442,16 +452,22 @@ def render_sidebar() -> None:
         st.divider()
         st.markdown("**My Saved Vehicles (Session)**")
         for idx, veh in enumerate(st.session_state.saved_vehicles):
+            if not isinstance(veh, dict):
+                continue
+            v_type_val = veh.get("type", "Car")
+            v_model_val = veh.get("model") or veh.get("make_model") or veh.get("name") or "Saved Vehicle"
+            v_fuel_val = veh.get("fuel") or veh.get("fuel_type") or "Not specified"
+
             col_v1, col_v2 = st.columns([3.5, 1])
             with col_v1:
                 if st.button(
-                    f"{VEHICLE_ICONS.get(veh['type'], '🚗')} {veh['model']}",
+                    f"{VEHICLE_ICONS.get(v_type_val, '🚗')} {v_model_val}",
                     key=f"use_veh_{idx}",
                     use_container_width=True,
                 ):
-                    st.session_state.vehicle_type = veh["type"]
-                    st.session_state.make_model = veh["model"]
-                    st.session_state.fuel_type = veh["fuel"]
+                    st.session_state.vehicle_type = v_type_val if v_type_val in VEHICLE_TYPES else "Car"
+                    st.session_state.make_model = str(v_model_val)
+                    st.session_state.fuel_type = v_fuel_val if v_fuel_val in FUEL_TYPES else "Not specified"
                     st.session_state.page = "2. AI Vehicle Diagnosis"
                     st.rerun()
             with col_v2:
@@ -479,7 +495,7 @@ def render_sidebar() -> None:
             st.caption("No demo requests submitted yet.")
         else:
             for bk in st.session_state.demo_bookings[:3]:
-                st.info(f"**{bk['id']}** — {bk['shop']}\n\nStatus: `{bk['status']}`")
+                st.info(f"**{bk.get('id', 'DEMO')}** — {bk.get('shop', 'Workshop')}\n\nStatus: `{bk.get('status', 'Submitted')}`")
 
 
 # ==============================================================================
@@ -608,7 +624,6 @@ def render_diagnosis() -> None:
     st.markdown("## AI Vehicle Diagnosis")
     st.caption("Step 1: Select your vehicle • Step 2: Describe the issue • Step 3: Follow AI guidance or view map.")
 
-    # Clean, compact top bar for vehicle & language selection
     col_v, col_l, col_m, col_f = st.columns([1.2, 1.1, 1.4, 1.1])
     with col_v:
         v_choice = st.selectbox(
@@ -639,7 +654,6 @@ def render_diagnosis() -> None:
         )
         st.session_state.fuel_type = f_choice
 
-    # Quick-start example buttons when chat is empty so users immediately understand what to do
     if not st.session_state.chat_history:
         st.info(
             "👇 **Not sure what to write?** Tap one of the common issues below or type your problem in the box at the bottom."
@@ -652,7 +666,6 @@ def render_diagnosis() -> None:
                         send_diagnosis_message(ex["prompt"])
                     st.rerun()
 
-    # Conversation display
     is_urdu = "Urdu (اردو)" in st.session_state.language
     for turn in st.session_state.chat_history:
         with st.chat_message(turn["role"]):
@@ -661,7 +674,6 @@ def render_diagnosis() -> None:
             else:
                 st.markdown(turn["content"])
 
-    # Bottom action bar for starting fresh or jumping to map
     if st.session_state.chat_history:
         act_c1, act_c2 = st.columns([1, 1.4])
         with act_c1:
@@ -702,7 +714,6 @@ def render_mechanics_and_map() -> None:
         "so you can test the interactive map and directions flow. No real workshops or live GPS tracking are connected yet."
     )
 
-    # Simple, clean search controls
     f_c1, f_c2, f_c3 = st.columns([1.2, 1.2, 1.6])
     with f_c1:
         city_opt = st.selectbox("City", ["All Cities", "Lahore", "Islamabad / Rawalpindi", "Karachi"])
@@ -722,7 +733,6 @@ def render_mechanics_and_map() -> None:
         "Allow browser/device area search (Simulated in prototype — precise location is never shared publicly)"
     )
 
-    # Filter demo mechanics
     filtered: List[Dict[str, Any]] = []
     for m in DEMO_MECHANICS:
         if city_opt != "All Cities" and m["city"] != city_opt:
@@ -735,7 +745,6 @@ def render_mechanics_and_map() -> None:
         st.warning("No demo workshops match that filter. Change City to 'All Cities' to see all sample locations.")
         return
 
-    # Interactive Map Section
     st.markdown("### 🗺️ Workshop Locations Map (Demo Pins)")
     map_df = pd.DataFrame(
         [
@@ -754,7 +763,6 @@ def render_mechanics_and_map() -> None:
         f"Location permission toggle: {'Enabled (Prototype)' if gps_ok else 'Manual mode'}."
     )
 
-    # Clean Workshop Cards with Direct Map & Directions Links
     st.markdown("### 🛠️ Workshop List & Turn-by-Turn Directions")
     for m in filtered:
         with st.container(border=True):
@@ -787,15 +795,19 @@ def render_mechanics_and_map() -> None:
                 if st.button("🚨 Request Help (Demo)", key=f"req_{m['id']}", use_container_width=True):
                     st.session_state.selected_shop_id = m["id"]
 
-    # Simple Consent-Gated Demo Request Box at Bottom
     st.divider()
     st.markdown("### 🚨 Simulate Roadside / Workshop Request (Consent Required)")
     shop_labels = {m["id"]: f"{m['name']} ({m['city']} — {m['area']})" for m in DEMO_MECHANICS}
+    valid_shop_id = (
+        st.session_state.selected_shop_id
+        if st.session_state.selected_shop_id in shop_labels
+        else "DEMO-101"
+    )
     chosen_id = st.selectbox(
         "Selected Workshop",
         options=list(shop_labels.keys()),
         format_func=lambda x: shop_labels[x],
-        index=list(shop_labels.keys()).index(st.session_state.selected_shop_id),
+        index=list(shop_labels.keys()).index(valid_shop_id),
     )
     st.session_state.selected_shop_id = chosen_id
 
@@ -851,10 +863,11 @@ def main() -> None:
         "2. AI Vehicle Diagnosis",
         "3. Find Mechanics & Map",
     ]
+    current_page = st.session_state.page if st.session_state.page in nav_pages else "1. Home"
     chosen_page = st.radio(
         "Navigation",
         options=nav_pages,
-        index=nav_pages.index(st.session_state.page),
+        index=nav_pages.index(current_page),
         horizontal=True,
         label_visibility="collapsed",
     )
