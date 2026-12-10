@@ -1,8 +1,11 @@
 """
 Asaan Mechanic's — AI-First Vehicle Troubleshooting & Mechanic Discovery Platform
-Simple, Mobile-First, Executive UI with Interactive Workshop Map & Directions.
+Includes Dynamic Groq Model Fallback, Photo/Camera AI Issue Analysis,
+High-Contrast Professional UI, Interactive Workshop Map & Directions.
 """
 
+import base64
+import mimetypes
 import os
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
@@ -42,6 +45,19 @@ VEHICLE_ICONS = {
 LANGUAGES = ["English", "Roman Urdu", "Urdu (اردو)"]
 
 FUEL_TYPES = ["Not specified", "Petrol", "Diesel", "CNG", "Hybrid", "Electric"]
+
+PREFERRED_TEXT_MODELS = [
+    "llama-3.1-8b-instant",
+    "openai/gpt-oss-120b",
+    "openai/gpt-oss-20b",
+    "qwen/qwen3.8-27b",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+]
+
+PREFERRED_VISION_MODELS = [
+    "qwen/qwen3.8-27b",
+    "meta-llama/llama-4-scout-17b-16e-instruct",
+]
 
 # Clearly labelled fictional sample/demo workshops with approximate area coordinates
 # for interactive map visualization and Google Maps directions testing ONLY.
@@ -154,7 +170,7 @@ ONE_CLICK_EXAMPLES = [
 
 
 # ==============================================================================
-# 2. AI SYSTEM PROMPT & GROQ HELPERS
+# 2. AI SYSTEM PROMPT & GROQ HELPERS (TEXT + PHOTO VISION + MODEL FALLBACK)
 # ==============================================================================
 
 SYSTEM_PROMPT = """You are Asaan Mechanic's AI Vehicle Assistant for Pakistan.
@@ -165,19 +181,22 @@ CORE RULES:
    - Do NOT force a mechanic on the first message when helpful preliminary guidance can be given first.
    - Ask 1 to 2 simple, focused follow-up questions at a time rather than guessing from a vague sentence.
    - Use provided vehicle details (vehicle type, make/model/year, fuel type) and ask symptom-specific questions.
-2. CLEAR, BEGINNER-FRIENDLY STRUCTURE:
+2. PHOTO / VISUAL INSPECTION RULES:
+   - When a user shares a photo (warning lights, dashboard cluster, tyre tread/damage, fluid leak, belt/hose, battery terminal, or visible part), describe what you can see in plain terms, explain possible issues/meanings, and note clearly what cannot be confirmed from a photo alone.
+   - Ask 1 to 2 short follow-up questions to narrow down the issue.
+3. CLEAR, BEGINNER-FRIENDLY STRUCTURE:
    - Keep responses well-organized, calm, and easy for a regular driver/rider to understand.
    - Distinguish possible causes from confirmed facts.
    - Suggest only safe, low-risk checks when appropriate.
    - Clearly treat output as preliminary AI guidance, not a confirmed diagnosis or physical inspection.
-3. URGENT SAFETY FIRST:
+4. URGENT SAFETY FIRST:
    - Never delay urgent safety advice while asking questions.
    - For brake failure, steering failure, fire/smoke, fuel leak, severe overheating, or stopping in dangerous traffic: immediately advise moving to a safe spot away from traffic if safe, turning on hazard lights if safe, not driving if unsafe, and escalating to a mechanic/roadside help.
    - NEVER advise going under a vehicle held only by a jack, touching live electrical parts, opening a hot radiator cap, or doing risky repairs in traffic.
-4. ESCALATION SIGNAL:
+5. ESCALATION SIGNAL:
    - If the issue stays unclear after follow-up questions, involves serious/dangerous symptoms, or clearly requires physical inspection, recommend checking nearby mechanics ("Find Mechanics & Map") and end your response with the exact tag: [ESCALATE_MECHANIC]
    - Otherwise, do NOT include [ESCALATE_MECHANIC].
-5. LANGUAGE:
+6. LANGUAGE:
    - Match the user's selected language (English, Roman Urdu, or Urdu).
 """
 
@@ -196,6 +215,46 @@ def get_api_key() -> Optional[str]:
     return None
 
 
+def get_available_groq_models(client: Groq, preferred: List[str], vision_only: bool = False) -> List[str]:
+    """Fetches active models from Groq API with safe fallback ordering."""
+    try:
+        listed = client.models.list()
+        active_ids = [
+            m.id for m in getattr(listed, "data", [])
+            if getattr(m, "id", None)
+            and "whisper" not in m.id.lower()
+            and "guard" not in m.id.lower()
+            and "tts" not in m.id.lower()
+            and "playai" not in m.id.lower()
+        ]
+        if vision_only:
+            vision_candidates = [
+                m for m in active_ids
+                if any(k in m.lower() for k in ("scout", "maverick", "vision", "vl", "qwen3.8", "qwen-3.8"))
+            ]
+            ordered = [m for m in preferred if m in active_ids]
+            extras = [m for m in vision_candidates if m not in ordered]
+            return ordered + extras if (ordered or extras) else preferred
+
+        ordered = [m for m in preferred if m in active_ids]
+        remaining = [m for m in active_ids if m not in ordered]
+        return ordered + remaining if (ordered or remaining) else preferred
+    except Exception:
+        return preferred
+
+
+def _format_final_reply(raw_reply: str) -> Tuple[str, bool]:
+    escalate_flag = "[ESCALATE_MECHANIC]" in raw_reply
+    clean_reply = raw_reply.replace("[ESCALATE_MECHANIC]", "").strip()
+    disclaimer = (
+        "\n\n---\n*Preliminary AI guidance only — not a confirmed diagnosis, "
+        "repair guarantee, or physical inspection.*"
+    )
+    if disclaimer.strip() not in clean_reply:
+        clean_reply = f"{clean_reply}{disclaimer}"
+    return clean_reply, escalate_flag
+
+
 def call_groq_assistant(
     history: List[Dict[str, str]],
     user_message: str,
@@ -204,7 +263,7 @@ def call_groq_assistant(
     fuel_type: str,
     language: str,
 ) -> Tuple[str, bool]:
-    """Queries Groq API and returns clean preliminary guidance + escalation boolean."""
+    """Queries Groq text models with automatic fallback so retired model IDs never break chat."""
     api_key = get_api_key()
     if not api_key:
         return (
@@ -236,33 +295,120 @@ def call_groq_assistant(
 
     messages_payload.append({"role": "user", "content": user_message.strip()})
 
-    try:
-        client = Groq(api_key=api_key)
-        resp = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
-            messages=messages_payload,
-            temperature=0.35,
-            max_tokens=700,
-        )
-        raw_reply = (resp.choices[0].message.content or "").strip()
-    except Exception as exc:
+    client = Groq(api_key=api_key)
+    candidates = get_available_groq_models(client, PREFERRED_TEXT_MODELS, vision_only=False)
+    raw_reply = ""
+    last_error: Optional[Exception] = None
+
+    for model_name in candidates[:6]:
+        try:
+            resp = client.chat.completions.create(
+                model=model_name,
+                messages=messages_payload,
+                temperature=0.35,
+                max_tokens=700,
+            )
+            raw_reply = (resp.choices[0].message.content or "").strip()
+            if raw_reply:
+                last_error = None
+                break
+        except Exception as exc:
+            last_error = exc
+            err_l = str(exc).lower()
+            if "model_not_found" in err_l or "does not exist" in err_l or "decommissioned" in err_l:
+                continue
+            break
+
+    if last_error is not None or not raw_reply:
         return (
-            f"**Temporary Connection Issue:** Could not reach the AI service ({exc}). "
+            f"**Temporary Connection Issue:** Could not reach the AI service ({last_error}). "
             "Please try again or check **Find Mechanics & Map** if you need immediate help.",
             True,
         )
 
-    escalate_flag = "[ESCALATE_MECHANIC]" in raw_reply
-    clean_reply = raw_reply.replace("[ESCALATE_MECHANIC]", "").strip()
+    return _format_final_reply(raw_reply)
 
-    disclaimer = (
-        "\n\n---\n*Preliminary AI guidance only — not a confirmed diagnosis, "
-        "repair guarantee, or physical inspection.*"
+
+def analyze_vehicle_photo_with_groq(
+    image_bytes: bytes,
+    mime_type: str,
+    user_note: str,
+    vehicle_type: str,
+    make_model_year: str,
+    fuel_type: str,
+    language: str,
+) -> Tuple[str, bool]:
+    """Sends a vehicle photo to a Groq multimodal vision model and returns instant preliminary issue analysis."""
+    api_key = get_api_key()
+    if not api_key:
+        return (
+            "**AI Setup Notice:** Add `GROQ_API_KEY` in **Settings → Secrets** and reboot the app "
+            "to analyze vehicle photos.\n\n"
+            "**Safety Reminder:** Never inspect a hot engine/radiator cap or work near moving traffic.",
+            True,
+        )
+
+    safe_mime = mime_type if mime_type and mime_type.startswith("image/") else "image/jpeg"
+    b64_data = base64.b64encode(image_bytes).decode("utf-8")
+    data_url = f"data:{safe_mime};base64,{b64_data}"
+
+    context_block = (
+        f"Vehicle Type: {vehicle_type}\n"
+        f"Make / Model / Year: {make_model_year.strip() or 'Not specified'}\n"
+        f"Fuel Type: {fuel_type}\n"
+        f"Preferred Language: {language}"
     )
-    if disclaimer.strip() not in clean_reply:
-        clean_reply = f"{clean_reply}{disclaimer}"
 
-    return clean_reply, escalate_flag
+    instruction_text = (
+        f"{user_note.strip() if user_note.strip() else 'Please inspect this vehicle photo and tell me what issue or warning might be shown.'}\n\n"
+        "Respond clearly with:\n"
+        "1) What you see in the photo\n"
+        "2) Possible issues / meanings (preliminary, not confirmed)\n"
+        "3) Urgent safety check (if any)\n"
+        "4) 1 to 2 quick follow-up questions"
+    )
+
+    client = Groq(api_key=api_key)
+    vision_models = get_available_groq_models(client, PREFERRED_VISION_MODELS, vision_only=True)
+    raw_reply = ""
+    last_error: Optional[Exception] = None
+
+    for model_name in vision_models[:4]:
+        try:
+            resp = client.chat.completions.create(
+                model=model_name,
+                messages=[
+                    {"role": "system", "content": SYSTEM_PROMPT},
+                    {
+                        "role": "user",
+                        "content": [
+                            {"type": "text", "text": f"{context_block}\n\n{instruction_text}"},
+                            {"type": "image_url", "image_url": {"url": data_url}},
+                        ],
+                    },
+                ],
+                temperature=0.3,
+                max_tokens=750,
+            )
+            raw_reply = (resp.choices[0].message.content or "").strip()
+            if raw_reply:
+                last_error = None
+                break
+        except Exception as exc:
+            last_error = exc
+            err_l = str(exc).lower()
+            if "model_not_found" in err_l or "does not exist" in err_l or "decommissioned" in err_l:
+                continue
+            break
+
+    if last_error is not None or not raw_reply:
+        return (
+            f"**Photo Analysis Issue:** Could not analyze the image right now ({last_error}). "
+            "Try a smaller/clearer photo or describe what you see in the text box.",
+            True,
+        )
+
+    return _format_final_reply(raw_reply)
 
 
 def build_google_maps_directions_url(
@@ -288,7 +434,7 @@ def build_google_maps_view_url(shop_lat: float, shop_lon: float) -> str:
 
 
 # ==============================================================================
-# 3. SESSION STATE & STYLING
+# 3. SESSION STATE & HIGH-CONTRAST PROFESSIONAL STYLING
 # ==============================================================================
 
 def init_state() -> None:
@@ -312,7 +458,6 @@ def init_state() -> None:
 
     if not isinstance(st.session_state.saved_vehicles, list):
         st.session_state.saved_vehicles = defaults["saved_vehicles"]
-
     if st.session_state.vehicle_type not in VEHICLE_TYPES:
         st.session_state.vehicle_type = "Car"
     if st.session_state.language not in LANGUAGES:
@@ -325,30 +470,75 @@ def inject_css() -> None:
     st.markdown(
         """
         <style>
-        .stApp {
-            background-color: #f4f8fc;
+        /* Clean professional slate-blue background with high contrast */
+        [data-testid="stAppViewContainer"] {
+            background: linear-gradient(180deg, #e9f1f8 0%, #f5f9fc 45%, #eef4fa 100%);
+            color: #0f2942;
+        }
+        [data-testid="stHeader"] {
+            background-color: rgba(255, 255, 255, 0.92);
+            border-bottom: 1px solid #cbdceb;
+        }
+        [data-testid="stSidebar"] {
+            background-color: #0d2b4e;
+            color: #ffffff;
+        }
+        [data-testid="stSidebar"] * {
+            color: #f1f7fd !important;
+        }
+        [data-testid="stSidebar"] .stButton button {
+            background-color: #164475 !important;
+            color: #ffffff !important;
+            border: 1px solid #3c78b5 !important;
+            font-weight: 600 !important;
         }
         .block-container {
-            max-width: 1080px;
-            padding-top: 1.4rem;
+            max-width: 1100px;
+            padding-top: 1.2rem;
             padding-bottom: 2.5rem;
         }
+
+        /* High-contrast top navigation bar */
+        .top-nav-shell {
+            background: #ffffff;
+            border: 1px solid #c5d9ec;
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin-bottom: 16px;
+            box-shadow: 0 3px 12px rgba(13, 43, 78, 0.08);
+        }
+        .stButton > button {
+            font-weight: 700 !important;
+            border-radius: 10px !important;
+            min-height: 44px;
+        }
+        .stButton > button[kind="secondary"] {
+            background-color: #ffffff !important;
+            color: #0d2b4e !important;
+            border: 1.5px solid #2b6cb0 !important;
+        }
+        .stButton > button[kind="secondary"]:hover {
+            background-color: #e6f0fa !important;
+            border-color: #0d3b66 !important;
+        }
+
+        /* Hero & cards */
         .hero-card {
-            background: linear-gradient(135deg, #0b3c78 0%, #1565c0 60%, #1e88e5 100%);
+            background: linear-gradient(135deg, #092c54 0%, #124e8c 58%, #1976d2 100%);
             color: #ffffff;
             padding: 28px 30px;
             border-radius: 16px;
             margin-bottom: 18px;
-            box-shadow: 0 8px 24px rgba(11, 60, 120, 0.18);
+            box-shadow: 0 8px 24px rgba(9, 44, 84, 0.20);
         }
         .hero-badge {
             display: inline-block;
-            background: rgba(255, 255, 255, 0.18);
-            color: #ffffff;
+            background: #ffffff;
+            color: #092c54;
             padding: 4px 12px;
             border-radius: 999px;
             font-size: 0.82rem;
-            font-weight: 600;
+            font-weight: 700;
             margin-bottom: 10px;
         }
         .hero-card h1 {
@@ -359,72 +549,72 @@ def inject_css() -> None:
         }
         .hero-tagline {
             font-size: 1.12rem;
-            font-weight: 500;
+            font-weight: 600;
             color: #dbeeff;
             margin-bottom: 12px;
         }
         .hero-sub {
             margin: 0;
             font-size: 0.98rem;
-            color: #f2f8ff;
+            color: #f4f9ff;
             line-height: 1.55;
         }
         .guide-step {
             background: #ffffff;
-            border: 1px solid #d6e6f7;
+            border: 1px solid #c9ddf0;
             border-radius: 12px;
             padding: 16px 18px;
             height: 100%;
-            box-shadow: 0 2px 8px rgba(15, 76, 129, 0.05);
+            box-shadow: 0 2px 8px rgba(13, 43, 78, 0.06);
         }
         .guide-num {
             display: inline-block;
-            background: #1565c0;
+            background: #0d3b66;
             color: #ffffff;
-            width: 26px;
-            height: 26px;
-            line-height: 26px;
+            width: 28px;
+            height: 28px;
+            line-height: 28px;
             text-align: center;
             border-radius: 50%;
-            font-weight: 700;
-            font-size: 0.85rem;
+            font-weight: 800;
+            font-size: 0.88rem;
             margin-bottom: 8px;
         }
         .guide-title {
             font-weight: 700;
-            color: #0d3b66;
-            font-size: 1.02rem;
+            color: #092c54;
+            font-size: 1.03rem;
             margin-bottom: 4px;
         }
         .guide-text {
-            color: #455a64;
-            font-size: 0.9rem;
-            line-height: 1.45;
+            color: #2b435c;
+            font-size: 0.92rem;
+            line-height: 1.48;
             margin: 0;
         }
         .team-card {
             background: #ffffff;
-            border: 1px solid #cfe2f7;
-            border-top: 4px solid #1565c0;
+            border: 1px solid #c9ddf0;
+            border-top: 4px solid #0d3b66;
             border-radius: 12px;
             padding: 18px 20px;
-            box-shadow: 0 3px 10px rgba(21, 101, 192, 0.06);
+            box-shadow: 0 3px 10px rgba(13, 43, 78, 0.07);
         }
         .team-name {
-            font-size: 1.16rem;
-            font-weight: 700;
-            color: #0b3c78;
+            font-size: 1.18rem;
+            font-weight: 800;
+            color: #092c54;
             margin-bottom: 4px;
         }
         .team-role {
-            font-size: 0.9rem;
-            font-weight: 600;
+            font-size: 0.92rem;
+            font-weight: 700;
             color: #1565c0;
             margin-bottom: 8px;
         }
         .team-contrib {
-            font-size: 0.94rem;
-            color: #263238;
+            font-size: 0.95rem;
+            color: #1f354d;
             margin: 0;
             line-height: 1.5;
         }
@@ -441,12 +631,45 @@ def inject_css() -> None:
 
 
 # ==============================================================================
-# 4. SIDEBAR (SAFE SESSION STATE ACCESS — NO KeyError ON STALE SESSIONS)
+# 4. TOP NAVIGATION BAR & SIDEBAR
 # ==============================================================================
+
+def render_top_nav() -> None:
+    st.markdown('<div class="top-nav-shell">', unsafe_allow_html=True)
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        if st.button(
+            "🏠 Home & Team",
+            type="primary" if st.session_state.page == "1. Home" else "secondary",
+            use_container_width=True,
+            key="nav_home_btn",
+        ):
+            st.session_state.page = "1. Home"
+            st.rerun()
+    with c2:
+        if st.button(
+            "🤖 AI Diagnosis & Photo Check",
+            type="primary" if st.session_state.page == "2. AI Vehicle Diagnosis" else "secondary",
+            use_container_width=True,
+            key="nav_diag_btn",
+        ):
+            st.session_state.page = "2. AI Vehicle Diagnosis"
+            st.rerun()
+    with c3:
+        if st.button(
+            "🗺️ Map & Nearby Mechanics",
+            type="primary" if st.session_state.page == "3. Find Mechanics & Map" else "secondary",
+            use_container_width=True,
+            key="nav_map_btn",
+        ):
+            st.session_state.page = "3. Find Mechanics & Map"
+            st.rerun()
+    st.markdown("</div>", unsafe_allow_html=True)
+
 
 def render_sidebar() -> None:
     with st.sidebar:
-        st.markdown("### Asaan Mechanic's")
+        st.markdown("### 🚗 Asaan Mechanic's")
         st.caption("AI First, Mechanic Second")
 
         st.divider()
@@ -510,9 +733,9 @@ def render_home() -> None:
             <h1>Asaan Mechanic's</h1>
             <div class="hero-tagline">Understand the Problem. Find Help When You Need It.</div>
             <p class="hero-sub">
-                Not sure why your car, bike, truck, or bus is acting up? Explain the problem to our AI assistant
-                first in <strong>English</strong>, <strong>Roman Urdu</strong>, or <strong>Urdu</strong>—and only
-                view nearby workshops on the map when physical inspection or roadside help is actually needed.
+                Not sure why your car, bike, truck, or bus is acting up? Send a message or snap a photo for our
+                AI assistant first in <strong>English</strong>, <strong>Roman Urdu</strong>, or <strong>Urdu</strong>—and
+                only open the map and nearby mechanics when physical inspection or roadside help is needed.
             </p>
         </div>
         """,
@@ -521,11 +744,11 @@ def render_home() -> None:
 
     c1, c2 = st.columns([1.4, 1])
     with c1:
-        if st.button("🚗 Start Free AI Vehicle Diagnosis (Step 1)", type="primary", use_container_width=True):
+        if st.button("🤖 Diagnose My Vehicle (Chat or Photo)", type="primary", use_container_width=True):
             st.session_state.page = "2. AI Vehicle Diagnosis"
             st.rerun()
     with c2:
-        if st.button("🗺️ View Workshops & Map (Demo)", use_container_width=True):
+        if st.button("🗺️ View Workshop Map & Directions (Demo)", use_container_width=True):
             st.session_state.page = "3. Find Mechanics & Map"
             st.rerun()
 
@@ -547,8 +770,8 @@ def render_home() -> None:
             """
             <div class="guide-step">
                 <div class="guide-num">2</div>
-                <div class="guide-title">Chat With AI First</div>
-                <p class="guide-text">Describe symptoms or tap a common issue. The AI asks 1–2 easy questions and gives safe guidance.</p>
+                <div class="guide-title">Chat or Send Photo to AI</div>
+                <p class="guide-text">Describe symptoms or upload/click a photo—AI spots possible issues and asks quick questions.</p>
             </div>
             """,
             unsafe_allow_html=True,
@@ -559,15 +782,15 @@ def render_home() -> None:
             <div class="guide-step">
                 <div class="guide-num">3</div>
                 <div class="guide-title">Map & Directions If Needed</div>
-                <p class="guide-text">If a mechanic is needed, see workshops on the map and open turn-by-turn directions.</p>
+                <p class="guide-text">If a mechanic is needed, see demo workshops on the map and launch Google Maps directions.</p>
             </div>
             """,
             unsafe_allow_html=True,
         )
 
     st.caption(
-        "Note: Preliminary AI guidance is not a confirmed diagnosis or physical inspection. "
-        "Workshop listings in this prototype are clearly labelled DEMO sample records."
+        "Note: Preliminary AI guidance (text or photo) is not a confirmed diagnosis or physical inspection. "
+        "Workshop listings and map pins in this prototype are clearly labelled DEMO sample records."
     )
 
     st.divider()
@@ -598,11 +821,11 @@ def render_home() -> None:
 
 
 # ==============================================================================
-# 6. PAGE 2: GUIDED AI VEHICLE DIAGNOSIS (SIMPLE & INTUITIVE)
+# 6. PAGE 2: GUIDED AI VEHICLE DIAGNOSIS (TEXT + INSTANT PHOTO ANALYSIS)
 # ==============================================================================
 
 def send_diagnosis_message(text_to_send: str) -> None:
-    """Appends user prompt, calls Groq, and updates escalation state."""
+    """Appends user prompt, calls Groq text assistant, and updates escalation state."""
     cleaned = text_to_send.strip()
     if not cleaned:
         return
@@ -621,8 +844,8 @@ def send_diagnosis_message(text_to_send: str) -> None:
 
 
 def render_diagnosis() -> None:
-    st.markdown("## AI Vehicle Diagnosis")
-    st.caption("Step 1: Select your vehicle • Step 2: Describe the issue • Step 3: Follow AI guidance or view map.")
+    st.markdown("## AI Vehicle Diagnosis & Photo Check")
+    st.caption("Step 1: Choose vehicle & language • Step 2: Type issue OR upload/snap a photo • Step 3: Follow guidance or open map.")
 
     col_v, col_l, col_m, col_f = st.columns([1.2, 1.1, 1.4, 1.1])
     with col_v:
@@ -654,9 +877,58 @@ def render_diagnosis() -> None:
         )
         st.session_state.fuel_type = f_choice
 
+    # Instant Photo / Camera Issue Checker
+    with st.expander("📸 Snap or Upload a Vehicle Photo (Instant AI Visual Issue Check)", expanded=True):
+        st.caption(
+            "Upload a photo or take a picture of a dashboard warning light, tyre, leak, belt, or visible fault—then click **Send Photo to AI**."
+        )
+        p_col1, p_col2 = st.columns(2)
+        with p_col1:
+            uploaded_img = st.file_uploader(
+                "Upload Photo (JPG / PNG / WEBP)",
+                type=["jpg", "jpeg", "png", "webp"],
+                key="diag_photo_upload",
+            )
+        with p_col2:
+            camera_img = st.camera_input(
+                "Or Click Photo With Camera",
+                key="diag_photo_cam",
+            )
+
+        photo_note = st.text_input(
+            "Optional Note With Photo",
+            placeholder="e.g., Yeh light dashboard par aa rahi hai / Tyre mein cut lag raha hai",
+            key="diag_photo_note",
+        )
+
+        active_photo = camera_img if camera_img is not None else uploaded_img
+        if active_photo is not None:
+            st.image(active_photo, caption="Selected Vehicle Photo", width=280)
+            if st.button("🚀 Send Photo to AI & Spot Issue", type="primary", key="send_photo_btn"):
+                img_bytes = active_photo.getvalue()
+                mime_guess = getattr(active_photo, "type", None) or (
+                    mimetypes.guess_type(getattr(active_photo, "name", "photo.jpg"))[0] or "image/jpeg"
+                )
+                note_display = f"[Photo Sent] {photo_note.strip()}" if photo_note.strip() else "[Photo Sent for Visual Issue Check]"
+                st.session_state.chat_history.append({"role": "user", "content": note_display})
+                with st.spinner("AI is inspecting your photo for possible issues..."):
+                    ai_vis_reply, esc_vis = analyze_vehicle_photo_with_groq(
+                        image_bytes=img_bytes,
+                        mime_type=mime_guess,
+                        user_note=photo_note,
+                        vehicle_type=st.session_state.vehicle_type,
+                        make_model_year=st.session_state.make_model,
+                        fuel_type=st.session_state.fuel_type,
+                        language=st.session_state.language,
+                    )
+                st.session_state.chat_history.append({"role": "assistant", "content": ai_vis_reply})
+                if esc_vis:
+                    st.session_state.escalate_needed = True
+                st.rerun()
+
     if not st.session_state.chat_history:
         st.info(
-            "👇 **Not sure what to write?** Tap one of the common issues below or type your problem in the box at the bottom."
+            "👇 **Not sure what to write?** Tap one of the common issues below or type your problem in the chat box."
         )
         ex_cols = st.columns(len(ONE_CLICK_EXAMPLES))
         for idx, ex in enumerate(ONE_CLICK_EXAMPLES):
@@ -689,8 +961,8 @@ def render_diagnosis() -> None:
 
     if st.session_state.escalate_needed:
         st.warning(
-            "🛠️ **Physical Inspection Recommended:** Based on the symptoms or safety priority, "
-            "it is best to have a mechanic inspect the vehicle. Open the map to see locations and directions."
+            "🛠️ **Physical Inspection Recommended:** Based on the symptoms, photo, or safety priority, "
+            "a mechanic check may be needed. Open the map to see locations and directions."
         )
         if st.button("📍 Open Workshop Map & Directions", type="primary", use_container_width=True):
             st.session_state.page = "3. Find Mechanics & Map"
@@ -726,7 +998,7 @@ def render_mechanics_and_map() -> None:
     with f_c3:
         user_origin = st.text_input(
             "Your Starting Area (Optional — for Directions)",
-            placeholder="e.g., Thokar Niaz Baig Lahore",
+            placeholder="e.g., Johar Town Lahore",
         )
 
     gps_ok = st.checkbox(
@@ -857,25 +1129,12 @@ def main() -> None:
     init_state()
     inject_css()
     render_sidebar()
+    render_top_nav()
 
-    nav_pages = [
-        "1. Home",
-        "2. AI Vehicle Diagnosis",
-        "3. Find Mechanics & Map",
-    ]
-    current_page = st.session_state.page if st.session_state.page in nav_pages else "1. Home"
-    chosen_page = st.radio(
-        "Navigation",
-        options=nav_pages,
-        index=nav_pages.index(current_page),
-        horizontal=True,
-        label_visibility="collapsed",
-    )
-    st.session_state.page = chosen_page
-
-    if chosen_page == "1. Home":
+    current_page = st.session_state.page
+    if current_page == "1. Home":
         render_home()
-    elif chosen_page == "2. AI Vehicle Diagnosis":
+    elif current_page == "2. AI Vehicle Diagnosis":
         render_diagnosis()
     else:
         render_mechanics_and_map()
