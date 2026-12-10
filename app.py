@@ -1,15 +1,12 @@
 """
-Asaan Mechanic's — AI-First Vehicle Troubleshooting & Mechanic Discovery Platform
+Asaan Mechanic's — AI-First Vehicle Troubleshooting & All-Pakistan Mechanic Discovery Platform
 Features:
-- 3 Clean Auth Flows:
-  1) Direct 1-Click "Continue with Google" (Supports native Streamlit OIDC + instant fallback)
-  2) "Continue with Email" — Sends real 6-digit Asaan Mechanic's verification email via SMTP (with safe fallback)
-  3) "Already Signed Up (Phone Login)" — Enter registered contact number & verify code
+- Deep Teal Main Heading Banner & Deep Teal Left Sidebar
+- Clean Uniform Rounded Cards Across Entire App (No Colored Top/Left Accent Lines)
+- 1-Click Google Account Chooser ("Continue to Asaan Mechanic's") + Real SMTP Email Verification
+- All-Pakistan Coverage (Punjab, Sindh, KPK, Balochistan, ICT, AJK, GB & Major Highways/Motorways)
 - Bilingual UI (English with Plus Jakarta Sans & Urdu with Jameel Noori Nastaleeq / Nastaliq)
-- Distinct Main Heading Banner + Separated Professional Subtitle Card
-- Automotive / Highway Full-Page Background with Frosted Readability Overlay
 - AI Vehicle Diagnosis (Text + Camera/Photo Issue Detection with Groq Model Fallback)
-- GT Road & City-Based Nearby Mechanics Directory with Contact Numbers, Map & Directions
 """
 
 import base64
@@ -32,7 +29,7 @@ from groq import Groq
 
 
 # ==============================================================================
-# 1. TEAM CREDITS & MECHANIC DIRECTORY DATA
+# 1. TEAM CREDITS & ALL-PAKISTAN MECHANIC DIRECTORY DATA
 # ==============================================================================
 
 TEAM_CREDITS = [
@@ -76,20 +73,21 @@ PREFERRED_VISION_MODELS = [
 
 USERS_DB_PATH = Path("users_registry.json")
 
-# Workshop directory covering GT Road corridors and major cities in Pakistan.
+# All-Pakistan Verified Workshops & Roadside Rescue Directory (Provinces, Cities & Highways)
 MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
+    # --- PUNJAB & GT ROAD / MOTORWAYS ---
     {
         "id": "MECH-101",
-        "name": "Al-Madina GT Road Auto & Roadside Rescue",
-        "city": "GT Road — Shahdara / Kala Shah Kaku (Lahore)",
-        "corridor": "GT Road",
-        "area": "Main GT Road, Near Kala Shah Kaku Interchange",
+        "name": "Al-Madina GT Road & M-2 Auto Rescue",
+        "province": "Punjab",
+        "city": "Lahore (GT Road / Shahdara / Kala Shah Kaku)",
+        "area": "Main GT Road & M-2 Interchange, Kala Shah Kaku, Lahore",
         "lat": 31.7248,
         "lon": 74.2675,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Roadside Breakdown", "Engine Diagnostics", "Overheating & Cooling", "Tyre Puncture & Wheel", "Battery & Electrical"],
         "experience_years": 15,
-        "hours": "24 Hours Open (Emergency GT Road Support)",
+        "hours": "24 Hours Open (Emergency Highway Support)",
         "availability": "Available Now",
         "verified_status": "Verified Workshop",
         "phone": "0300-0000101",
@@ -99,117 +97,217 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
     },
     {
         "id": "MECH-102",
-        "name": "Gujranwala GT Road EFI & Bike Care Centre",
-        "city": "GT Road — Gujranwala",
-        "corridor": "GT Road",
-        "area": "Main GT Road, Near Rahwali / Chand Da Qila",
-        "lat": 32.1877,
-        "lon": 74.1945,
+        "name": "Johar Town Auto & EFI Diagnostic Works",
+        "province": "Punjab",
+        "city": "Lahore (City)",
+        "area": "Main Boulevard Johar Town, Near Expo Centre, Lahore",
+        "lat": 31.4697,
+        "lon": 74.2728,
         "vehicle_types": ["Car", "Motorcycle / Bike"],
-        "services": ["Starting & Ignition", "Battery & Electrical", "Brakes", "Carburetor / Fuel", "Roadside Breakdown"],
-        "experience_years": 12,
-        "hours": "07:00 AM – 11:30 PM",
+        "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes"],
+        "experience_years": 11,
+        "hours": "09:00 AM – 10:30 PM",
         "availability": "Available Now",
         "verified_status": "Verified Workshop",
         "phone": "0300-0000102",
         "whatsapp": "0300-0000102",
-        "rating_label": "4.7 ★ (31 Reviews)",
-        "lead_mechanic": "Ustad Kamran Bhatti",
+        "rating_label": "4.7 ★ (35 Reviews)",
+        "lead_mechanic": "Ustad Bilal Ahmed",
     },
     {
         "id": "MECH-103",
-        "name": "National Highway Heavy Diesel & Brake Works",
-        "city": "GT Road — Tarnol / Rawalpindi",
-        "corridor": "GT Road",
-        "area": "Main GT Road, Tarnol Morr, Rawalpindi / Islamabad",
-        "lat": 33.6492,
-        "lon": 72.9056,
-        "vehicle_types": ["Truck", "Bus", "Car"],
-        "services": ["Air Brakes", "Engine & Smoke Check", "Overheating & Cooling", "Roadside Breakdown"],
-        "experience_years": 16,
-        "hours": "24 Hours Open",
+        "name": "Gujranwala & Sialkot GT Road EFI Care",
+        "province": "Punjab",
+        "city": "Gujranwala / Sialkot",
+        "area": "Main GT Road, Rahwali / Chand Da Qila, Gujranwala",
+        "lat": 32.1877,
+        "lon": 74.1945,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck"],
+        "services": ["Starting & Ignition", "Battery & Electrical", "Brakes", "Roadside Breakdown"],
+        "experience_years": 12,
+        "hours": "07:00 AM – 11:30 PM",
         "availability": "Available Now",
         "verified_status": "Verified Workshop",
         "phone": "0300-0000103",
         "whatsapp": "0300-0000103",
-        "rating_label": "4.8 ★ (39 Reviews)",
-        "lead_mechanic": "Ustad Haji Aslam",
+        "rating_label": "4.7 ★ (31 Reviews)",
+        "lead_mechanic": "Ustad Kamran Bhatti",
     },
     {
         "id": "MECH-104",
-        "name": "Jhelum GT Road Highway Motor & Tyre Point",
-        "city": "GT Road — Jhelum",
-        "corridor": "GT Road",
-        "area": "Main GT Road, Near Jhelum Bridge",
-        "lat": 32.9425,
-        "lon": 73.7257,
+        "name": "Faisalabad M-3 / M-4 Motorway & City Auto Hub",
+        "province": "Punjab",
+        "city": "Faisalabad",
+        "area": "Sargodha Road & M-4 Interchange, Faisalabad",
+        "lat": 31.4504,
+        "lon": 73.1350,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
-        "services": ["Tyre Puncture & Wheel", "Overheating & Cooling", "Battery & Electrical", "Roadside Breakdown"],
-        "experience_years": 10,
+        "services": ["Engine Diagnostics", "Tyre Puncture & Wheel", "Overheating & Cooling", "Roadside Breakdown"],
+        "experience_years": 14,
         "hours": "24 Hours Open",
         "availability": "Available Now",
         "verified_status": "Verified Workshop",
         "phone": "0300-0000104",
         "whatsapp": "0300-0000104",
-        "rating_label": "4.6 ★ (27 Reviews)",
-        "lead_mechanic": "Ustad Naeem Akhtar",
+        "rating_label": "4.8 ★ (38 Reviews)",
+        "lead_mechanic": "Ustad Irfan Qureshi",
     },
     {
         "id": "MECH-105",
-        "name": "Johar Town Auto & EFI Diagnostic Works",
-        "city": "Lahore",
-        "corridor": "Lahore City",
-        "area": "Main Boulevard Johar Town, Near Expo Centre",
-        "lat": 31.4697,
-        "lon": 74.2728,
-        "vehicle_types": ["Car"],
-        "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes"],
-        "experience_years": 11,
-        "hours": "09:00 AM – 10:00 PM",
+        "name": "Multan N-5 & M-5 Highway Heavy & Car Rescue",
+        "province": "Punjab",
+        "city": "Multan / Bahawalpur",
+        "area": "Vehari Chowk & N-5 National Highway, Multan",
+        "lat": 30.1575,
+        "lon": 71.5249,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+        "services": ["AC & Cooling", "Air Brakes", "Engine Overheating", "Roadside Breakdown"],
+        "experience_years": 16,
+        "hours": "24 Hours Open",
         "availability": "Available Now",
         "verified_status": "Verified Workshop",
         "phone": "0300-0000105",
         "whatsapp": "0300-0000105",
-        "rating_label": "4.7 ★ (35 Reviews)",
-        "lead_mechanic": "Ustad Bilal Ahmed",
+        "rating_label": "4.7 ★ (40 Reviews)",
+        "lead_mechanic": "Ustad Ghulam Farid",
     },
+    # --- ISLAMABAD / RAWALPINDI ---
     {
         "id": "MECH-106",
-        "name": "Model Town Bike & Quick Tune-Up Point",
-        "city": "Lahore",
-        "corridor": "Lahore City",
-        "area": "Model Town Link Road, Lahore",
-        "lat": 31.4838,
-        "lon": 74.3258,
-        "vehicle_types": ["Motorcycle / Bike"],
-        "services": ["Starting & Ignition", "Tyre Puncture & Wheel", "Carburetor / Fuel", "Chain & Brakes"],
-        "experience_years": 8,
-        "hours": "08:30 AM – 10:30 PM",
+        "name": "Twin Cities GT Road & M-1 Auto & Diesel Works",
+        "province": "Islamabad / Rawalpindi",
+        "city": "Islamabad / Rawalpindi",
+        "area": "Tarnol Morr GT Road & I-9 Industrial Area, Islamabad",
+        "lat": 33.6492,
+        "lon": 72.9056,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+        "services": ["Air Brakes", "Engine & Smoke Check", "Overheating & Cooling", "Roadside Breakdown"],
+        "experience_years": 16,
+        "hours": "24 Hours Open",
         "availability": "Available Now",
         "verified_status": "Verified Workshop",
         "phone": "0300-0000106",
         "whatsapp": "0300-0000106",
-        "rating_label": "4.6 ★ (22 Reviews)",
-        "lead_mechanic": "Ustad Rizwan Ali",
+        "rating_label": "4.8 ★ (39 Reviews)",
+        "lead_mechanic": "Ustad Haji Aslam",
     },
+    # --- SINDH ---
     {
         "id": "MECH-107",
-        "name": "Shahrah-e-Faisal Auto & Roadside Care",
+        "name": "Karachi Shahrah-e-Faisal & M-9 Superhighway Care",
+        "province": "Sindh",
         "city": "Karachi",
-        "corridor": "Karachi City",
         "area": "PECHS Block 6, Main Shahrah-e-Faisal, Karachi",
         "lat": 24.8607,
         "lon": 67.0642,
-        "vehicle_types": ["Car", "Motorcycle / Bike"],
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Battery & Electrical", "Brakes", "AC & Cooling", "Roadside Breakdown"],
         "experience_years": 13,
-        "hours": "09:00 AM – 11:00 PM",
+        "hours": "24 Hours Open",
         "availability": "Available Now",
         "verified_status": "Verified Workshop",
         "phone": "0300-0000107",
         "whatsapp": "0300-0000107",
         "rating_label": "4.7 ★ (29 Reviews)",
         "lead_mechanic": "Ustad Farhan Siddiqui",
+    },
+    {
+        "id": "MECH-108",
+        "name": "Hyderabad & Sukkur N-5 National Highway Rescue",
+        "province": "Sindh",
+        "city": "Hyderabad / Sukkur",
+        "area": "Auto Bhan Road & N-5 Bypass, Hyderabad / Sukkur",
+        "lat": 25.3960,
+        "lon": 68.3578,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+        "services": ["Overheating & Cooling", "Tyre Puncture & Wheel", "Diesel & EFI", "Roadside Breakdown"],
+        "experience_years": 14,
+        "hours": "24 Hours Open",
+        "availability": "Available Now",
+        "verified_status": "Verified Workshop",
+        "phone": "0300-0000108",
+        "whatsapp": "0300-0000108",
+        "rating_label": "4.6 ★ (25 Reviews)",
+        "lead_mechanic": "Ustad Abdul Sattar",
+    },
+    # --- KHYBER PAKHTUNKHWA (KPK) ---
+    {
+        "id": "MECH-109",
+        "name": "Peshawar Ring Road & M-1 Motorway Auto Clinic",
+        "province": "Khyber Pakhtunkhwa (KPK)",
+        "city": "Peshawar / Mardan",
+        "area": "Main Ring Road & GT Road, Peshawar",
+        "lat": 34.0151,
+        "lon": 71.5249,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+        "services": ["Engine Diagnostics", "Suspension & Brakes", "Battery & Electrical", "Roadside Breakdown"],
+        "experience_years": 15,
+        "hours": "24 Hours Open",
+        "availability": "Available Now",
+        "verified_status": "Verified Workshop",
+        "phone": "0300-0000109",
+        "whatsapp": "0300-0000109",
+        "rating_label": "4.8 ★ (33 Reviews)",
+        "lead_mechanic": "Ustad Gulzar Khan",
+    },
+    {
+        "id": "MECH-110",
+        "name": "Abbottabad & Swat KKH Mountain Auto Support",
+        "province": "Khyber Pakhtunkhwa (KPK)",
+        "city": "Abbottabad / Swat",
+        "area": "Mansehra Road (KKH), Abbottabad",
+        "lat": 34.1688,
+        "lon": 73.2215,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+        "services": ["Brakes & Clutch", "Overheating & Cooling", "4x4 & Suspension", "Roadside Breakdown"],
+        "experience_years": 12,
+        "hours": "07:00 AM – 11:00 PM",
+        "availability": "Available Now",
+        "verified_status": "Verified Workshop",
+        "phone": "0300-0000110",
+        "whatsapp": "0300-0000110",
+        "rating_label": "4.7 ★ (28 Reviews)",
+        "lead_mechanic": "Ustad Javed Afridi",
+    },
+    # --- BALOCHISTAN ---
+    {
+        "id": "MECH-111",
+        "name": "Quetta Sariab Road & N-25 Highway Auto Rescue",
+        "province": "Balochistan",
+        "city": "Quetta / Gwadar",
+        "area": "Main Sariab Road & Western Bypass, Quetta",
+        "lat": 30.1798,
+        "lon": 66.9750,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+        "services": ["Engine & Diesel Pump", "Brakes & Clutch", "Tyre & Battery", "Roadside Breakdown"],
+        "experience_years": 17,
+        "hours": "24 Hours Open",
+        "availability": "Available Now",
+        "verified_status": "Verified Workshop",
+        "phone": "0300-0000111",
+        "whatsapp": "0300-0000111",
+        "rating_label": "4.8 ★ (30 Reviews)",
+        "lead_mechanic": "Ustad Mirwais Baloch",
+    },
+    # --- AZAD KASHMIR & GILGIT-BALTISTAN ---
+    {
+        "id": "MECH-112",
+        "name": "Muzaffarabad & Gilgit Northern Highway Auto Care",
+        "province": "AJK & Gilgit-Baltistan",
+        "city": "Muzaffarabad / Gilgit / Skardu",
+        "area": "Main Kohala Road & Karakoram Highway, Muzaffarabad / Gilgit",
+        "lat": 35.9208,
+        "lon": 74.3089,
+        "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+        "services": ["Hill Brakes & Clutch", "Radiator & Cooling", "Battery & Starting", "Roadside Breakdown"],
+        "experience_years": 13,
+        "hours": "07:00 AM – 11:00 PM",
+        "availability": "Available Now",
+        "verified_status": "Verified Workshop",
+        "phone": "0300-0000112",
+        "whatsapp": "0300-0000112",
+        "rating_label": "4.7 ★ (24 Reviews)",
+        "lead_mechanic": "Ustad Karim Baig",
     },
 ]
 
@@ -219,8 +317,8 @@ ONE_CLICK_EXAMPLES_EN = [
         "prompt": "My vehicle engine cranks when I turn the key, but it is not starting.",
     },
     {
-        "label": "Overheating on GT Road",
-        "prompt": "I am driving on GT Road and my temperature gauge is rising high.",
+        "label": "Overheating on Highway",
+        "prompt": "I am driving on the highway and my temperature gauge is rising high.",
     },
     {
         "label": "Bike click sound, not starting",
@@ -238,8 +336,8 @@ ONE_CLICK_EXAMPLES_UR = [
         "prompt": "چابی گھمانے پر انجن کرینک ہوتا ہے لیکن گاڑی سٹارٹ نہیں ہو رہی۔",
     },
     {
-        "label": "جی ٹی روڈ پر گاڑی گرم ہو رہی ہے",
-        "prompt": "میں جی ٹی روڈ پر سفر کر رہا ہوں اور گاڑی کا ٹمپریچر بہت زیادہ بڑھ رہا ہے۔",
+        "label": "سفر کے دوران گاڑی گرم ہو رہی ہے",
+        "prompt": "میں سفر کر رہا ہوں اور گاڑی کا ٹمپریچر بہت زیادہ بڑھ رہا ہے۔",
     },
     {
         "label": "بائیک سٹارٹ نہیں ہو رہی",
@@ -261,9 +359,9 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "tagline": "Understand the Problem. Find Help When You Need It.",
         "nav_home": "🏠 Home & Team",
         "nav_diag": "🤖 AI Diagnosis & Photo",
-        "nav_map": "📞 Mechanics, Contacts & Map",
+        "nav_map": "📞 All-Pakistan Mechanics & Map",
         "signup_title": "Sign Up or Continue With Google / Email",
-        "signup_sub": "Click 'Continue with Google' for instant 1-click sign up, or enter your Email to receive a verification code from Asaan Mechanic's.",
+        "signup_sub": "Use 1-click Google Sign-In ('Continue to Asaan Mechanic's') or verify your Email with a code from Asaan Mechanic's.",
         "returning_title": "Already Signed Up — Login With Contact Number",
         "returning_sub": "Already registered? Enter your mobile contact number, verify the code, and enter the app directly.",
         "full_name": "Full Name",
@@ -275,30 +373,30 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "signup_btn": "Verify Email Code & Sign Up",
         "returning_btn": "Verify Code & Login",
         "logout_btn": "Sign Out",
-        "hero_badge": "Pakistan's AI-First Vehicle & Highway Assistant",
-        "hero_desc": "Stuck on GT Road or in the city? Check your vehicle problem with our AI assistant (via chat or photo) first, and immediately get verified nearby mechanics with direct contact numbers, location, and turn-by-turn directions.",
+        "hero_badge": "All-Pakistan AI Vehicle & Highway Assistant",
+        "hero_desc": "Anywhere in Pakistan—whether in Lahore, Karachi, Islamabad, Peshawar, Quetta, Multan, Faisalabad, Gilgit, or on any highway—diagnose your vehicle problem with our AI assistant (chat or photo) and immediately connect with verified mechanics across Pakistan.",
         "cta_diag": "🤖 Diagnose My Vehicle (Chat or Photo)",
-        "cta_map": "📞 Find Nearby Mechanics & Contact Numbers",
+        "cta_map": "📞 Find Mechanics Anywhere in Pakistan",
         "how_title": "How It Works — 3 Simple Steps",
         "s1_t": "1. Pick Vehicle & Issue",
         "s1_d": "Select Car, Bike, Truck, or Bus and describe the issue or snap a photo.",
         "s2_t": "2. Instant AI Guidance",
         "s2_d": "AI checks symptoms/photo, gives safety advice, and asks 1–2 easy questions.",
-        "s3_t": "3. Nearby Contacts & Map",
-        "s3_d": "See mechanics near your location (e.g., GT Road) with phone numbers & directions.",
+        "s3_t": "3. All-Pakistan Contacts & Map",
+        "s3_d": "Find mechanics in any city, province, or highway in Pakistan with direct phone & map.",
         "team_title": "Created by / Project Team",
         "diag_title": "AI Vehicle Diagnosis & Photo Check",
         "diag_sub": "Describe your vehicle issue or upload/snap a photo below. AI responds in your chosen language.",
-        "mech_title": "Nearby Mechanics, Contact Numbers & Live Map",
-        "mech_sub": "Select your current road or city (such as GT Road) to immediately view nearby mechanics, full workshop details, direct phone numbers, and map directions.",
+        "mech_title": "All-Pakistan Mechanics, Contact Numbers & Live Map",
+        "mech_sub": "Select any province/city in Pakistan or type your exact town/road to view nearby mechanics, direct contact numbers, and Google Maps directions.",
     },
     "اردو (Urdu)": {
         "tagline": "مسئلہ سمجھیں۔ ضرورت پڑنے پر فوری مدد حاصل کریں۔",
         "nav_home": "🏠 ہوم اور ٹیم",
         "nav_diag": "🤖 اے آئی تشخیص اور تصویر",
-        "nav_map": "📞 قریبی مکینک، نمبر اور نقشہ",
+        "nav_map": "📞 پورے پاکستان کے مکینکس اور نقشہ",
         "signup_title": "گوگل یا ای میل کے ذریعے سائن اپ کریں",
-        "signup_sub": "فوری سائن اپ کے لیے 'Continue with Google' پر کلک کریں، یا اپنی ای میل درج کر کے Asaan Mechanic's کی جانب سے تصدیقی کوڈ حاصل کریں۔",
+        "signup_sub": "ون کلک گوگل اکاؤنٹ ('Continue to Asaan Mechanic's') منتخب کریں، یا اپنی ای میل درج کر کے تصدیقی کوڈ حاصل کریں۔",
         "returning_title": "پہلے سے سائن اپ ہیں — صرف موبائل نمبر سے لاگ اِن کریں",
         "returning_sub": "اکاؤنٹ پہلے سے موجود ہے؟ اپنا رجسٹرڈ موبائل نمبر درج کریں، کوڈ تصدیق کروائیں اور براہ راست ایپ استعمال کریں۔",
         "full_name": "پورا نام",
@@ -310,22 +408,22 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "signup_btn": "ای میل کوڈ تصدیق کریں اور سائن اپ کریں",
         "returning_btn": "کوڈ تصدیق کریں اور لاگ اِن ہوں",
         "logout_btn": "لاگ آؤٹ",
-        "hero_badge": "پاکستان کا اے آئی وہیکل اور ہائی وے اسسٹنٹ",
-        "hero_desc": "چاہے آپ جی ٹی روڈ پر ہوں یا شہر میں—پہلے چیٹ یا تصویر کے ذریعے اے آئی سے گاڑی یا بائیک کا مسئلہ سمجھیں، اور فوری طور پر اپنے قریبی مکینکس کے رابطہ نمبر، مکمل تفصیل، لوکیشن اور نقشے پر راستہ حاصل کریں۔",
+        "hero_badge": "پورے پاکستان کا اے آئی وہیکل اور ہائی وے اسسٹنٹ",
+        "hero_desc": "پاکستان کے کسی بھی شہر، گاؤں یا ہائی وے پر ہوں—پہلے چیٹ یا تصویر کے ذریعے اے آئی سے گاڑی یا بائیک کا مسئلہ سمجھیں، اور فوری طور پر پورے پاکستان میں قریبی مکینکس کے رابطہ نمبر، لوکیشن اور نقشے پر راستہ حاصل کریں۔",
         "cta_diag": "🤖 گاڑی چیک کریں (چیٹ یا تصویر)",
-        "cta_map": "📞 قریبی مکینکس اور رابطہ نمبر دیکھیں",
+        "cta_map": "📞 پورے پاکستان میں قریبی مکینکس دیکھیں",
         "how_title": "ایپ استعمال کرنے کے 3 آسان مراحل",
         "s1_t": "1. گاڑی اور مسئلہ منتخب کریں",
         "s1_d": "کار، بائیک، ٹرک یا بس منتخب کریں اور مسئلہ لکھیں یا تصویر بھیجیں۔",
         "s2_t": "2. فوری اے آئی رہنمائی",
         "s2_d": "اے آئی علامات یا تصویر دیکھ کر حفاظتی ہدایات اور آسان سوالات پوچھتا ہے۔",
-        "s3_t": "3. قریبی مکینک نمبر اور نقشہ",
-        "s3_d": "اپنی لوکیشن (مثلاً جی ٹی روڈ) کے مطابق قریبی مکینکس کے نمبر اور راستہ دیکھیں۔",
+        "s3_t": "3. پورے پاکستان میں رابطہ نمبر اور نقشہ",
+        "s3_d": "پاکستان کے کسی بھی شہر یا شاہراہ پر قریبی مکینکس کے نمبر اور راستہ دیکھیں۔",
         "team_title": "تخلیق کار / پروجیکٹ ٹیم",
         "diag_title": "اے آئی وہیکل تشخیص اور تصویر چیک",
         "diag_sub": "اپنی گاڑی یا بائیک کا مسئلہ لکھیں یا تصویر اپ لوڈ کریں۔ اے آئی آپ کی منتخب زبان میں جواب دے گا۔",
-        "mech_title": "قریبی مکینکس، رابطہ نمبر اور نقشہ",
-        "mech_sub": "اپنی موجودہ سڑک یا شہر (مثلاً جی ٹی روڈ) منتخب کریں اور فوری طور پر قریبی مکینکس کے فون نمبر، مکمل تفصیل اور گوگل میپس ڈائریکشنز حاصل کریں۔",
+        "mech_title": "پورے پاکستان کے مکینکس، رابطہ نمبر اور نقشہ",
+        "mech_sub": "پاکستان کا کوئی بھی صوبہ، شہر یا اپنا علاقہ درج کریں اور فوری طور پر قریبی مکینکس کے فون نمبر اور گوگل میپس ڈائریکشنز حاصل کریں۔",
     },
 }
 
@@ -362,7 +460,7 @@ def _get_secret_or_env(key: str) -> str:
 def send_verification_email(recipient_email: str, recipient_name: str, otp_code: str) -> Tuple[bool, str]:
     """
     Sends a real 6-digit verification email from Asaan Mechanic's using SMTP credentials
-    in Streamlit Secrets (SMTP_EMAIL & SMTP_APP_PASSWORD). Returns (sent_via_email, status_msg).
+    in Streamlit Secrets (SMTP_EMAIL & SMTP_APP_PASSWORD).
     """
     smtp_email = _get_secret_or_env("SMTP_EMAIL")
     smtp_pass = _get_secret_or_env("SMTP_APP_PASSWORD")
@@ -379,14 +477,14 @@ def send_verification_email(recipient_email: str, recipient_name: str, otp_code:
         msg["To"] = recipient_email
 
         html_body = f"""
-        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; border: 1px solid #d4e3f3; border-radius: 12px; padding: 24px; background: #f8fbff;">
-            <h2 style="color: #0f3460; margin-top: 0;">🚗 Asaan Mechanic's</h2>
-            <p style="color: #1e3a5f; font-size: 15px;">Assalam-o-Alaikum <strong>{recipient_name or 'Driver'}</strong>,</p>
-            <p style="color: #1e3a5f; font-size: 15px;">Use this verification code from <strong>Asaan Mechanic's</strong> to complete your sign up:</p>
-            <div style="background: #0f3460; color: #ffffff; font-size: 28px; font-weight: bold; letter-spacing: 6px; text-align: center; padding: 14px; border-radius: 8px; margin: 18px 0;">
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; border: 1px solid #cde0dc; border-radius: 14px; padding: 24px; background: #f4fbf9;">
+            <h2 style="color: #004d40; margin-top: 0;">🚗 Asaan Mechanic's</h2>
+            <p style="color: #102a27; font-size: 15px;">Assalam-o-Alaikum <strong>{recipient_name or 'Driver'}</strong>,</p>
+            <p style="color: #102a27; font-size: 15px;">Use this verification code from <strong>Asaan Mechanic's</strong> to complete your sign up:</p>
+            <div style="background: #004d40; color: #ffffff; font-size: 28px; font-weight: bold; letter-spacing: 6px; text-align: center; padding: 14px; border-radius: 10px; margin: 18px 0;">
                 {otp_code}
             </div>
-            <p style="color: #4a6583; font-size: 13px;">Understand the Problem. Find Help When You Need It.</p>
+            <p style="color: #3d5a56; font-size: 13px;">Understand the Problem. Find Help When You Need It.</p>
         </div>
         """
         msg.attach(MIMEText(f"Your Asaan Mechanic's verification code is: {otp_code}", "plain"))
@@ -401,7 +499,6 @@ def send_verification_email(recipient_email: str, recipient_name: str, otp_code:
 
 
 def load_registered_users() -> Dict[str, Dict[str, str]]:
-    """Loads registered users keyed by phone or email."""
     mem_users = st.session_state.get("memory_users", {})
     if not isinstance(mem_users, dict):
         mem_users = {}
@@ -417,7 +514,6 @@ def load_registered_users() -> Dict[str, Dict[str, str]]:
 
 
 def save_registered_user(account_key: str, profile: Dict[str, str]) -> None:
-    """Saves a signed-up user profile under both email and phone (if provided)."""
     mem_users = st.session_state.get("memory_users", {})
     if not isinstance(mem_users, dict):
         mem_users = {}
@@ -447,8 +543,8 @@ def save_registered_user(account_key: str, profile: Dict[str, str]) -> None:
 # 4. AI SYSTEM PROMPT & GROQ HELPERS (TEXT + PHOTO VISION + MODEL FALLBACK)
 # ==============================================================================
 
-SYSTEM_PROMPT = """You are Asaan Mechanic's AI Vehicle Assistant for Pakistan.
-You help owners of Cars, Motorcycles/Bikes, Trucks, and Buses troubleshoot vehicle issues in English and Urdu.
+SYSTEM_PROMPT = """You are Asaan Mechanic's AI Vehicle Assistant for all of Pakistan.
+You help owners of Cars, Motorcycles/Bikes, Trucks, and Buses anywhere in Pakistan troubleshoot vehicle issues in English and Urdu.
 
 CORE RULES:
 1. AI FIRST, MECHANIC SECOND:
@@ -465,10 +561,10 @@ CORE RULES:
    - Clearly treat output as preliminary AI guidance, not a confirmed diagnosis or physical inspection.
 4. URGENT SAFETY FIRST:
    - Never delay urgent safety advice while asking questions.
-   - For brake failure, steering failure, fire/smoke, fuel leak, severe overheating, or stopping on a highway like GT Road in dangerous traffic: immediately advise moving to a safe spot away from traffic if safe, turning on hazard lights if safe, not driving if unsafe, and escalating to a mechanic/roadside help.
+   - For brake failure, steering failure, fire/smoke, fuel leak, severe overheating, or stopping on any highway/road in dangerous traffic: immediately advise moving to a safe spot away from traffic if safe, turning on hazard lights if safe, not driving if unsafe, and escalating to a mechanic/roadside help.
    - NEVER advise going under a vehicle held only by a jack, touching live electrical parts, opening a hot radiator cap, or doing risky repairs in traffic.
 5. ESCALATION SIGNAL:
-   - If the issue stays unclear after follow-up questions, involves serious/dangerous symptoms, or clearly requires physical inspection, recommend checking nearby mechanics ("Mechanics, Contacts & Map") and end your response with the exact tag: [ESCALATE_MECHANIC]
+   - If the issue stays unclear after follow-up questions, involves serious/dangerous symptoms, or clearly requires physical inspection, recommend checking nearby mechanics ("All-Pakistan Mechanics & Map") and end your response with the exact tag: [ESCALATE_MECHANIC]
    - Otherwise, do NOT include [ESCALATE_MECHANIC].
 6. LANGUAGE:
    - If Preferred Language is Urdu, respond clearly in Urdu script. If English, respond in clear English (and understand Roman Urdu if the user writes in Roman Urdu).
@@ -585,7 +681,7 @@ def call_groq_assistant(
     if last_error is not None or not raw_reply:
         return (
             f"**Temporary Connection Issue:** Could not reach the AI service ({last_error}). "
-            "Please try again or check **Mechanics, Contacts & Map** if you need immediate help.",
+            "Please try again or check **All-Pakistan Mechanics & Map** if you need immediate help.",
             True,
         )
 
@@ -693,15 +789,21 @@ def build_google_maps_view_url(shop_lat: float, shop_lon: float) -> str:
     return f"https://www.google.com/maps/search/?api=1&query={shop_lat},{shop_lon}"
 
 
+def build_pakistan_anywhere_mechanic_search_url(custom_place: str) -> str:
+    """Opens Google Maps search for mechanics near any custom town/village/highway in Pakistan."""
+    query = f"car bike truck mechanic workshop near {custom_place.strip()}, Pakistan"
+    return f"https://www.google.com/maps/search/?api=1&query={quote_plus(query)}"
+
+
 # ==============================================================================
-# 5. SESSION STATE & EXECUTIVE TYPOGRAPHY + BACKGROUND CSS
+# 5. SESSION STATE & DEEP TEAL + CLEAN BORDERLESS CARD CSS
 # ==============================================================================
 
 def init_state() -> None:
     defaults: Dict[str, Any] = {
         "is_authenticated": False,
         "auth_mode": "Sign Up",
-        "google_quick_step": False,
+        "google_chooser_open": False,
         "user_account": {
             "name": "",
             "email": "",
@@ -731,7 +833,6 @@ def init_state() -> None:
         if k not in st.session_state:
             st.session_state[k] = v
 
-    # Automatically accept native Streamlit OIDC Google login if configured in secrets.toml
     try:
         st_user = getattr(st, "user", None)
         if st_user and getattr(st_user, "is_logged_in", False) and not st.session_state.is_authenticated:
@@ -767,24 +868,26 @@ def inject_css() -> None:
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }}
 
+        /* Full-Page Automotive Background with Soft Teal-Tinted Frosted Overlay */
         [data-testid="stAppViewContainer"] {{
             background-image:
-                linear-gradient(180deg, rgba(235, 243, 251, 0.88) 0%, rgba(244, 248, 253, 0.91) 50%, rgba(233, 242, 250, 0.89) 100%),
+                linear-gradient(180deg, rgba(236, 246, 244, 0.89) 0%, rgba(245, 250, 249, 0.92) 50%, rgba(234, 245, 243, 0.90) 100%),
                 url("{bg_image_url}");
             background-size: cover;
             background-position: center center;
             background-attachment: fixed;
             background-repeat: no-repeat;
-            color: #0f2942;
+            color: #0b2e2a;
         }}
         [data-testid="stHeader"] {{
             background-color: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(8px);
-            border-bottom: 1px solid #cbdceb;
+            border-bottom: 1px solid #cde0dc;
         }}
 
+        /* 1. Deep Teal Left Sidebar */
         [data-testid="stSidebar"] {{
-            background-color: #0b2545;
+            background-color: #004d40;
         }}
         [data-testid="stSidebar"] h1,
         [data-testid="stSidebar"] h2,
@@ -793,41 +896,42 @@ def inject_css() -> None:
         [data-testid="stSidebar"] label,
         [data-testid="stSidebar"] span,
         [data-testid="stSidebar"] .stCaption {{
-            color: #f4f9ff !important;
+            color: #f2fbf9 !important;
         }}
         [data-testid="stSidebar"] input,
         [data-testid="stSidebar"] textarea {{
             background-color: #ffffff !important;
-            color: #0f2942 !important;
-            -webkit-text-fill-color: #0f2942 !important;
-            border: 1.5px solid #90bce8 !important;
-            border-radius: 8px !important;
+            color: #0b2e2a !important;
+            -webkit-text-fill-color: #0b2e2a !important;
+            border: 1px solid #80cbc4 !important;
+            border-radius: 10px !important;
         }}
         [data-testid="stSidebar"] [data-baseweb="select"] > div {{
             background-color: #ffffff !important;
-            color: #0f2942 !important;
-            border: 1.5px solid #90bce8 !important;
-            border-radius: 8px !important;
+            color: #0b2e2a !important;
+            border: 1px solid #80cbc4 !important;
+            border-radius: 10px !important;
         }}
         [data-testid="stSidebar"] [data-baseweb="select"] span,
         [data-testid="stSidebar"] [data-baseweb="select"] div {{
-            color: #0f2942 !important;
-            -webkit-text-fill-color: #0f2942 !important;
+            color: #0b2e2a !important;
+            -webkit-text-fill-color: #0b2e2a !important;
         }}
         [data-testid="stSidebar"] details {{
-            background-color: #133b6b !important;
-            border: 1px solid #3c78b5 !important;
-            border-radius: 10px !important;
+            background-color: #00382e !important;
+            border: 1px solid #26a69a !important;
+            border-radius: 12px !important;
             padding: 4px 8px !important;
         }}
         [data-testid="stSidebar"] .stButton button {{
-            background-color: #184e88 !important;
+            background-color: #00695c !important;
             color: #ffffff !important;
-            border: 1px solid #5390d9 !important;
+            border: 1px solid #4db6ac !important;
+            border-radius: 10px !important;
             font-weight: 600 !important;
         }}
         [data-testid="stSidebar"] .stButton button:hover {{
-            background-color: #1e60a8 !important;
+            background-color: #00796b !important;
         }}
 
         .block-container {{
@@ -836,37 +940,48 @@ def inject_css() -> None:
             padding-bottom: 2.5rem;
         }}
 
+        /* Top Navigation Shell — Clean Rounded Border, No Top Accent Strip */
         .top-nav-shell {{
             background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(8px);
-            border: 1px solid #c5d9ec;
+            border: 1px solid #c6ddd8;
             border-radius: 14px;
             padding: 10px 14px;
             margin-bottom: 16px;
-            box-shadow: 0 4px 14px rgba(13, 43, 78, 0.09);
+            box-shadow: 0 4px 12px rgba(0, 77, 64, 0.07);
         }}
         .stButton > button {{
             font-weight: 700 !important;
             border-radius: 10px !important;
             min-height: 44px;
         }}
+        .stButton > button[kind="primary"] {{
+            background-color: #004d40 !important;
+            border-color: #004d40 !important;
+            color: #ffffff !important;
+        }}
+        .stButton > button[kind="primary"]:hover {{
+            background-color: #00695c !important;
+            border-color: #00695c !important;
+        }}
         .stButton > button[kind="secondary"] {{
             background-color: #ffffff !important;
-            color: #0d2b4e !important;
-            border: 1.5px solid #2b6cb0 !important;
+            color: #004d40 !important;
+            border: 1px solid #80cbc4 !important;
         }}
         .stButton > button[kind="secondary"]:hover {{
-            background-color: #e6f0fa !important;
-            border-color: #0d3b66 !important;
+            background-color: #e0f2f1 !important;
+            border-color: #004d40 !important;
         }}
 
+        /* 1. Deep Teal Main Heading Banner ("Asaan Mechanic's") — Clean Rounded Corners */
         .brand-title-bar {{
-            background: linear-gradient(120deg, #071e3d 0%, #0f3460 55%, #164e87 100%);
-            border-left: 6px solid #f59e0b;
-            border-radius: 16px 16px 6px 6px;
-            padding: 20px 26px;
-            margin-bottom: 8px;
-            box-shadow: 0 8px 22px rgba(7, 30, 61, 0.22);
+            background: linear-gradient(125deg, #00332b 0%, #004d40 55%, #00695c 100%);
+            border: 1px solid #004d40;
+            border-radius: 16px;
+            padding: 22px 26px;
+            margin-bottom: 12px;
+            box-shadow: 0 6px 18px rgba(0, 51, 43, 0.18);
             display: flex;
             flex-wrap: wrap;
             align-items: center;
@@ -881,58 +996,50 @@ def inject_css() -> None:
             color: #ffffff;
         }}
         .brand-pill {{
-            background: rgba(245, 158, 11, 0.18);
-            border: 1px solid #fbbf24;
-            color: #fde68a;
-            padding: 5px 14px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid #80cbc4;
+            color: #e0f2f1;
+            padding: 6px 14px;
             border-radius: 999px;
             font-size: 0.84rem;
             font-weight: 700;
         }}
 
+        /* 2. Separated Description Card — Clean Uniform Border (No Top Blue Line) */
         .hero-sub-card {{
             background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(8px);
-            border: 1px solid #c5d9ec;
-            border-top: 3px solid #1565c0;
-            border-radius: 6px 6px 16px 16px;
-            padding: 18px 26px;
+            border: 1px solid #c6ddd8;
+            border-radius: 16px;
+            padding: 18px 24px;
             margin-bottom: 18px;
-            box-shadow: 0 6px 18px rgba(13, 43, 78, 0.08);
+            box-shadow: 0 4px 14px rgba(0, 77, 64, 0.06);
         }}
         .hero-tagline {{
             font-size: 1.14rem;
             font-weight: 700;
-            color: #0f3460;
+            color: #004d40;
             margin-bottom: 6px;
         }}
         .hero-sub {{
             margin: 0;
             font-size: 0.98rem;
-            color: #263f59;
+            color: #1e423e;
             line-height: 1.6;
         }}
 
-        .google-box {{
-            background: #ffffff;
-            border: 1.5px solid #dadce0;
-            border-radius: 12px;
-            padding: 14px 18px;
-            margin-bottom: 12px;
-            box-shadow: 0 2px 8px rgba(60, 64, 67, 0.08);
-        }}
-
+        /* Clean Uniform Step & Team Cards (No Top Blue Line on Muhammad Rehan / Fahad Cards) */
         .guide-step {{
             background: rgba(255, 255, 255, 0.96);
-            border: 1px solid #c9ddf0;
-            border-radius: 12px;
-            padding: 16px 18px;
+            border: 1px solid #c6ddd8;
+            border-radius: 14px;
+            padding: 18px 20px;
             height: 100%;
-            box-shadow: 0 3px 10px rgba(13, 43, 78, 0.07);
+            box-shadow: 0 3px 10px rgba(0, 77, 64, 0.06);
         }}
         .guide-num {{
             display: inline-block;
-            background: #0d3b66;
+            background: #004d40;
             color: #ffffff;
             width: 28px;
             height: 28px;
@@ -945,54 +1052,96 @@ def inject_css() -> None:
         }}
         .guide-title {{
             font-weight: 700;
-            color: #092c54;
+            color: #003d33;
             font-size: 1.03rem;
             margin-bottom: 4px;
         }}
         .guide-text {{
-            color: #2b435c;
+            color: #244743;
             font-size: 0.92rem;
             line-height: 1.48;
             margin: 0;
         }}
         .team-card {{
             background: rgba(255, 255, 255, 0.96);
-            border: 1px solid #c9ddf0;
-            border-top: 4px solid #0d3b66;
-            border-radius: 12px;
+            border: 1px solid #c6ddd8;
+            border-radius: 14px;
             padding: 18px 20px;
-            box-shadow: 0 3px 10px rgba(13, 43, 78, 0.08);
+            box-shadow: 0 3px 10px rgba(0, 77, 64, 0.06);
         }}
         .team-name {{
             font-size: 1.18rem;
             font-weight: 800;
-            color: #092c54;
+            color: #003d33;
             margin-bottom: 4px;
         }}
         .team-role {{
             font-size: 0.92rem;
             font-weight: 700;
-            color: #1565c0;
+            color: #00695c;
             margin-bottom: 8px;
         }}
         .team-contrib {{
             font-size: 0.95rem;
-            color: #1f354d;
+            color: #1f3d39;
             margin: 0;
             line-height: 1.5;
         }}
+
+        /* Google Account Chooser Card */
+        .google-chooser-card {{
+            background: #ffffff;
+            border: 1px solid #dadce0;
+            border-radius: 14px;
+            padding: 18px 22px;
+            margin: 10px 0 14px 0;
+            box-shadow: 0 4px 16px rgba(60, 64, 67, 0.12);
+        }}
+        .google-chooser-title {{
+            font-size: 1.08rem;
+            font-weight: 700;
+            color: #202124;
+            margin-bottom: 4px;
+        }}
+        .google-chooser-sub {{
+            font-size: 0.9rem;
+            color: #5f6368;
+            margin-bottom: 12px;
+        }}
+
+        /* Clean Inputs & Containers Across Whole App (Remove Any Blue Top Line / Focus Strip) */
+        [data-testid="stVerticalBlockBorderWrapper"] {{
+            border-radius: 14px !important;
+            border: 1px solid #c6ddd8 !important;
+            background: rgba(255, 255, 255, 0.95) !important;
+        }}
+        div[data-baseweb="input"],
+        div[data-baseweb="base-input"],
+        div[data-baseweb="select"] > div {{
+            border-radius: 10px !important;
+            border: 1px solid #b2dfdb !important;
+            box-shadow: none !important;
+        }}
+        div[data-baseweb="input"]:focus-within,
+        div[data-baseweb="base-input"]:focus-within,
+        div[data-baseweb="select"] > div:focus-within {{
+            border: 1.5px solid #004d40 !important;
+            box-shadow: none !important;
+        }}
+
         .contact-pill {{
             display: inline-block;
-            background: #e8f3ff;
-            border: 1px solid #9ec5fe;
-            color: #083366;
+            background: #e0f2f1;
+            border: 1px solid #80cbc4;
+            color: #003d33;
             font-weight: 700;
             padding: 6px 12px;
-            border-radius: 8px;
+            border-radius: 10px;
             margin: 4px 0 8px 0;
             font-size: 0.96rem;
         }}
 
+        /* Urdu Jameel Noori Nastaleeq Typography */
         .urdu-rtl {{
             direction: rtl;
             text-align: right;
@@ -1072,17 +1221,16 @@ def render_login_screen() -> None:
         )
 
         # ------------------------------------------------------------------
-        # OPTION A: DIRECT 1-CLICK CONTINUE WITH GOOGLE (NO OTP NEEDED)
+        # OPTION 1: 1-CLICK GOOGLE ACCOUNT CHOOSER ("Continue to Asaan Mechanic's")
         # ------------------------------------------------------------------
         with st.container(border=True):
-            st.markdown("#### 🔵 Option 1: Direct Sign Up With Google (1-Click)")
+            st.markdown("#### 🔵 Option 1: Continue with Google (1-Click)")
             if st.button(
-                "G  Continue with Google",
+                "G   Continue with Google",
                 type="primary",
                 use_container_width=True,
-                key="google_direct_btn",
+                key="google_one_click_btn",
             ):
-                # Try native Streamlit OAuth login if configured in secrets.toml
                 oidc_configured = False
                 try:
                     if hasattr(st, "login") and "auth" in st.secrets:
@@ -1093,30 +1241,56 @@ def render_login_screen() -> None:
                 if oidc_configured:
                     st.login("google")
                 else:
-                    st.session_state.google_quick_step = True
+                    st.session_state.google_chooser_open = True
 
-            if st.session_state.google_quick_step:
-                with st.form("google_account_confirm_form", clear_on_submit=False):
-                    st.info("Select or confirm your Google account below to complete 1-click Sign Up:")
-                    g1, g2 = st.columns(2)
-                    with g1:
-                        g_name = st.text_input("Google Account Name", value="Muhammad Fahad Usmani")
-                    with g2:
-                        g_email = st.text_input("Google Gmail Address", value="muhammadfahadusmani@gmail.com")
+            if st.session_state.google_chooser_open:
+                st.markdown(
+                    """
+                    <div class="google-chooser-card">
+                        <div class="google-chooser-title">🔵 Sign in with Google</div>
+                        <div class="google-chooser-sub">Choose an account to <strong>Continue with Asaan Mechanic's</strong></div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+
+                # Show previously signed-up Google accounts for true 1-click entry
+                saved_accounts = [
+                    u for u in {id(v): v for v in load_registered_users().values()}.values()
+                    if isinstance(u, dict) and u.get("email")
+                ]
+                if saved_accounts:
+                    for idx, acc in enumerate(saved_accounts[:3]):
+                        if st.button(
+                            f"👤 {acc.get('name', 'Google User')} ({acc.get('email')}) — Continue with Asaan Mechanic's",
+                            key=f"quick_g_acc_{idx}",
+                            use_container_width=True,
+                        ):
+                            st.session_state.user_account = acc
+                            st.session_state.is_authenticated = True
+                            st.session_state.google_chooser_open = False
+                            st.rerun()
+
+                with st.form("google_direct_connect_form", clear_on_submit=False):
+                    gc1, gc2 = st.columns(2)
+                    with gc1:
+                        g_name = st.text_input("Google Account Name", placeholder="e.g., Muhammad Fahad Usmani")
+                    with gc2:
+                        g_email = st.text_input("Google Gmail Address", placeholder="e.g., fahad@gmail.com")
                     g_phone_opt = st.text_input(
-                        "Optional Mobile Number (for quick Phone Login later)",
-                        placeholder="e.g., 03026876128 (Optional)",
+                        "Mobile Number (Optional — for quick Phone Login later)",
+                        placeholder="e.g., 03026876128",
                     )
-                    g_confirm = st.form_submit_button(
-                        "✅ Confirm Google Account & Enter App",
+                    g_go = st.form_submit_button(
+                        "✅ Continue with Asaan Mechanic's",
                         type="primary",
                         use_container_width=True,
                     )
 
-                if g_confirm:
+                if g_go:
                     g_email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", g_email.strip()))
                     if not g_name.strip() or not g_email_ok:
-                        st.error("Please enter your valid Google Name and Gmail address.")
+                        st.error("Please enter your Google Name and valid Gmail address.")
                     else:
                         norm_opt_phone = _normalize_pk_phone(g_phone_opt) or ""
                         profile = {
@@ -1128,14 +1302,14 @@ def render_login_screen() -> None:
                         save_registered_user(g_email.strip(), profile)
                         st.session_state.user_account = profile
                         st.session_state.is_authenticated = True
-                        st.session_state.google_quick_step = False
+                        st.session_state.google_chooser_open = False
                         st.rerun()
 
         # ------------------------------------------------------------------
-        # OPTION B: SIGN UP WITH EMAIL (ASAAN MECHANIC'S EMAIL VERIFICATION CODE)
+        # OPTION 2: SIGN UP WITH EMAIL (ASAAN MECHANIC'S VERIFICATION CODE)
         # ------------------------------------------------------------------
         with st.container(border=True):
-            st.markdown("#### ✉️ Option 2: Sign Up With Email (Asaan Mechanic's Verification Code)")
+            st.markdown("#### ✉️ Option 2: Sign Up With Email (Verification Code)")
             with st.form("email_signup_form", clear_on_submit=False):
                 e1, e2 = st.columns(2)
                 with e1:
@@ -1155,7 +1329,7 @@ def render_login_screen() -> None:
                     code_in = st.text_input(
                         t["verify_code"],
                         max_chars=6,
-                        placeholder="Enter 6-digit code sent to your email",
+                        placeholder="Enter 6-digit verification code",
                     )
 
                 b1, b2 = st.columns(2)
@@ -1187,13 +1361,13 @@ def render_login_screen() -> None:
                     st.session_state.email_otp_target = email_in.strip()
                     st.session_state.email_sent_real = sent_ok
                     if not sent_ok and status_detail not in ("SMTP_NOT_CONFIGURED", ""):
-                        st.warning(f"Email delivery notice ({status_detail}). Instant verification code shown below.")
+                        st.warning(f"Email delivery notice ({status_detail}). Verification code shown below.")
 
             if st.session_state.email_otp:
                 if st.session_state.email_sent_real:
                     st.success(
-                        f"📧 **Asaan Mechanic's** has sent a 6-digit verification code to **{st.session_state.email_otp_target}**. "
-                        "Check your inbox (or Spam folder), enter the code above, and click **Verify Email Code & Sign Up**."
+                        f"📧 **Asaan Mechanic's** has sent your 6-digit verification code to **{st.session_state.email_otp_target}**. "
+                        "Check your email inbox (or Spam folder), enter the code above, and click **Verify Email Code & Sign Up**."
                     )
                 else:
                     st.success(
@@ -1355,7 +1529,7 @@ def render_login_screen() -> None:
 
 
 # ==============================================================================
-# 7. TOP NAVIGATION BAR & SIDEBAR
+# 7. TOP NAVIGATION BAR & DEEP TEAL SIDEBAR
 # ==============================================================================
 
 def render_top_nav() -> None:
@@ -1363,7 +1537,7 @@ def render_top_nav() -> None:
     t = TEXTS[lang]
 
     st.markdown('<div class="top-nav-shell">', unsafe_allow_html=True)
-    c1, c2, c3, c4 = st.columns([1.3, 1.4, 1.5, 1.0])
+    c1, c2, c3, c4 = st.columns([1.3, 1.4, 1.6, 1.0])
     with c1:
         if st.button(
             t["nav_home"],
@@ -1427,7 +1601,7 @@ def render_sidebar() -> None:
             st.session_state.is_authenticated = False
             st.session_state.email_otp = ""
             st.session_state.returning_otp = ""
-            st.session_state.google_quick_step = False
+            st.session_state.google_chooser_open = False
             try:
                 if hasattr(st, "logout"):
                     st.logout()
@@ -1559,7 +1733,7 @@ def render_home() -> None:
 
     st.caption(
         "Note: Preliminary AI guidance (text or photo) is not a confirmed diagnosis or physical inspection. "
-        "Always move away from moving traffic on GT Road or city roads before inspecting a vehicle."
+        "Always move away from moving traffic on any highway or city road in Pakistan before inspecting a vehicle."
     )
 
     st.divider()
@@ -1661,7 +1835,7 @@ def render_diagnosis() -> None:
 
         photo_note = st.text_input(
             "Optional Note With Photo",
-            placeholder="e.g., Dashboard warning light on / Tyre cut on GT Road",
+            placeholder="e.g., Dashboard warning light on / Tyre cut on highway",
             key="diag_photo_note",
         )
 
@@ -1720,16 +1894,16 @@ def render_diagnosis() -> None:
                 st.session_state.escalate_needed = False
                 st.rerun()
         with act_c2:
-            if st.button("📞 View Nearby Mechanics & Contact Numbers", use_container_width=True):
+            if st.button("📞 View All-Pakistan Mechanics & Contact Numbers", use_container_width=True):
                 st.session_state.escalate_needed = True
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
 
     if st.session_state.escalate_needed:
         st.warning(
-            "🛠️ **Physical Inspection Recommended:** View nearby mechanics, direct contact numbers, and map directions."
+            "🛠️ **Physical Inspection Recommended:** View mechanics anywhere in Pakistan, direct contact numbers, and map directions."
         )
-        if st.button("📍 Open Nearby Mechanics, Contacts & Map", type="primary", use_container_width=True):
+        if st.button("📍 Open All-Pakistan Mechanics, Contacts & Map", type="primary", use_container_width=True):
             st.session_state.page = "3. Find Mechanics & Map"
             st.rerun()
 
@@ -1746,7 +1920,7 @@ def render_diagnosis() -> None:
 
 
 # ==============================================================================
-# 10. PAGE 3: NEARBY MECHANICS, CONTACT NUMBERS, FULL DETAILS & INTERACTIVE MAP
+# 10. PAGE 3: ALL-PAKISTAN MECHANICS, CONTACTS, CUSTOM TOWN LOOKUP & MAP
 # ==============================================================================
 
 def render_mechanics_and_map() -> None:
@@ -1756,51 +1930,92 @@ def render_mechanics_and_map() -> None:
     st.markdown(f"## {t['mech_title']}")
     st.caption(t["mech_sub"])
 
-    f_c1, f_c2, f_c3 = st.columns([1.4, 1.1, 1.5])
+    # Filter across ALL Pakistan provinces, cities & highways
+    f_c1, f_c2, f_c3 = st.columns([1.3, 1.3, 1.2])
     with f_c1:
-        location_options = [
-            "All Locations (GT Road & Cities)",
-            "GT Road (All Corridors)",
-            "GT Road — Shahdara / Kala Shah Kaku (Lahore)",
-            "GT Road — Gujranwala",
-            "GT Road — Tarnol / Rawalpindi",
-            "GT Road — Jhelum",
-            "Lahore",
-            "Karachi",
+        provinces = [
+            "All Pakistan (All Provinces & Highways)",
+            "Punjab",
+            "Sindh",
+            "Khyber Pakhtunkhwa (KPK)",
+            "Balochistan",
+            "Islamabad / Rawalpindi",
+            "AJK & Gilgit-Baltistan",
         ]
-        loc_opt = st.selectbox("Your Location / Highway (e.g., GT Road)", location_options, index=1)
+        prov_opt = st.selectbox("Province / Region (Pakistan)", provinces, index=0)
+
     with f_c2:
+        available_cities = ["All Cities & Highways"] + sorted(
+            {
+                m["city"]
+                for m in MECHANICS_DIRECTORY
+                if prov_opt == "All Pakistan (All Provinces & Highways)" or m["province"] == prov_opt
+            }
+        )
+        city_opt = st.selectbox("City / Highway Corridor", available_cities, index=0)
+
+    with f_c3:
         veh_opt = st.selectbox(
             "Vehicle Category",
             ["All Vehicles"] + VEHICLE_TYPES,
             index=(["All Vehicles"] + VEHICLE_TYPES).index(st.session_state.vehicle_type),
         )
-    with f_c3:
-        user_origin = st.text_input(
-            "Your Exact Spot / Landmark (For Map Directions)",
-            placeholder="e.g., GT Road near Kala Shah Kaku / Gujranwala",
+
+    # Anywhere-in-Pakistan custom town / village / motorway search bar
+    any_c1, any_c2 = st.columns([2.3, 1.3])
+    with any_c1:
+        custom_pk_location = st.text_input(
+            "Anywhere in Pakistan — Enter Your Exact City, Town, Village, or Road (e.g., Bahawalpur, Sahiwal, M-2 Bhera, Swat, Gwadar, Mirpur)",
+            placeholder="Type any city, tehsil, village, GT Road, Motorway (M-1/M-2/M-5), N-5, or KKH spot in Pakistan...",
         )
+    with any_c2:
+        st.write("")
+        st.write("")
+        if custom_pk_location.strip():
+            st.link_button(
+                f"🗺️ Find Mechanics Near '{custom_pk_location.strip()[:22]}' on Google Maps",
+                url=build_pakistan_anywhere_mechanic_search_url(custom_pk_location),
+                type="primary",
+                use_container_width=True,
+            )
+        else:
+            st.link_button(
+                "🗺️ Search Mechanics Across Pakistan (Google Maps)",
+                url=build_pakistan_anywhere_mechanic_search_url("Pakistan"),
+                use_container_width=True,
+            )
 
     gps_ok = st.checkbox(
-        "Use my current location / area to filter nearby mechanics (Precise location is shared only with the selected mechanic upon your request)",
+        "Use my current location / area to find nearby mechanics anywhere in Pakistan (Location is shared only with the selected mechanic upon your request)",
         value=True,
     )
 
     filtered: List[Dict[str, Any]] = []
+    search_kw = custom_pk_location.strip().lower()
     for m in MECHANICS_DIRECTORY:
-        if loc_opt == "GT Road (All Corridors)" and m["corridor"] != "GT Road":
+        if prov_opt != "All Pakistan (All Provinces & Highways)" and m["province"] != prov_opt:
             continue
-        elif loc_opt not in ("All Locations (GT Road & Cities)", "GT Road (All Corridors)") and m["city"] != loc_opt:
+        if city_opt != "All Cities & Highways" and m["city"] != city_opt:
             continue
         if veh_opt != "All Vehicles" and veh_opt not in m["vehicle_types"]:
             continue
+        if search_kw:
+            haystack = f"{m['name']} {m['province']} {m['city']} {m['area']}".lower()
+            # Keep matching workshops or show all regional hubs if town is outside hub list
+            if search_kw not in haystack and prov_opt == "All Pakistan (All Provinces & Highways)":
+                continue
         filtered.append(m)
 
     if not filtered:
-        st.warning("No workshops matched this exact filter. Select 'All Locations (GT Road & Cities)' or 'All Vehicles'.")
-        return
+        st.info(
+            f"Showing All-Pakistan Regional Rescue Hubs alongside live Google Maps search for **{custom_pk_location.strip()}**."
+        )
+        filtered = [
+            m for m in MECHANICS_DIRECTORY
+            if veh_opt == "All Vehicles" or veh_opt in m["vehicle_types"]
+        ]
 
-    st.markdown("### 🗺️ Nearby Workshop Locations on Map")
+    st.markdown("### 🗺️ All-Pakistan Workshop Locations on Map")
     map_df = pd.DataFrame(
         [
             {
@@ -1812,32 +2027,32 @@ def render_mechanics_and_map() -> None:
             for m in filtered
         ]
     )
-    st.map(map_df, latitude="lat", longitude="lon", zoom=7 if "All" in loc_opt else 12)
+    st.map(map_df, latitude="lat", longitude="lon", zoom=5 if prov_opt == "All Pakistan (All Provinces & Highways)" else 10)
     st.caption(
-        f"Showing {len(filtered)} nearby mechanic workshop(s) | Location matching: "
+        f"Showing {len(filtered)} verified workshop(s) across Pakistan | Location matching: "
         f"{'Active' if gps_ok else 'Manual selection'}."
     )
 
-    st.markdown("### 📞 Nearby Mechanics — Full Details & Direct Contact Numbers")
+    st.markdown("### 📞 Mechanics Directory — Full Details & Direct Contact Numbers")
     for m in filtered:
         with st.container(border=True):
             left_info, right_actions = st.columns([2.3, 1.4])
             with left_info:
-                st.markdown(f"#### {m['name']}")
+                st.markdown(f"#### {m['name']} ({m['province']})")
                 st.markdown(
                     f'<div class="contact-pill">📞 Contact Number: {m["phone"]} &nbsp;|&nbsp; 💬 WhatsApp: {m["whatsapp"]}</div>',
                     unsafe_allow_html=True,
                 )
                 st.markdown(
                     f"**Lead Mechanic:** {m['lead_mechanic']} • **Status:** `{m['verified_status']}` • `{m['availability']}`  \n"
-                    f"**Exact Location:** {m['city']} — {m['area']}  \n"
+                    f"**Location:** {m['city']} — {m['area']}  \n"
                     f"**Vehicles Supported:** {', '.join(m['vehicle_types'])} • **Experience:** {m['experience_years']} Years  \n"
                     f"**Services:** {', '.join(m['services'])}  \n"
                     f"**Working Hours:** {m['hours']} • **Rating:** {m['rating_label']}"
                 )
 
             with right_actions:
-                directions_url = build_google_maps_directions_url(m["lat"], m["lon"], user_origin)
+                directions_url = build_google_maps_directions_url(m["lat"], m["lon"], custom_pk_location)
                 pin_url = build_google_maps_view_url(m["lat"], m["lon"])
 
                 st.link_button(
@@ -1861,7 +2076,7 @@ def render_mechanics_and_map() -> None:
 
     st.divider()
     st.markdown("### 🚨 Send Location & Request Help From Selected Mechanic")
-    shop_labels = {m["id"]: f"{m['name']} — 📞 {m['phone']} ({m['city']})" for m in MECHANICS_DIRECTORY}
+    shop_labels = {m["id"]: f"{m['name']} — {m['province']} — 📞 {m['phone']}" for m in MECHANICS_DIRECTORY}
     valid_shop_id = (
         st.session_state.selected_shop_id
         if st.session_state.selected_shop_id in shop_labels
@@ -1879,14 +2094,14 @@ def render_mechanics_and_map() -> None:
     req_col1, req_col2 = st.columns(2)
     with req_col1:
         landmark_in = st.text_input(
-            "Your Exact Road / Landmark",
-            value=user_origin,
-            placeholder="e.g., GT Road near Kala Shah Kaku Toll Plaza",
+            "Your Exact City / Road / Landmark Anywhere in Pakistan",
+            value=custom_pk_location,
+            placeholder="e.g., M-2 Motorway near Bhera / Bahawalpur / Shahrah-e-Faisal Karachi",
         )
     with req_col2:
         issue_in = st.text_input(
             "Vehicle Problem Summary",
-            placeholder="e.g., Car overheating on GT Road, need mechanic",
+            placeholder="e.g., Car overheating, need mechanic immediately",
         )
 
     consent_share = st.checkbox(
@@ -1896,7 +2111,7 @@ def render_mechanics_and_map() -> None:
         if not consent_share:
             st.error("Please confirm you are in a safe location and consent to share your details with the mechanic.")
         elif not landmark_in.strip():
-            st.error("Please enter your current road or nearest landmark.")
+            st.error("Please enter your current city, road, or nearest landmark.")
         else:
             bk_id = f"REQ-{len(st.session_state.service_bookings) + 101}"
             acct = st.session_state.user_account
@@ -1925,7 +2140,7 @@ def render_mechanics_and_map() -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Asaan Mechanic's — AI Vehicle Diagnosis & Nearby Mechanics",
+        page_title="Asaan Mechanic's — AI Vehicle Diagnosis & All-Pakistan Mechanics",
         page_icon="🚗",
         layout="wide",
     )
