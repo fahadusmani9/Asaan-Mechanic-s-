@@ -1,7 +1,7 @@
 """
 Asaan Mechanic's — AI-First Vehicle Troubleshooting & Mechanic Discovery Platform
 Features:
-- User Login Gate (Name, Email / Google Sign-In Flow, Normalized PK Phone & 6-Digit OTP)
+- Sign Up (Name, Google/Email, PK Phone + 6-Digit Verification) & Returning Phone-Only Login
 - Bilingual UI (English with Plus Jakarta Sans & Urdu with Jameel Noori Nastaleeq / Nastaliq)
 - Distinct Main Heading Banner + Separated Professional Subtitle Card
 - Automotive / Highway Full-Page Background with Frosted Readability Overlay
@@ -10,11 +10,13 @@ Features:
 """
 
 import base64
+import json
 import mimetypes
 import os
 import random
 import re
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote_plus
 
@@ -65,6 +67,8 @@ PREFERRED_VISION_MODELS = [
     "qwen/qwen3.8-27b",
     "meta-llama/llama-4-scout-17b-16e-instruct",
 ]
+
+USERS_DB_PATH = Path("users_registry.json")
 
 # Workshop directory covering GT Road corridors and major cities in Pakistan.
 MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
@@ -252,15 +256,18 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "nav_home": "🏠 Home & Team",
         "nav_diag": "🤖 AI Diagnosis & Photo",
         "nav_map": "📞 Mechanics, Contacts & Map",
-        "login_title": "Sign In to Continue",
-        "login_sub": "Sign in with Google or Email, enter your contact number, and verify your code to access AI vehicle diagnosis and nearby mechanics.",
-        "login_method": "Sign-In Method",
+        "signup_title": "Sign Up & Verify Your Account",
+        "signup_sub": "New user? Enter your Name, Email (Google / Email), and Mobile Number, generate your 6-digit verification code, and complete Sign Up.",
+        "returning_title": "Already Signed Up — Login With Contact Number",
+        "returning_sub": "Already have an account? Enter your registered contact number, get the verification code, and enter the app directly.",
+        "login_method": "Account Provider",
         "full_name": "Full Name",
         "email_addr": "Email Address (Google / Email)",
         "phone_num": "Mobile Contact Number (Pakistan)",
-        "send_code_btn": "Send Verification Code",
+        "send_code_btn": "Generate Verification Code",
         "verify_code": "Enter 6-Digit Verification Code",
-        "login_btn": "Verify & Enter App",
+        "signup_btn": "Verify Code & Complete Sign Up",
+        "returning_btn": "Verify Code & Login",
         "logout_btn": "Sign Out",
         "hero_badge": "Pakistan's AI-First Vehicle & Highway Assistant",
         "hero_desc": "Stuck on GT Road or in the city? Check your vehicle problem with our AI assistant (via chat or photo) first, and immediately get verified nearby mechanics with direct contact numbers, location, and turn-by-turn directions.",
@@ -284,15 +291,18 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "nav_home": "🏠 ہوم اور ٹیم",
         "nav_diag": "🤖 اے آئی تشخیص اور تصویر",
         "nav_map": "📞 قریبی مکینک، نمبر اور نقشہ",
-        "login_title": "جاری رکھنے کے لیے لاگ اِن کریں",
-        "login_sub": "گوگل یا ای میل سے لاگ اِن کریں، اپنا نام، موبائل نمبر اور تصدیقی کوڈ درج کریں تاکہ آپ اے آئی تشخیص اور قریبی مکینکس کے نمبر دیکھ سکیں۔",
-        "login_method": "لاگ اِن کا طریقہ",
+        "signup_title": "سائن اپ کریں اور اکاؤنٹ کی تصدیق کریں",
+        "signup_sub": "نئے صارف ہیں؟ اپنا نام، ای میل (Google / Email) اور موبائل نمبر درج کریں، 6 ہندسوں کا تصدیقی کوڈ حاصل کریں اور سائن اپ مکمل کریں۔",
+        "returning_title": "پہلے سے سائن اپ ہیں — صرف موبائل نمبر سے لاگ اِن کریں",
+        "returning_sub": "اکاؤنٹ پہلے سے موجود ہے؟ اپنا رجسٹرڈ موبائل نمبر درج کریں، کوڈ تصدیق کروائیں اور براہ راست ایپ استعمال کریں۔",
+        "login_method": "اکاؤنٹ کا ذریعہ",
         "full_name": "پورا نام",
         "email_addr": "ای میل ایڈریس (Google / Email)",
         "phone_num": "موبائل رابطہ نمبر (پاکستان)",
-        "send_code_btn": "تصدیقی کوڈ حاصل کریں",
+        "send_code_btn": "تصدیقی کوڈ بنائیں",
         "verify_code": "6 ہندسوں کا تصدیقی کوڈ درج کریں",
-        "login_btn": "تصدیق کریں اور ایپ کھولیں",
+        "signup_btn": "کوڈ تصدیق کریں اور سائن اپ مکمل کریں",
+        "returning_btn": "کوڈ تصدیق کریں اور لاگ اِن ہوں",
         "logout_btn": "لاگ آؤٹ",
         "hero_badge": "پاکستان کا اے آئی وہیکل اور ہائی وے اسسٹنٹ",
         "hero_desc": "چاہے آپ جی ٹی روڈ پر ہوں یا شہر میں—پہلے چیٹ یا تصویر کے ذریعے اے آئی سے گاڑی یا بائیک کا مسئلہ سمجھیں، اور فوری طور پر اپنے قریبی مکینکس کے رابطہ نمبر، مکمل تفصیل، لوکیشن اور نقشے پر راستہ حاصل کریں۔",
@@ -315,7 +325,56 @@ TEXTS: Dict[str, Dict[str, str]] = {
 
 
 # ==============================================================================
-# 3. AI SYSTEM PROMPT & GROQ HELPERS (TEXT + PHOTO VISION + MODEL FALLBACK)
+# 3. USER REGISTRY HELPERS (SIGN UP + PHONE-ONLY RETURNING LOGIN)
+# ==============================================================================
+
+def _normalize_pk_phone(raw_phone: str) -> Optional[str]:
+    """Validates and normalizes Pakistani mobile numbers into 03XXXXXXXXX format."""
+    cleaned = re.sub(r"[\s\-\(\)]", "", raw_phone.strip())
+    if re.fullmatch(r"03\d{9}", cleaned):
+        return cleaned
+    if re.fullmatch(r"\+923\d{9}", cleaned):
+        return "0" + cleaned[3:]
+    if re.fullmatch(r"923\d{9}", cleaned):
+        return "0" + cleaned[2:]
+    return None
+
+
+def load_registered_users() -> Dict[str, Dict[str, str]]:
+    """Loads registered users keyed by normalized phone number."""
+    mem_users = st.session_state.get("memory_users", {})
+    if not isinstance(mem_users, dict):
+        mem_users = {}
+    disk_users: Dict[str, Dict[str, str]] = {}
+    try:
+        if USERS_DB_PATH.exists():
+            raw = json.loads(USERS_DB_PATH.read_text(encoding="utf-8"))
+            if isinstance(raw, dict):
+                disk_users = raw
+    except Exception:
+        pass
+    merged = {**disk_users, **mem_users}
+    return merged
+
+
+def save_registered_user(phone_key: str, profile: Dict[str, str]) -> None:
+    """Saves a signed-up user profile to session memory and best-effort disk JSON."""
+    mem_users = st.session_state.get("memory_users", {})
+    if not isinstance(mem_users, dict):
+        mem_users = {}
+    mem_users[phone_key] = profile
+    st.session_state.memory_users = mem_users
+
+    all_users = load_registered_users()
+    all_users[phone_key] = profile
+    try:
+        USERS_DB_PATH.write_text(json.dumps(all_users, indent=2, ensure_ascii=False), encoding="utf-8")
+    except Exception:
+        pass
+
+
+# ==============================================================================
+# 4. AI SYSTEM PROMPT & GROQ HELPERS (TEXT + PHOTO VISION + MODEL FALLBACK)
 # ==============================================================================
 
 SYSTEM_PROMPT = """You are Asaan Mechanic's AI Vehicle Assistant for Pakistan.
@@ -336,7 +395,7 @@ CORE RULES:
    - Clearly treat output as preliminary AI guidance, not a confirmed diagnosis or physical inspection.
 4. URGENT SAFETY FIRST:
    - Never delay urgent safety advice while asking questions.
-   - For brake failure, steering failure, fire/smoke, fuel leak, severe overheating, or stopping on a highway like GT Road in dangerous traffic: immediately advise moving to a safe spot away from traffic if safe, turning on hazard lights if safe, not driving if unsafe, and contacting a nearby mechanic.
+   - For brake failure, steering failure, fire/smoke, fuel leak, severe overheating, or stopping on a highway like GT Road in dangerous traffic: immediately advise moving to a safe spot away from traffic if safe, turning on hazard lights if safe, not driving if unsafe, and escalating to a mechanic/roadside help.
    - NEVER advise going under a vehicle held only by a jack, touching live electrical parts, opening a hot radiator cap, or doing risky repairs in traffic.
 5. ESCALATION SIGNAL:
    - If the issue stays unclear after follow-up questions, involves serious/dangerous symptoms, or clearly requires physical inspection, recommend checking nearby mechanics ("Mechanics, Contacts & Map") and end your response with the exact tag: [ESCALATE_MECHANIC]
@@ -579,23 +638,24 @@ def build_google_maps_view_url(shop_lat: float, shop_lon: float) -> str:
 
 
 # ==============================================================================
-# 4. SESSION STATE & EXECUTIVE TYPOGRAPHY + BACKGROUND CSS
+# 5. SESSION STATE & EXECUTIVE TYPOGRAPHY + BACKGROUND CSS
 # ==============================================================================
 
 def init_state() -> None:
     defaults: Dict[str, Any] = {
         "is_authenticated": False,
+        "auth_mode": "Sign Up",
         "user_account": {
             "name": "",
             "email": "",
             "phone": "",
             "provider": "Google",
         },
-        "login_name_val": "",
-        "login_email_val": "",
-        "login_phone_val": "",
-        "generated_otp": "",
-        "otp_sent_to": "",
+        "memory_users": {},
+        "signup_otp": "",
+        "signup_otp_target": "",
+        "returning_otp": "",
+        "returning_otp_target": "",
         "page": "1. Home",
         "vehicle_type": "Car",
         "ui_language": "English",
@@ -624,7 +684,6 @@ def init_state() -> None:
 
 
 def inject_css() -> None:
-    # Automotive / Highway service background photo with soft frosted overlay for high legibility
     bg_image_url = "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1920&q=80"
 
     st.markdown(
@@ -632,12 +691,10 @@ def inject_css() -> None:
         <style>
         @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Nastaliq+Urdu:wght@400;600;700&display=swap');
 
-        /* Global English Typography */
         html, body, [class*="css"], .stApp {{
             font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
         }}
 
-        /* Full-Page Automotive & Highway Background Image + Readable Frosted Overlay */
         [data-testid="stAppViewContainer"] {{
             background-image:
                 linear-gradient(180deg, rgba(235, 243, 251, 0.88) 0%, rgba(244, 248, 253, 0.91) 50%, rgba(233, 242, 250, 0.89) 100%),
@@ -654,7 +711,6 @@ def inject_css() -> None:
             border-bottom: 1px solid #cbdceb;
         }}
 
-        /* Sidebar styling + crisp white readable input boxes */
         [data-testid="stSidebar"] {{
             background-color: #0b2545;
         }}
@@ -708,7 +764,6 @@ def inject_css() -> None:
             padding-bottom: 2.5rem;
         }}
 
-        /* High-contrast top navigation bar */
         .top-nav-shell {{
             background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(8px);
@@ -733,7 +788,6 @@ def inject_css() -> None:
             border-color: #0d3b66 !important;
         }}
 
-        /* 1. Distinct Main Heading Banner ("Asaan Mechanic's") */
         .brand-title-bar {{
             background: linear-gradient(120deg, #071e3d 0%, #0f3460 55%, #164e87 100%);
             border-left: 6px solid #f59e0b;
@@ -764,7 +818,6 @@ def inject_css() -> None:
             font-weight: 700;
         }}
 
-        /* Separated Sub-Header Card Below Main Heading */
         .hero-sub-card {{
             background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(8px);
@@ -788,7 +841,6 @@ def inject_css() -> None:
             line-height: 1.6;
         }}
 
-        /* Step & Team cards */
         .guide-step {{
             background: rgba(255, 255, 255, 0.96);
             border: 1px solid #c9ddf0;
@@ -860,7 +912,6 @@ def inject_css() -> None:
             font-size: 0.96rem;
         }}
 
-        /* 2. Urdu Jameel Noori Nastaleeq Typography */
         .urdu-rtl {{
             direction: rtl;
             text-align: right;
@@ -875,20 +926,8 @@ def inject_css() -> None:
 
 
 # ==============================================================================
-# 5. LOGIN & VERIFICATION GATE (GOOGLE / EMAIL + NAME + NORMALIZED PHONE + OTP)
+# 6. SIGN UP & RETURNING PHONE-ONLY VERIFICATION GATE
 # ==============================================================================
-
-def _normalize_pk_phone(raw_phone: str) -> Optional[str]:
-    """Validates and normalizes Pakistani mobile numbers (03XXXXXXXXX or +923XXXXXXXXX)."""
-    cleaned = re.sub(r"[\s\-\(\)]", "", raw_phone.strip())
-    if re.fullmatch(r"03\d{9}", cleaned):
-        return cleaned
-    if re.fullmatch(r"\+923\d{9}", cleaned):
-        return "0" + cleaned[3:]
-    if re.fullmatch(r"923\d{9}", cleaned):
-        return "0" + cleaned[2:]
-    return None
-
 
 def render_login_screen() -> None:
     lang = st.session_state.ui_language
@@ -908,114 +947,238 @@ def render_login_screen() -> None:
             st.session_state.ui_language = chosen_lang
             st.rerun()
 
-    # Separate Main Heading Bar + Separated Description Card
     st.markdown(
         f"""
         <div class="brand-title-bar">
             <h1>🚗 Asaan Mechanic's</h1>
             <span class="brand-pill">{t['hero_badge']}</span>
         </div>
-        <div class="hero-sub-card"{rtl_class}>
-            <div class="hero-tagline">{t['login_title']}</div>
-            <p class="hero-sub">{t['login_sub']}</p>
-        </div>
         """,
         unsafe_allow_html=True,
     )
 
-    with st.container(border=True):
-        provider = st.radio(
-            t["login_method"],
-            options=["🔵 Continue with Google", "✉️ Continue with Email"],
-            horizontal=True,
+    # Mode switcher: Sign Up (new account) vs Already Signed Up (Contact Number only)
+    m_col1, m_col2 = st.columns(2)
+    with m_col1:
+        if st.button(
+            "📝 Sign Up (New Account)",
+            type="primary" if st.session_state.auth_mode == "Sign Up" else "secondary",
+            use_container_width=True,
+            key="mode_signup_btn",
+        ):
+            st.session_state.auth_mode = "Sign Up"
+            st.rerun()
+    with m_col2:
+        if st.button(
+            "📱 Already Signed Up (Phone Login)",
+            type="primary" if st.session_state.auth_mode == "Returning Phone" else "secondary",
+            use_container_width=True,
+            key="mode_returning_btn",
+        ):
+            st.session_state.auth_mode = "Returning Phone"
+            st.rerun()
+
+    st.write("")
+
+    if st.session_state.auth_mode == "Sign Up":
+        st.markdown(
+            f"""
+            <div class="hero-sub-card"{rtl_class}>
+                <div class="hero-tagline">{t['signup_title']}</div>
+                <p class="hero-sub">{t['signup_sub']}</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
         )
-        col1, col2 = st.columns(2)
-        with col1:
-            name_in = st.text_input(
-                t["full_name"],
-                value=st.session_state.login_name_val,
-                placeholder="e.g., Muhammad Fahad Usmani",
-                key="inp_full_name",
-            )
-            email_in = st.text_input(
-                t["email_addr"],
-                value=st.session_state.login_email_val,
-                placeholder="e.g., fahad@gmail.com",
-                key="inp_email_addr",
-            )
-        with col2:
-            phone_in = st.text_input(
-                t["phone_num"],
-                value=st.session_state.login_phone_val,
-                placeholder="e.g., 03026876128 or +923026876128",
-                key="inp_phone_num",
-            )
-            if st.button(f"📲 {t['send_code_btn']}", use_container_width=True, key="btn_send_otp"):
-                st.session_state.login_name_val = name_in.strip()
-                st.session_state.login_email_val = email_in.strip()
-                st.session_state.login_phone_val = phone_in.strip()
 
-                norm_phone = _normalize_pk_phone(phone_in)
-                email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
+        with st.form("signup_form", clear_on_submit=False):
+            provider = st.radio(
+                t["login_method"],
+                options=["🔵 Google Sign-Up", "✉️ Email Sign-Up"],
+                horizontal=True,
+            )
+            c1, c2 = st.columns(2)
+            with c1:
+                name_in = st.text_input(
+                    t["full_name"],
+                    placeholder="e.g., Muhammad Fahad Usmani",
+                )
+                email_in = st.text_input(
+                    t["email_addr"],
+                    placeholder="e.g., fahad@gmail.com",
+                )
+            with c2:
+                phone_in = st.text_input(
+                    t["phone_num"],
+                    placeholder="e.g., 03026876128 or +923026876128",
+                )
+                code_in = st.text_input(
+                    t["verify_code"],
+                    max_chars=6,
+                    placeholder="Enter 6-digit code after generating",
+                )
 
-                if not name_in.strip() or not email_ok or not norm_phone:
-                    st.error(
-                        "Please enter your valid Name, Email address, and Pakistani Mobile Number (e.g., 03026876128 or +923026876128), press Enter, and click Send Verification Code."
-                        if not is_urdu
-                        else "براہ کرم پہلے اپنا درست نام، ای میل اور پاکستانی موبائل نمبر (مثلاً 03026876128) درج کریں، انٹر دبائیں اور پھر کوڈ بھیجیں۔"
-                    )
-                else:
-                    code = str(random.randint(100000, 999999))
-                    st.session_state.generated_otp = code
-                    st.session_state.otp_sent_to = f"{email_in.strip()} / {norm_phone}"
+            b1, b2 = st.columns(2)
+            with b1:
+                gen_clicked = st.form_submit_button(
+                    f"📲 {t['send_code_btn']}",
+                    use_container_width=True,
+                )
+            with b2:
+                submit_clicked = st.form_submit_button(
+                    f"✅ {t['signup_btn']}",
+                    type="primary",
+                    use_container_width=True,
+                )
 
-        if st.session_state.generated_otp:
+        norm_phone = _normalize_pk_phone(phone_in)
+        email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
+
+        if gen_clicked:
+            if not name_in.strip() or not email_ok or not norm_phone:
+                st.error(
+                    "Please enter a valid Name, Email address, and Pakistani Mobile Number (e.g., 03026876128 or +923026876128)."
+                    if not is_urdu
+                    else "براہ کرم درست نام، ای میل اور پاکستانی موبائل نمبر (مثلاً 03026876128) درج کریں۔"
+                )
+            else:
+                code = str(random.randint(100000, 999999))
+                st.session_state.signup_otp = code
+                st.session_state.signup_otp_target = norm_phone
+
+        if st.session_state.signup_otp:
             st.success(
-                f"Verification code generated for **{st.session_state.otp_sent_to}**: "
-                f"`{st.session_state.generated_otp}` *(Enter this 6-digit code below to verify)*"
+                f"Verification code for **{st.session_state.signup_otp_target}**: "
+                f"`{st.session_state.signup_otp}` — enter this 6-digit code and click **Verify Code & Complete Sign Up**."
             )
 
-        code_in = st.text_input(
-            t["verify_code"],
-            max_chars=6,
-            placeholder="e.g., 482910",
-            key="inp_otp_code",
-        )
-
-        if st.button(f"✅ {t['login_btn']}", type="primary", use_container_width=True, key="btn_verify_login"):
-            norm_phone = _normalize_pk_phone(phone_in)
-            email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
-
+        if submit_clicked:
             if not name_in.strip():
                 st.error("Please enter your full name." if not is_urdu else "براہ کرم اپنا پورا نام درج کریں۔")
             elif not email_ok:
-                st.error("Please enter a valid Google / Email address." if not is_urdu else "درست ای میل درج کریں۔")
+                st.error("Please enter a valid email address." if not is_urdu else "درست ای میل درج کریں۔")
             elif not norm_phone:
                 st.error(
                     "Please enter a valid Pakistani mobile number (03XXXXXXXXX or +923XXXXXXXXX)."
                     if not is_urdu
                     else "درست پاکستانی موبائل نمبر درج کریں (03XXXXXXXXX یا +923XXXXXXXXX)۔"
                 )
-            elif not st.session_state.generated_otp:
+            elif not st.session_state.signup_otp:
                 st.error(
-                    "Please click 'Send Verification Code' first."
+                    "Please click 'Generate Verification Code' first."
                     if not is_urdu
-                    else "پہلے 'تصدیقی کوڈ حاصل کریں' پر کلک کریں۔"
+                    else "پہلے 'تصدیقی کوڈ بنائیں' پر کلک کریں۔"
                 )
-            elif code_in.strip() != st.session_state.generated_otp:
+            elif code_in.strip() != st.session_state.signup_otp:
                 st.error(
-                    "Invalid verification code. Please enter the exact 6-digit code shown above."
+                    "Verification code does not match. Enter the exact 6-digit code shown above."
                     if not is_urdu
-                    else "تصدیقی کوڈ غلط ہے۔ براہ کرم اوپر دکھایا گیا 6 ہندسوں کا کوڈ درج کریں۔"
+                    else "تصدیقی کوڈ درست نہیں ہے۔ اوپر دیا گیا 6 ہندسوں کا کوڈ درج کریں۔"
                 )
             else:
-                st.session_state.is_authenticated = True
-                st.session_state.user_account = {
+                profile = {
                     "name": name_in.strip(),
                     "email": email_in.strip(),
                     "phone": norm_phone,
                     "provider": "Google" if "Google" in provider else "Email",
                 }
+                save_registered_user(norm_phone, profile)
+                st.session_state.user_account = profile
+                st.session_state.is_authenticated = True
+                st.session_state.signup_otp = ""
+                st.rerun()
+
+    else:
+        # Returning user: enter ONLY contact number -> verify code -> use app
+        st.markdown(
+            f"""
+            <div class="hero-sub-card"{rtl_class}>
+                <div class="hero-tagline">{t['returning_title']}</div>
+                <p class="hero-sub">{t['returning_sub']}</p>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+
+        registered_users = load_registered_users()
+        with st.form("returning_phone_form", clear_on_submit=False):
+            ret_phone_in = st.text_input(
+                t["phone_num"],
+                placeholder="e.g., 03026876128 or +923026876128",
+            )
+            ret_code_in = st.text_input(
+                t["verify_code"],
+                max_chars=6,
+                placeholder="Enter 6-digit code after generating",
+            )
+            r1, r2 = st.columns(2)
+            with r1:
+                ret_gen_clicked = st.form_submit_button(
+                    f"📲 {t['send_code_btn']}",
+                    use_container_width=True,
+                )
+            with r2:
+                ret_submit_clicked = st.form_submit_button(
+                    f"✅ {t['returning_btn']}",
+                    type="primary",
+                    use_container_width=True,
+                )
+
+        norm_ret_phone = _normalize_pk_phone(ret_phone_in)
+
+        if ret_gen_clicked:
+            if not norm_ret_phone:
+                st.error(
+                    "Please enter a valid Pakistani contact number (03XXXXXXXXX or +923XXXXXXXXX)."
+                    if not is_urdu
+                    else "درست پاکستانی موبائل نمبر درج کریں (03XXXXXXXXX یا +923XXXXXXXXX)۔"
+                )
+            elif norm_ret_phone not in registered_users:
+                st.warning(
+                    "This contact number is not signed up yet. Switch to **Sign Up (New Account)** above first."
+                    if not is_urdu
+                    else "یہ نمبر ابھی سائن اپ نہیں ہے۔ پہلے اوپر 'Sign Up (New Account)' سے رجسٹر کریں۔"
+                )
+            else:
+                code = str(random.randint(100000, 999999))
+                st.session_state.returning_otp = code
+                st.session_state.returning_otp_target = norm_ret_phone
+
+        if st.session_state.returning_otp:
+            st.success(
+                f"Verification code for **{st.session_state.returning_otp_target}**: "
+                f"`{st.session_state.returning_otp}` — enter this 6-digit code and click **Verify Code & Login**."
+            )
+
+        if ret_submit_clicked:
+            if not norm_ret_phone:
+                st.error(
+                    "Please enter a valid Pakistani contact number (03XXXXXXXXX or +923XXXXXXXXX)."
+                    if not is_urdu
+                    else "درست پاکستانی موبائل نمبر درج کریں۔"
+                )
+            elif norm_ret_phone not in registered_users:
+                st.warning(
+                    "No signed-up account found for this contact number. Please complete **Sign Up (New Account)** first."
+                    if not is_urdu
+                    else "اس نمبر پر کوئی سائن اپ اکاؤنٹ نہیں ملا۔ براہ کرم پہلے سائن اپ کریں۔"
+                )
+            elif not st.session_state.returning_otp:
+                st.error(
+                    "Please click 'Generate Verification Code' first."
+                    if not is_urdu
+                    else "پہلے 'تصدیقی کوڈ بنائیں' پر کلک کریں۔"
+                )
+            elif ret_code_in.strip() != st.session_state.returning_otp:
+                st.error(
+                    "Verification code does not match. Please enter the exact 6-digit code shown above."
+                    if not is_urdu
+                    else "تصدیقی کوڈ درست نہیں ہے۔"
+                )
+            else:
+                st.session_state.user_account = registered_users[norm_ret_phone]
+                st.session_state.is_authenticated = True
+                st.session_state.returning_otp = ""
                 st.rerun()
 
     st.divider()
@@ -1046,7 +1209,7 @@ def render_login_screen() -> None:
 
 
 # ==============================================================================
-# 6. TOP NAVIGATION BAR & SIDEBAR
+# 7. TOP NAVIGATION BAR & SIDEBAR
 # ==============================================================================
 
 def render_top_nav() -> None:
@@ -1114,7 +1277,8 @@ def render_sidebar() -> None:
         )
         if st.button(f"🚪 {t['logout_btn']}", use_container_width=True, key="sb_logout_btn"):
             st.session_state.is_authenticated = False
-            st.session_state.generated_otp = ""
+            st.session_state.signup_otp = ""
+            st.session_state.returning_otp = ""
             st.rerun()
 
         st.divider()
@@ -1170,7 +1334,7 @@ def render_sidebar() -> None:
 
 
 # ==============================================================================
-# 7. PAGE 1: HOME / LANDING PAGE (SEPARATED HEADING & SUB-CONTENT CARD)
+# 8. PAGE 1: HOME / LANDING PAGE
 # ==============================================================================
 
 def render_home() -> None:
@@ -1179,7 +1343,6 @@ def render_home() -> None:
     is_urdu = lang == "اردو (Urdu)"
     rtl_attr = ' class="urdu-rtl"' if is_urdu else ""
 
-    # Distinct Main Heading Banner + Separated Description Card
     st.markdown(
         f"""
         <div class="brand-title-bar">
@@ -1273,7 +1436,7 @@ def render_home() -> None:
 
 
 # ==============================================================================
-# 8. PAGE 2: GUIDED AI VEHICLE DIAGNOSIS (TEXT + INSTANT PHOTO ANALYSIS)
+# 9. PAGE 2: GUIDED AI VEHICLE DIAGNOSIS (TEXT + INSTANT PHOTO ANALYSIS)
 # ==============================================================================
 
 def send_diagnosis_message(text_to_send: str) -> None:
@@ -1429,7 +1592,7 @@ def render_diagnosis() -> None:
 
 
 # ==============================================================================
-# 9. PAGE 3: NEARBY MECHANICS, CONTACT NUMBERS, FULL DETAILS & INTERACTIVE MAP
+# 10. PAGE 3: NEARBY MECHANICS, CONTACT NUMBERS, FULL DETAILS & INTERACTIVE MAP
 # ==============================================================================
 
 def render_mechanics_and_map() -> None:
@@ -1603,7 +1766,7 @@ def render_mechanics_and_map() -> None:
 
 
 # ==============================================================================
-# 10. MAIN ENTRYPOINT
+# 11. MAIN ENTRYPOINT
 # ==============================================================================
 
 def main() -> None:
