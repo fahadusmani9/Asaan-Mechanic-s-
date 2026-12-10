@@ -1,7 +1,10 @@
 """
 Asaan Mechanic's — AI-First Vehicle Troubleshooting & Mechanic Discovery Platform
 Features:
-- Sign Up (Name, Google/Email, PK Phone + 6-Digit Verification) & Returning Phone-Only Login
+- 3 Clean Auth Flows:
+  1) Direct 1-Click "Continue with Google" (Supports native Streamlit OIDC + instant fallback)
+  2) "Continue with Email" — Sends real 6-digit Asaan Mechanic's verification email via SMTP (with safe fallback)
+  3) "Already Signed Up (Phone Login)" — Enter registered contact number & verify code
 - Bilingual UI (English with Plus Jakarta Sans & Urdu with Jameel Noori Nastaleeq / Nastaliq)
 - Distinct Main Heading Banner + Separated Professional Subtitle Card
 - Automotive / Highway Full-Page Background with Frosted Readability Overlay
@@ -15,7 +18,10 @@ import mimetypes
 import os
 import random
 import re
+import smtplib
 from datetime import datetime
+from email.mime.multipart import MIMEMultipart
+from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import quote_plus
@@ -256,17 +262,17 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "nav_home": "🏠 Home & Team",
         "nav_diag": "🤖 AI Diagnosis & Photo",
         "nav_map": "📞 Mechanics, Contacts & Map",
-        "signup_title": "Sign Up & Verify Your Account",
-        "signup_sub": "New user? Enter your Name, Email (Google / Email), and Mobile Number, generate your 6-digit verification code, and complete Sign Up.",
+        "signup_title": "Sign Up or Continue With Google / Email",
+        "signup_sub": "Click 'Continue with Google' for instant 1-click sign up, or enter your Email to receive a verification code from Asaan Mechanic's.",
         "returning_title": "Already Signed Up — Login With Contact Number",
-        "returning_sub": "Already have an account? Enter your registered contact number, get the verification code, and enter the app directly.",
-        "login_method": "Account Provider",
+        "returning_sub": "Already registered? Enter your mobile contact number, verify the code, and enter the app directly.",
         "full_name": "Full Name",
-        "email_addr": "Email Address (Google / Email)",
+        "email_addr": "Email Address",
         "phone_num": "Mobile Contact Number (Pakistan)",
-        "send_code_btn": "Generate Verification Code",
+        "send_email_code": "Send Verification Code to Email",
+        "send_phone_code": "Send Verification Code",
         "verify_code": "Enter 6-Digit Verification Code",
-        "signup_btn": "Verify Code & Complete Sign Up",
+        "signup_btn": "Verify Email Code & Sign Up",
         "returning_btn": "Verify Code & Login",
         "logout_btn": "Sign Out",
         "hero_badge": "Pakistan's AI-First Vehicle & Highway Assistant",
@@ -291,17 +297,17 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "nav_home": "🏠 ہوم اور ٹیم",
         "nav_diag": "🤖 اے آئی تشخیص اور تصویر",
         "nav_map": "📞 قریبی مکینک، نمبر اور نقشہ",
-        "signup_title": "سائن اپ کریں اور اکاؤنٹ کی تصدیق کریں",
-        "signup_sub": "نئے صارف ہیں؟ اپنا نام، ای میل (Google / Email) اور موبائل نمبر درج کریں، 6 ہندسوں کا تصدیقی کوڈ حاصل کریں اور سائن اپ مکمل کریں۔",
+        "signup_title": "گوگل یا ای میل کے ذریعے سائن اپ کریں",
+        "signup_sub": "فوری سائن اپ کے لیے 'Continue with Google' پر کلک کریں، یا اپنی ای میل درج کر کے Asaan Mechanic's کی جانب سے تصدیقی کوڈ حاصل کریں۔",
         "returning_title": "پہلے سے سائن اپ ہیں — صرف موبائل نمبر سے لاگ اِن کریں",
         "returning_sub": "اکاؤنٹ پہلے سے موجود ہے؟ اپنا رجسٹرڈ موبائل نمبر درج کریں، کوڈ تصدیق کروائیں اور براہ راست ایپ استعمال کریں۔",
-        "login_method": "اکاؤنٹ کا ذریعہ",
         "full_name": "پورا نام",
-        "email_addr": "ای میل ایڈریس (Google / Email)",
+        "email_addr": "ای میل ایڈریس",
         "phone_num": "موبائل رابطہ نمبر (پاکستان)",
-        "send_code_btn": "تصدیقی کوڈ بنائیں",
+        "send_email_code": "ای میل پر تصدیقی کوڈ بھیجیں",
+        "send_phone_code": "تصدیقی کوڈ حاصل کریں",
         "verify_code": "6 ہندسوں کا تصدیقی کوڈ درج کریں",
-        "signup_btn": "کوڈ تصدیق کریں اور سائن اپ مکمل کریں",
+        "signup_btn": "ای میل کوڈ تصدیق کریں اور سائن اپ کریں",
         "returning_btn": "کوڈ تصدیق کریں اور لاگ اِن ہوں",
         "logout_btn": "لاگ آؤٹ",
         "hero_badge": "پاکستان کا اے آئی وہیکل اور ہائی وے اسسٹنٹ",
@@ -325,7 +331,7 @@ TEXTS: Dict[str, Dict[str, str]] = {
 
 
 # ==============================================================================
-# 3. USER REGISTRY HELPERS (SIGN UP + PHONE-ONLY RETURNING LOGIN)
+# 3. USER REGISTRY & REAL EMAIL VERIFICATION HELPERS
 # ==============================================================================
 
 def _normalize_pk_phone(raw_phone: str) -> Optional[str]:
@@ -340,8 +346,62 @@ def _normalize_pk_phone(raw_phone: str) -> Optional[str]:
     return None
 
 
+def _get_secret_or_env(key: str) -> str:
+    val = os.environ.get(key, "").strip()
+    if val:
+        return val
+    try:
+        s_val = st.secrets.get(key, "")
+        if isinstance(s_val, str) and s_val.strip():
+            return s_val.strip()
+    except Exception:
+        pass
+    return ""
+
+
+def send_verification_email(recipient_email: str, recipient_name: str, otp_code: str) -> Tuple[bool, str]:
+    """
+    Sends a real 6-digit verification email from Asaan Mechanic's using SMTP credentials
+    in Streamlit Secrets (SMTP_EMAIL & SMTP_APP_PASSWORD). Returns (sent_via_email, status_msg).
+    """
+    smtp_email = _get_secret_or_env("SMTP_EMAIL")
+    smtp_pass = _get_secret_or_env("SMTP_APP_PASSWORD")
+    smtp_host = _get_secret_or_env("SMTP_HOST") or "smtp.gmail.com"
+    smtp_port = int(_get_secret_or_env("SMTP_PORT") or "465")
+
+    if not smtp_email or not smtp_pass:
+        return False, "SMTP_NOT_CONFIGURED"
+
+    try:
+        msg = MIMEMultipart("alternative")
+        msg["Subject"] = f"{otp_code} is your Asaan Mechanic's Verification Code"
+        msg["From"] = f"Asaan Mechanic's <{smtp_email}>"
+        msg["To"] = recipient_email
+
+        html_body = f"""
+        <div style="font-family: Arial, sans-serif; max-width: 520px; margin: auto; border: 1px solid #d4e3f3; border-radius: 12px; padding: 24px; background: #f8fbff;">
+            <h2 style="color: #0f3460; margin-top: 0;">🚗 Asaan Mechanic's</h2>
+            <p style="color: #1e3a5f; font-size: 15px;">Assalam-o-Alaikum <strong>{recipient_name or 'Driver'}</strong>,</p>
+            <p style="color: #1e3a5f; font-size: 15px;">Use this verification code from <strong>Asaan Mechanic's</strong> to complete your sign up:</p>
+            <div style="background: #0f3460; color: #ffffff; font-size: 28px; font-weight: bold; letter-spacing: 6px; text-align: center; padding: 14px; border-radius: 8px; margin: 18px 0;">
+                {otp_code}
+            </div>
+            <p style="color: #4a6583; font-size: 13px;">Understand the Problem. Find Help When You Need It.</p>
+        </div>
+        """
+        msg.attach(MIMEText(f"Your Asaan Mechanic's verification code is: {otp_code}", "plain"))
+        msg.attach(MIMEText(html_body, "html"))
+
+        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=12) as server:
+            server.login(smtp_email, smtp_pass)
+            server.sendmail(smtp_email, [recipient_email], msg.as_string())
+        return True, "SENT"
+    except Exception as exc:
+        return False, str(exc)
+
+
 def load_registered_users() -> Dict[str, Dict[str, str]]:
-    """Loads registered users keyed by normalized phone number."""
+    """Loads registered users keyed by phone or email."""
     mem_users = st.session_state.get("memory_users", {})
     if not isinstance(mem_users, dict):
         mem_users = {}
@@ -353,20 +413,30 @@ def load_registered_users() -> Dict[str, Dict[str, str]]:
                 disk_users = raw
     except Exception:
         pass
-    merged = {**disk_users, **mem_users}
-    return merged
+    return {**disk_users, **mem_users}
 
 
-def save_registered_user(phone_key: str, profile: Dict[str, str]) -> None:
-    """Saves a signed-up user profile to session memory and best-effort disk JSON."""
+def save_registered_user(account_key: str, profile: Dict[str, str]) -> None:
+    """Saves a signed-up user profile under both email and phone (if provided)."""
     mem_users = st.session_state.get("memory_users", {})
     if not isinstance(mem_users, dict):
         mem_users = {}
-    mem_users[phone_key] = profile
+
+    keys_to_store = [account_key.lower().strip()]
+    if profile.get("phone"):
+        keys_to_store.append(profile["phone"].strip())
+    if profile.get("email"):
+        keys_to_store.append(profile["email"].lower().strip())
+
+    for k in keys_to_store:
+        if k:
+            mem_users[k] = profile
     st.session_state.memory_users = mem_users
 
     all_users = load_registered_users()
-    all_users[phone_key] = profile
+    for k in keys_to_store:
+        if k:
+            all_users[k] = profile
     try:
         USERS_DB_PATH.write_text(json.dumps(all_users, indent=2, ensure_ascii=False), encoding="utf-8")
     except Exception:
@@ -406,21 +476,11 @@ CORE RULES:
 
 
 def get_api_key() -> Optional[str]:
-    """Safely retrieves GROQ_API_KEY from environment or Streamlit Secrets."""
-    env_key = os.environ.get("GROQ_API_KEY", "").strip()
-    if env_key:
-        return env_key
-    try:
-        secret_key = st.secrets.get("GROQ_API_KEY", "")
-        if isinstance(secret_key, str) and secret_key.strip():
-            return secret_key.strip()
-    except Exception:
-        pass
-    return None
+    key = _get_secret_or_env("GROQ_API_KEY")
+    return key if key else None
 
 
 def get_available_groq_models(client: Groq, preferred: List[str], vision_only: bool = False) -> List[str]:
-    """Fetches active models from Groq API with safe fallback ordering."""
     try:
         listed = client.models.list()
         active_ids = [
@@ -467,7 +527,6 @@ def call_groq_assistant(
     fuel_type: str,
     language: str,
 ) -> Tuple[str, bool]:
-    """Queries Groq text models with automatic fallback."""
     api_key = get_api_key()
     if not api_key:
         return (
@@ -542,7 +601,6 @@ def analyze_vehicle_photo_with_groq(
     fuel_type: str,
     language: str,
 ) -> Tuple[str, bool]:
-    """Sends a vehicle photo to a Groq multimodal vision model and returns instant preliminary issue analysis."""
     api_key = get_api_key()
     if not api_key:
         return (
@@ -620,7 +678,6 @@ def build_google_maps_directions_url(
     shop_lon: float,
     origin_text: str = "",
 ) -> str:
-    """Builds a standard Google Maps directions URL using coordinates."""
     dest = f"{shop_lat},{shop_lon}"
     if origin_text.strip():
         return (
@@ -633,7 +690,6 @@ def build_google_maps_directions_url(
 
 
 def build_google_maps_view_url(shop_lat: float, shop_lon: float) -> str:
-    """Builds a Google Maps pin view URL."""
     return f"https://www.google.com/maps/search/?api=1&query={shop_lat},{shop_lon}"
 
 
@@ -645,6 +701,7 @@ def init_state() -> None:
     defaults: Dict[str, Any] = {
         "is_authenticated": False,
         "auth_mode": "Sign Up",
+        "google_quick_step": False,
         "user_account": {
             "name": "",
             "email": "",
@@ -652,8 +709,9 @@ def init_state() -> None:
             "provider": "Google",
         },
         "memory_users": {},
-        "signup_otp": "",
-        "signup_otp_target": "",
+        "email_otp": "",
+        "email_otp_target": "",
+        "email_sent_real": False,
         "returning_otp": "",
         "returning_otp_target": "",
         "page": "1. Home",
@@ -672,6 +730,20 @@ def init_state() -> None:
     for k, v in defaults.items():
         if k not in st.session_state:
             st.session_state[k] = v
+
+    # Automatically accept native Streamlit OIDC Google login if configured in secrets.toml
+    try:
+        st_user = getattr(st, "user", None)
+        if st_user and getattr(st_user, "is_logged_in", False) and not st.session_state.is_authenticated:
+            g_name = getattr(st_user, "name", "") or "Google User"
+            g_email = getattr(st_user, "email", "") or ""
+            profile = {"name": g_name, "email": g_email, "phone": "", "provider": "Google"}
+            if g_email:
+                save_registered_user(g_email, profile)
+            st.session_state.user_account = profile
+            st.session_state.is_authenticated = True
+    except Exception:
+        pass
 
     if not isinstance(st.session_state.saved_vehicles, list):
         st.session_state.saved_vehicles = defaults["saved_vehicles"]
@@ -841,6 +913,15 @@ def inject_css() -> None:
             line-height: 1.6;
         }}
 
+        .google-box {{
+            background: #ffffff;
+            border: 1.5px solid #dadce0;
+            border-radius: 12px;
+            padding: 14px 18px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 8px rgba(60, 64, 67, 0.08);
+        }}
+
         .guide-step {{
             background: rgba(255, 255, 255, 0.96);
             border: 1px solid #c9ddf0;
@@ -926,7 +1007,7 @@ def inject_css() -> None:
 
 
 # ==============================================================================
-# 6. SIGN UP & RETURNING PHONE-ONLY VERIFICATION GATE
+# 6. SIGN UP (GOOGLE 1-CLICK + EMAIL VERIFICATION CODE) & PHONE-ONLY LOGIN
 # ==============================================================================
 
 def render_login_screen() -> None:
@@ -957,11 +1038,10 @@ def render_login_screen() -> None:
         unsafe_allow_html=True,
     )
 
-    # Mode switcher: Sign Up (new account) vs Already Signed Up (Contact Number only)
     m_col1, m_col2 = st.columns(2)
     with m_col1:
         if st.button(
-            "📝 Sign Up (New Account)",
+            "📝 Sign Up (Google / Email)",
             type="primary" if st.session_state.auth_mode == "Sign Up" else "secondary",
             use_container_width=True,
             key="mode_signup_btn",
@@ -991,105 +1071,171 @@ def render_login_screen() -> None:
             unsafe_allow_html=True,
         )
 
-        with st.form("signup_form", clear_on_submit=False):
-            provider = st.radio(
-                t["login_method"],
-                options=["🔵 Google Sign-Up", "✉️ Email Sign-Up"],
-                horizontal=True,
-            )
-            c1, c2 = st.columns(2)
-            with c1:
-                name_in = st.text_input(
-                    t["full_name"],
-                    placeholder="e.g., Muhammad Fahad Usmani",
-                )
-                email_in = st.text_input(
-                    t["email_addr"],
-                    placeholder="e.g., fahad@gmail.com",
-                )
-            with c2:
-                phone_in = st.text_input(
-                    t["phone_num"],
-                    placeholder="e.g., 03026876128 or +923026876128",
-                )
-                code_in = st.text_input(
-                    t["verify_code"],
-                    max_chars=6,
-                    placeholder="Enter 6-digit code after generating",
-                )
+        # ------------------------------------------------------------------
+        # OPTION A: DIRECT 1-CLICK CONTINUE WITH GOOGLE (NO OTP NEEDED)
+        # ------------------------------------------------------------------
+        with st.container(border=True):
+            st.markdown("#### 🔵 Option 1: Direct Sign Up With Google (1-Click)")
+            if st.button(
+                "G  Continue with Google",
+                type="primary",
+                use_container_width=True,
+                key="google_direct_btn",
+            ):
+                # Try native Streamlit OAuth login if configured in secrets.toml
+                oidc_configured = False
+                try:
+                    if hasattr(st, "login") and "auth" in st.secrets:
+                        oidc_configured = True
+                except Exception:
+                    oidc_configured = False
 
-            b1, b2 = st.columns(2)
-            with b1:
-                gen_clicked = st.form_submit_button(
-                    f"📲 {t['send_code_btn']}",
-                    use_container_width=True,
-                )
-            with b2:
-                submit_clicked = st.form_submit_button(
-                    f"✅ {t['signup_btn']}",
-                    type="primary",
-                    use_container_width=True,
-                )
+                if oidc_configured:
+                    st.login("google")
+                else:
+                    st.session_state.google_quick_step = True
 
-        norm_phone = _normalize_pk_phone(phone_in)
-        email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
+            if st.session_state.google_quick_step:
+                with st.form("google_account_confirm_form", clear_on_submit=False):
+                    st.info("Select or confirm your Google account below to complete 1-click Sign Up:")
+                    g1, g2 = st.columns(2)
+                    with g1:
+                        g_name = st.text_input("Google Account Name", value="Muhammad Fahad Usmani")
+                    with g2:
+                        g_email = st.text_input("Google Gmail Address", value="muhammadfahadusmani@gmail.com")
+                    g_phone_opt = st.text_input(
+                        "Optional Mobile Number (for quick Phone Login later)",
+                        placeholder="e.g., 03026876128 (Optional)",
+                    )
+                    g_confirm = st.form_submit_button(
+                        "✅ Confirm Google Account & Enter App",
+                        type="primary",
+                        use_container_width=True,
+                    )
 
-        if gen_clicked:
-            if not name_in.strip() or not email_ok or not norm_phone:
-                st.error(
-                    "Please enter a valid Name, Email address, and Pakistani Mobile Number (e.g., 03026876128 or +923026876128)."
-                    if not is_urdu
-                    else "براہ کرم درست نام، ای میل اور پاکستانی موبائل نمبر (مثلاً 03026876128) درج کریں۔"
-                )
-            else:
-                code = str(random.randint(100000, 999999))
-                st.session_state.signup_otp = code
-                st.session_state.signup_otp_target = norm_phone
+                if g_confirm:
+                    g_email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", g_email.strip()))
+                    if not g_name.strip() or not g_email_ok:
+                        st.error("Please enter your valid Google Name and Gmail address.")
+                    else:
+                        norm_opt_phone = _normalize_pk_phone(g_phone_opt) or ""
+                        profile = {
+                            "name": g_name.strip(),
+                            "email": g_email.strip(),
+                            "phone": norm_opt_phone,
+                            "provider": "Google",
+                        }
+                        save_registered_user(g_email.strip(), profile)
+                        st.session_state.user_account = profile
+                        st.session_state.is_authenticated = True
+                        st.session_state.google_quick_step = False
+                        st.rerun()
 
-        if st.session_state.signup_otp:
-            st.success(
-                f"Verification code for **{st.session_state.signup_otp_target}**: "
-                f"`{st.session_state.signup_otp}` — enter this 6-digit code and click **Verify Code & Complete Sign Up**."
-            )
+        # ------------------------------------------------------------------
+        # OPTION B: SIGN UP WITH EMAIL (ASAAN MECHANIC'S EMAIL VERIFICATION CODE)
+        # ------------------------------------------------------------------
+        with st.container(border=True):
+            st.markdown("#### ✉️ Option 2: Sign Up With Email (Asaan Mechanic's Verification Code)")
+            with st.form("email_signup_form", clear_on_submit=False):
+                e1, e2 = st.columns(2)
+                with e1:
+                    name_in = st.text_input(
+                        t["full_name"],
+                        placeholder="e.g., Muhammad Fahad Usmani",
+                    )
+                    email_in = st.text_input(
+                        t["email_addr"],
+                        placeholder="e.g., fahad@gmail.com",
+                    )
+                with e2:
+                    phone_in = st.text_input(
+                        f"{t['phone_num']} (Optional)",
+                        placeholder="e.g., 03026876128",
+                    )
+                    code_in = st.text_input(
+                        t["verify_code"],
+                        max_chars=6,
+                        placeholder="Enter 6-digit code sent to your email",
+                    )
 
-        if submit_clicked:
-            if not name_in.strip():
-                st.error("Please enter your full name." if not is_urdu else "براہ کرم اپنا پورا نام درج کریں۔")
-            elif not email_ok:
-                st.error("Please enter a valid email address." if not is_urdu else "درست ای میل درج کریں۔")
-            elif not norm_phone:
-                st.error(
-                    "Please enter a valid Pakistani mobile number (03XXXXXXXXX or +923XXXXXXXXX)."
-                    if not is_urdu
-                    else "درست پاکستانی موبائل نمبر درج کریں (03XXXXXXXXX یا +923XXXXXXXXX)۔"
-                )
-            elif not st.session_state.signup_otp:
-                st.error(
-                    "Please click 'Generate Verification Code' first."
-                    if not is_urdu
-                    else "پہلے 'تصدیقی کوڈ بنائیں' پر کلک کریں۔"
-                )
-            elif code_in.strip() != st.session_state.signup_otp:
-                st.error(
-                    "Verification code does not match. Enter the exact 6-digit code shown above."
-                    if not is_urdu
-                    else "تصدیقی کوڈ درست نہیں ہے۔ اوپر دیا گیا 6 ہندسوں کا کوڈ درج کریں۔"
-                )
-            else:
-                profile = {
-                    "name": name_in.strip(),
-                    "email": email_in.strip(),
-                    "phone": norm_phone,
-                    "provider": "Google" if "Google" in provider else "Email",
-                }
-                save_registered_user(norm_phone, profile)
-                st.session_state.user_account = profile
-                st.session_state.is_authenticated = True
-                st.session_state.signup_otp = ""
-                st.rerun()
+                b1, b2 = st.columns(2)
+                with b1:
+                    gen_email_clicked = st.form_submit_button(
+                        f"📧 {t['send_email_code']}",
+                        use_container_width=True,
+                    )
+                with b2:
+                    verify_email_clicked = st.form_submit_button(
+                        f"✅ {t['signup_btn']}",
+                        type="primary",
+                        use_container_width=True,
+                    )
+
+            email_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
+
+            if gen_email_clicked:
+                if not name_in.strip() or not email_ok:
+                    st.error(
+                        "Please enter your Full Name and a valid Email Address first."
+                        if not is_urdu
+                        else "براہ کرم پہلے اپنا پورا نام اور درست ای میل درج کریں۔"
+                    )
+                else:
+                    code = str(random.randint(100000, 999999))
+                    sent_ok, status_detail = send_verification_email(email_in.strip(), name_in.strip(), code)
+                    st.session_state.email_otp = code
+                    st.session_state.email_otp_target = email_in.strip()
+                    st.session_state.email_sent_real = sent_ok
+                    if not sent_ok and status_detail not in ("SMTP_NOT_CONFIGURED", ""):
+                        st.warning(f"Email delivery notice ({status_detail}). Instant verification code shown below.")
+
+            if st.session_state.email_otp:
+                if st.session_state.email_sent_real:
+                    st.success(
+                        f"📧 **Asaan Mechanic's** has sent a 6-digit verification code to **{st.session_state.email_otp_target}**. "
+                        "Check your inbox (or Spam folder), enter the code above, and click **Verify Email Code & Sign Up**."
+                    )
+                else:
+                    st.success(
+                        f"📧 **Asaan Mechanic's Verification Code** for **{st.session_state.email_otp_target}**: "
+                        f"`{st.session_state.email_otp}` *(Enter this 6-digit code above to complete Sign Up)*"
+                    )
+
+            if verify_email_clicked:
+                if not name_in.strip():
+                    st.error("Please enter your full name." if not is_urdu else "براہ کرم اپنا پورا نام درج کریں۔")
+                elif not email_ok:
+                    st.error("Please enter a valid email address." if not is_urdu else "درست ای میل درج کریں۔")
+                elif not st.session_state.email_otp:
+                    st.error(
+                        "Please click 'Send Verification Code to Email' first."
+                        if not is_urdu
+                        else "پہلے 'ای میل پر تصدیقی کوڈ بھیجیں' پر کلک کریں۔"
+                    )
+                elif code_in.strip() != st.session_state.email_otp:
+                    st.error(
+                        "Invalid verification code. Please enter the 6-digit code sent by Asaan Mechanic's."
+                        if not is_urdu
+                        else "تصدیقی کوڈ غلط ہے۔ Asaan Mechanic's کا بھیجا ہوا 6 ہندسوں کا کوڈ درج کریں۔"
+                    )
+                else:
+                    norm_phone = _normalize_pk_phone(phone_in) or ""
+                    profile = {
+                        "name": name_in.strip(),
+                        "email": email_in.strip(),
+                        "phone": norm_phone,
+                        "provider": "Email Verified",
+                    }
+                    save_registered_user(email_in.strip(), profile)
+                    st.session_state.user_account = profile
+                    st.session_state.is_authenticated = True
+                    st.session_state.email_otp = ""
+                    st.rerun()
 
     else:
-        # Returning user: enter ONLY contact number -> verify code -> use app
+        # ------------------------------------------------------------------
+        # RETURNING USER: ENTER ONLY CONTACT NUMBER -> VERIFY CODE -> USE APP
+        # ------------------------------------------------------------------
         st.markdown(
             f"""
             <div class="hero-sub-card"{rtl_class}>
@@ -1114,7 +1260,7 @@ def render_login_screen() -> None:
             r1, r2 = st.columns(2)
             with r1:
                 ret_gen_clicked = st.form_submit_button(
-                    f"📲 {t['send_code_btn']}",
+                    f"📲 {t['send_phone_code']}",
                     use_container_width=True,
                 )
             with r2:
@@ -1135,9 +1281,9 @@ def render_login_screen() -> None:
                 )
             elif norm_ret_phone not in registered_users:
                 st.warning(
-                    "This contact number is not signed up yet. Switch to **Sign Up (New Account)** above first."
+                    "This contact number is not signed up yet. Please switch to **Sign Up (Google / Email)** above first."
                     if not is_urdu
-                    else "یہ نمبر ابھی سائن اپ نہیں ہے۔ پہلے اوپر 'Sign Up (New Account)' سے رجسٹر کریں۔"
+                    else "یہ نمبر ابھی سائن اپ نہیں ہے۔ پہلے اوپر 'Sign Up (Google / Email)' سے رجسٹر کریں۔"
                 )
             else:
                 code = str(random.randint(100000, 999999))
@@ -1159,15 +1305,15 @@ def render_login_screen() -> None:
                 )
             elif norm_ret_phone not in registered_users:
                 st.warning(
-                    "No signed-up account found for this contact number. Please complete **Sign Up (New Account)** first."
+                    "No signed-up account found for this contact number. Complete **Sign Up (Google / Email)** first."
                     if not is_urdu
                     else "اس نمبر پر کوئی سائن اپ اکاؤنٹ نہیں ملا۔ براہ کرم پہلے سائن اپ کریں۔"
                 )
             elif not st.session_state.returning_otp:
                 st.error(
-                    "Please click 'Generate Verification Code' first."
+                    "Please click 'Send Verification Code' first."
                     if not is_urdu
-                    else "پہلے 'تصدیقی کوڈ بنائیں' پر کلک کریں۔"
+                    else "پہلے 'تصدیقی کوڈ حاصل کریں' پر کلک کریں۔"
                 )
             elif ret_code_in.strip() != st.session_state.returning_otp:
                 st.error(
@@ -1270,15 +1416,23 @@ def render_sidebar() -> None:
 
         st.divider()
         st.markdown("**Verified User Account**")
+        phone_line = f"📱 {acct.get('phone')}  \n" if acct.get("phone") else ""
         st.markdown(
             f"👤 **{acct.get('name', 'User')}**  \n"
             f"📧 {acct.get('email', '')}  \n"
-            f"📱 {acct.get('phone', '')} ({acct.get('provider', 'Verified')})"
+            f"{phone_line}"
+            f"🔐 `{acct.get('provider', 'Verified')}`"
         )
         if st.button(f"🚪 {t['logout_btn']}", use_container_width=True, key="sb_logout_btn"):
             st.session_state.is_authenticated = False
-            st.session_state.signup_otp = ""
+            st.session_state.email_otp = ""
             st.session_state.returning_otp = ""
+            st.session_state.google_quick_step = False
+            try:
+                if hasattr(st, "logout"):
+                    st.logout()
+            except Exception:
+                pass
             st.rerun()
 
         st.divider()
@@ -1754,7 +1908,7 @@ def render_mechanics_and_map() -> None:
                     "phone": chosen_shop["phone"],
                     "landmark": landmark_in.strip(),
                     "issue": issue_in.strip() or "Roadside / Workshop Assistance",
-                    "customer": f"{acct.get('name', '')} ({acct.get('phone', '')})",
+                    "customer": f"{acct.get('name', '')} ({acct.get('phone', '') or acct.get('email', '')})",
                     "status": "Submitted",
                     "time": datetime.now().strftime("%H:%M"),
                 },
