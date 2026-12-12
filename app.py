@@ -2,7 +2,7 @@
 Asaan Mechanic's — Object-Oriented Visual, Voice & Live GPS Vehicle Rescue App
 - Email OTP sent strictly to user's Gmail inbox (via Resend HTTPS API with User-Agent + HTTPError details)
 - Reliable GPS capture via URL sync + Quick City/Area & Manual Coordinates + Nearby Mechanics below
-- Entire app structured into clean Object Cards & Forms
+- Professional Location Setup UI & Strict Radius Filtering for Nearby Shops
 """
 
 import base64
@@ -609,11 +609,6 @@ def _get_secret_or_env(key: str) -> str:
 
 
 def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, str]:
-    """
-    Sends 6-digit OTP strictly to the user's Gmail inbox (never displayed on screen).
-    1) Uses Resend HTTPS API (RESEND_API_KEY) with browser-friendly User-Agent.
-    2) Otherwise tries Gmail SMTP (SMTP_EMAIL + SMTP_APP_PASSWORD).
-    """
     html_body = f"""
     <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto; border: 1px solid #cde0dc; border-radius: 14px; padding: 24px; background: #f4fbf9;">
         <h2 style="color: #004d40; margin-top: 0;">🚗 Asaan Mechanic's</h2>
@@ -1070,7 +1065,7 @@ def build_whatsapp_sos_url(
 
 
 # ==============================================================================
-# 7. SESSION STATE, WHATSAPP CHAT BUBBLES & OBJECT-FORM CSS
+# 7. SESSION STATE, WHATSAPP CHAT BUBBLES & PROFESSIONAL CSS
 # ==============================================================================
 
 def init_state() -> None:
@@ -1093,6 +1088,7 @@ def init_state() -> None:
         "escalate_needed": False,
         "user_gps": None,
         "gps_label": "",
+        "nearby_radius_km": 15.0,
         "saved_vehicles": [
             {"name": "My Car", "type": "Car", "model": "Suzuki Alto 2021", "fuel": "Petrol"}
         ],
@@ -1301,6 +1297,35 @@ def inject_css() -> None:
             font-weight: 700;
         }}
 
+        .loc-header-banner {{
+            background: linear-gradient(120deg, #003d33 0%, #005a4c 100%);
+            color: #ffffff;
+            border-radius: 14px;
+            padding: 16px 20px;
+            margin-bottom: 14px;
+            border: 1px solid #00695c;
+            box-shadow: 0 4px 14px rgba(0, 61, 51, 0.14);
+        }}
+        .loc-header-title {{
+            font-size: 1.35rem;
+            font-weight: 800;
+            margin: 0 0 4px 0;
+            color: #ffffff;
+        }}
+        .loc-header-sub {{
+            font-size: 0.92rem;
+            color: #d8f3ee;
+            margin: 0;
+        }}
+
+        .loc-status-box {{
+            background: #f1faf8;
+            border: 1px solid #80cbc4;
+            border-left: 5px solid #004d40;
+            border-radius: 12px;
+            padding: 14px 16px;
+        }}
+
         .obj-card {{
             background: rgba(255, 255, 255, 0.96);
             border: 1px solid #c6ddd8;
@@ -1436,7 +1461,7 @@ def inject_css() -> None:
 
 
 # ==============================================================================
-# 8. OBJECT-FORM SIGN-IN SCREEN (OTP SENT ONLY TO GMAIL, NEVER SHOWN ON SCREEN)
+# 8. OBJECT-FORM SIGN-IN SCREEN
 # ==============================================================================
 
 def render_signin_screen() -> None:
@@ -1964,24 +1989,20 @@ def render_diagnosis() -> None:
 
 
 # ==============================================================================
-# 12. PAGE 3: RELIABLE LIVE GPS SETUP + NEARBY MECHANICS BELOW
+# 12. PAGE 3: PROFESSIONAL LOCATION SETUP + STRICT NEARBY SHOPS ONLY
 # ==============================================================================
 
 def render_live_gps_setup_box() -> None:
-    """
-    Captures browser geolocation via JavaScript and writes lat/lon into URL query params
-    plus provides a 1-click Read GPS from URL / Quick Area & Coordinate forms.
-    """
     gps_html = """
     <div style="font-family: 'Plus Jakarta Sans', sans-serif; padding: 2px 0;">
       <button id="gpsBtn" type="button" onclick="requestBrowserGPS()" style="
         background: #004d40; color: #ffffff; border: none; border-radius: 10px;
-        padding: 11px 18px; font-weight: 700; font-size: 14px; cursor: pointer;
-        box-shadow: 0 3px 10px rgba(0,77,64,0.2);">
-        📍 Allow Live Location (100% Free Nearby Mechanics)
+        padding: 10px 16px; font-weight: 700; font-size: 13.5px; cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0,77,64,0.18);">
+        📍 Detect Current GPS
       </button>
-      <div id="gpsStatus" style="margin-top: 8px; font-size: 13px; color: #003d33; font-weight: 700;"></div>
-      <div id="gpsActionArea" style="margin-top: 6px; font-size: 13px;"></div>
+      <div id="gpsStatus" style="margin-top: 7px; font-size: 12.5px; color: #003d33; font-weight: 700;"></div>
+      <div id="gpsActionArea" style="margin-top: 4px; font-size: 12.5px;"></div>
     </div>
     <script>
     function setUrlCoords(lat, lon) {
@@ -1998,69 +2019,79 @@ def render_live_gps_setup_box() -> None:
       if (box) {
         const topHref = "https://rdjxtya54zw7xe7an25xdf.streamlit.app/?gps_lat=" + lat + "&gps_lon=" + lon;
         box.innerHTML =
-          'Detected: <b>' + lat + ', ' + lon + '</b> ' +
-          (updated ? '(URL updated — click <b>Sync Detected GPS</b> button below or ' : '') +
-          '<a href="' + topHref + '" target="_top" style="color:#004d40;font-weight:800;text-decoration:underline;">Open with GPS Link</a>';
+          'GPS: <b>' + lat + ', ' + lon + '</b> — ' +
+          (updated ? 'click <b>Sync GPS</b> below or ' : '') +
+          '<a href="' + topHref + '" target="_top" style="color:#004d40;font-weight:800;text-decoration:underline;">Apply in App</a>';
       }
     }
 
     function requestBrowserGPS() {
       const status = document.getElementById("gpsStatus");
       if (!navigator.geolocation) {
-        status.innerText = "Browser geolocation is not supported. Use Quick Area or Manual Coordinates below.";
+        status.innerText = "Browser GPS unsupported. Use Quick Area or Coordinates below.";
         return;
       }
-      status.innerText = "Asking browser for location permission...";
+      status.innerText = "Detecting your live location...";
       navigator.geolocation.getCurrentPosition(
         function(pos) {
           const lat = pos.coords.latitude.toFixed(6);
           const lon = pos.coords.longitude.toFixed(6);
-          status.innerText = "Location received: " + lat + ", " + lon;
+          status.innerText = "GPS detected: " + lat + ", " + lon;
           setUrlCoords(lat, lon);
         },
         function(err) {
-          status.innerText = "Browser location blocked/unavailable (" + err.message + "). Select your area or enter coordinates below.";
+          status.innerText = "GPS permission unavailable (" + err.message + "). Choose an area below.";
         },
         { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
       );
     }
     </script>
     """
-    components.html(gps_html, height=120)
+    components.html(gps_html, height=100)
 
 
 def render_mechanics_and_map() -> None:
-    st.markdown("## 📍 100% Free Live GPS & Nearby Mechanics")
+    st.markdown(
+        """
+        <div class="loc-header-banner">
+            <div class="loc-header-title">📍 Live Location & Nearby Mechanics</div>
+            <p class="loc-header-sub">Set your location once to view workshops close to your current spot, distance, contact number, and map directions.</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
     with st.container(border=True):
-        g1, g2 = st.columns([2.1, 1.1])
-        with g1:
-            st.markdown("#### 🛰️ Location Setup Form")
-            st.caption("Click **Allow Live Location**, or pick your area / enter coordinates below—nearby mechanics appear right below.")
+        g_left, g_right = st.columns([1.85, 1.15])
+        with g_left:
+            st.markdown("#### 🛰️ Location Setup")
             render_live_gps_setup_box()
 
-            if st.button("🔄 Sync Detected Browser GPS Now", type="primary", key="btn_sync_gps"):
+            if st.button("🔄 Sync Detected GPS", type="primary", key="btn_sync_gps"):
                 try:
                     qp = st.query_params
                     if "gps_lat" in qp and "gps_lon" in qp:
                         st.session_state.user_gps = (float(qp["gps_lat"]), float(qp["gps_lon"]))
-                        st.session_state.gps_label = "Browser GPS"
+                        st.session_state.gps_label = "Live Browser GPS"
                         st.rerun()
                     else:
-                        st.info("No browser coordinates in URL yet—click Allow Live Location or pick an area below.")
+                        st.info("Click 'Detect Current GPS' first or choose your area below.")
                 except Exception as exc:
-                    st.warning(f"Could not read URL params: {exc}")
+                    st.warning(f"Could not sync GPS: {exc}")
 
             with st.form("quick_location_form", clear_on_submit=False):
-                q_area = st.selectbox("Quick City / Area (1-Click)", list(QUICK_AREAS_PK.keys()), index=0)
-                mc1, mc2 = st.columns(2)
+                q_area = st.selectbox("Quick Area / City", list(QUICK_AREAS_PK.keys()), index=0)
+                mc1, mc2, mc3 = st.columns([1, 1, 1])
                 with mc1:
-                    m_lat = st.text_input("Latitude", value="31.4697", key="man_lat_v2")
+                    m_lat = st.text_input("Latitude", value="31.4697", key="man_lat_v3")
                 with mc2:
-                    m_lon = st.text_input("Longitude", value="74.2728", key="man_lon_v2")
-                set_loc_btn = st.form_submit_button("✅ Set Location & Load Nearby Mechanics", type="primary", use_container_width=True)
+                    m_lon = st.text_input("Longitude", value="74.2728", key="man_lon_v3")
+                with mc3:
+                    rad_km = st.selectbox("Nearby Range", [5.0, 10.0, 15.0, 25.0], index=2, format_func=lambda x: f"Within {int(x)} km")
+                set_loc_btn = st.form_submit_button("✅ Update Nearby Shops", type="primary", use_container_width=True)
 
             if set_loc_btn:
+                st.session_state.nearby_radius_km = float(rad_km)
                 if q_area != "Select Quick Area...":
                     qlat, qlon, qname = QUICK_AREAS_PK[q_area]
                     st.session_state.user_gps = (qlat, qlon)
@@ -2069,15 +2100,28 @@ def render_mechanics_and_map() -> None:
                 else:
                     try:
                         st.session_state.user_gps = (float(m_lat.strip()), float(m_lon.strip()))
-                        st.session_state.gps_label = "Custom Coordinates"
+                        st.session_state.gps_label = "Custom GPS Location"
                         st.rerun()
                     except ValueError:
-                        st.error("Please enter valid Latitude and Longitude numbers.")
-        with g2:
+                        st.error("Enter valid Latitude and Longitude numbers.")
+
+        with g_right:
+            st.markdown("#### 📌 Current Location Status")
             if st.session_state.user_gps:
                 lat_u, lon_u = st.session_state.user_gps
-                st.success(f"📍 Active Location\n**{st.session_state.gps_label or 'GPS'}**\n`{lat_u:.6f}, {lon_u:.6f}`")
-                if st.button("Clear Location", use_container_width=True, key="btn_clear_loc"):
+                st.markdown(
+                    f"""
+                    <div class="loc-status-box">
+                        <div style="font-weight: 800; color: #003d33; font-size: 0.98rem;">🟢 Location Active</div>
+                        <div style="color: #005a4c; font-weight: 700; margin-top: 2px;">{st.session_state.gps_label or 'GPS Coordinates'}</div>
+                        <div style="color: #214541; font-size: 0.86rem; margin-top: 4px;"><code>{lat_u:.6f}, {lon_u:.6f}</code></div>
+                        <div style="color: #004d40; font-size: 0.85rem; font-weight: 700; margin-top: 6px;">Showing shops within {int(st.session_state.nearby_radius_km)} km</div>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
+                st.write("")
+                if st.button("Reset Location", use_container_width=True, key="btn_clear_loc"):
                     st.session_state.user_gps = None
                     st.session_state.gps_label = ""
                     try:
@@ -2086,10 +2130,19 @@ def render_mechanics_and_map() -> None:
                         pass
                     st.rerun()
             else:
-                st.info("Location not set yet — use Allow Live Location or Quick City/Area on the left.")
+                st.markdown(
+                    """
+                    <div class="loc-status-box" style="border-left-color: #f59e0b; background: #fffdf5;">
+                        <div style="font-weight: 800; color: #7c2d12; font-size: 0.98rem;">⚪ Location Not Set</div>
+                        <p class="obj-sub" style="margin-top: 4px; font-size: 0.88rem;">
+                            Select your area or detect GPS on the left so we only show workshops around your spot.
+                        </p>
+                    </div>
+                    """,
+                    unsafe_allow_html=True,
+                )
 
     with st.container(border=True):
-        st.markdown("#### 🔎 Filter Workshops Form")
         fc1, fc2, fc3 = st.columns([1.2, 1.1, 1.5])
         with fc1:
             provinces = [
@@ -2110,39 +2163,47 @@ def render_mechanics_and_map() -> None:
             )
         with fc3:
             custom_spot = st.text_input(
-                "Exact Spot / Town / Road",
+                "Landmark / Road",
                 value=st.session_state.gps_label,
-                placeholder="e.g., Johar Town Lahore / M-2 Bhera",
+                placeholder="e.g., Johar Town Main Blvd",
             )
 
         st.link_button(
-            "🗺️ Open All Nearby Workshops on Google Maps (Free)",
+            "🗺️ Open Nearby Workshops on Google Maps",
             url=build_google_maps_free_nearby_search(st.session_state.user_gps, custom_spot),
             type="primary",
             use_container_width=True,
         )
 
     shops_to_show: List[Dict[str, Any]] = []
+    max_km = float(st.session_state.nearby_radius_km)
+
     if st.session_state.user_gps:
         lat_u, lon_u = st.session_state.user_gps
-        with st.spinner("Finding nearby mechanics around your location..."):
-            live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=12000)
-        shops_to_show.extend(live_osm_shops)
+        radius_m = int(max_km * 1000)
+        with st.spinner(f"Finding mechanics within {int(max_km)} km..."):
+            live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=radius_m)
+        for s_osm in live_osm_shops:
+            if s_osm.get("distance_km", 9999.0) <= max_km:
+                shops_to_show.append(s_osm)
 
-    for m in MECHANICS_DIRECTORY:
-        if prov_opt != "All Pakistan" and m["province"] != prov_opt:
-            continue
-        if veh_opt != "All Vehicles" and veh_opt not in m["vehicle_types"]:
-            continue
-        item = dict(m)
-        if st.session_state.user_gps:
-            item["distance_km"] = haversine_km(
-                st.session_state.user_gps[0], st.session_state.user_gps[1], m["lat"], m["lon"]
-            )
-        shops_to_show.append(item)
+        for m in MECHANICS_DIRECTORY:
+            if veh_opt != "All Vehicles" and veh_opt not in m["vehicle_types"]:
+                continue
+            dist_val = haversine_km(lat_u, lon_u, m["lat"], m["lon"])
+            if dist_val <= max_km:
+                item = dict(m)
+                item["distance_km"] = dist_val
+                shops_to_show.append(item)
 
-    if st.session_state.user_gps:
-        shops_to_show.sort(key=lambda x: x.get("distance_km", 9999))
+        shops_to_show.sort(key=lambda x: x.get("distance_km", 9999.0))
+    else:
+        for m in MECHANICS_DIRECTORY:
+            if prov_opt != "All Pakistan" and m["province"] != prov_opt:
+                continue
+            if veh_opt != "All Vehicles" and veh_opt not in m["vehicle_types"]:
+                continue
+            shops_to_show.append(dict(m))
 
     map_rows = [{"lat": s["lat"], "lon": s["lon"], "name": s["name"]} for s in shops_to_show]
     if st.session_state.user_gps:
@@ -2150,7 +2211,10 @@ def render_mechanics_and_map() -> None:
     if map_rows:
         st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", zoom=12 if st.session_state.user_gps else 5)
 
-    st.markdown("### 🏪 Nearby Mechanics Information (Distance, Contact, Location & Directions)")
+    st.markdown("### 🏪 Nearby Mechanics Around Your Location")
+    if not shops_to_show and st.session_state.user_gps:
+        st.info(f"No workshops found within {int(max_km)} km of your location. Increase **Nearby Range** above and click **Update Nearby Shops**.")
+
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
         if msg.get("role") == "user":
