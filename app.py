@@ -1,14 +1,8 @@
 """
 Asaan Mechanic's — 100% Free Visual, Voice & Live GPS Vehicle Rescue Platform
-Features:
-- 100% Free Live Nearby Mechanics via OpenStreetMap Overpass API (Zero Card / Zero Paid APIs)
-- Unified Sign-In Screen:
-  1) Sign in with Google (1-Click Account Chooser + OAuth)
-  2) Sign in with Email (Gmail Verification Code from Asaan Mechanic's)
-- Object-Based UI (Zero Long Theory):
-  - Severity Status Card + Visual Part/Symptom SVG Diagram + 3-Step DIY Card + PKR Cost Card
-- Voice Input (Groq Whisper Urdu/English Speech-to-Text) + Text Input + Photo Vision Diagnosis
-- Live Browser GPS Permission + WhatsApp Emergency SOS + Deep Teal Theme
+Fixes included:
+1. Live GPS sandbox-safe redirect + clickable GPS link + manual coordinate/city backup so GPS always attaches.
+2. Every AI answer renders a clear Visual Diagram on top with concise Theory right below it + Quick DIY Steps.
 """
 
 import base64
@@ -76,7 +70,6 @@ PREFERRED_VISION_MODELS = [
 
 USERS_DB_PATH = Path("users_registry.json")
 
-# All-Pakistan Verified Fallback Workshops (Always available even offline/without GPS)
 MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
     {
         "id": "MECH-101",
@@ -295,7 +288,7 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "signin_title": "Sign In to Asaan Mechanic's",
         "signin_sub": "Choose Google 1-Click Sign-In or receive a verification code directly on your Gmail.",
         "hero_badge": "100% Free All-Pakistan GPS, Voice & Visual AI",
-        "hero_desc": "Snap a photo, speak into the mic, or tap an issue card—get instant visual repair steps and live GPS nearby mechanics across Pakistan completely free.",
+        "hero_desc": "Snap a photo, speak into the mic, or tap an issue card—get an image on top with short theory below and live GPS nearby mechanics across Pakistan.",
         "team_title": "Created by / Project Team",
     },
     "اردو (Urdu)": {
@@ -306,14 +299,14 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "signin_title": "Asaan Mechanic's میں سائن اِن کریں",
         "signin_sub": "گوگل ون کلک سائن اِن منتخب کریں یا اپنے جی میل پر تصدیقی کوڈ حاصل کریں۔",
         "hero_badge": "پورے پاکستان کا 100% مفت جی پی ایس، وائس اور تصویری اے آئی",
-        "hero_desc": "تصویر کھینچیں، مائیک میں بولیں یا کارڈ دبائیں—فوری تصویری حل اور لائیو جی پی ایس کے ذریعے قریبی مکینکس کے نمبر اور راستہ بالکل مفت حاصل کریں۔",
+        "hero_desc": "تصویر کھینچیں، مائیک میں بولیں یا کارڈ دبائیں—اوپر واضح تصویر اور نیچے مختصر تھیوری کے ساتھ فوری حل اور قریبی مکینک حاصل کریں۔",
         "team_title": "تخلیق کار / پروجیکٹ ٹیم",
     },
 }
 
 
 # ==============================================================================
-# 3. VISUAL DIAGRAM GENERATOR (SVG OBJECT CARDS FOR DIY CLARITY)
+# 3. VISUAL DIAGRAM + SHORT THEORY OBJECT (IMAGE ON TOP, THEORY BELOW)
 # ==============================================================================
 
 def detect_visual_category(text: str) -> str:
@@ -330,10 +323,14 @@ def detect_visual_category(text: str) -> str:
 
 
 def render_visual_repair_diagram(category: str) -> None:
-    """Renders a clean visual reference diagram + PKR cost range so users can self-solve quickly."""
+    """Renders a visual diagram on top with a concise theory explanation right underneath."""
     diagrams: Dict[str, Dict[str, str]] = {
         "battery": {
-            "title": "Visual Guide: Battery & Starting Check",
+            "title": "Visual Image: Battery & Starting Circuit",
+            "theory": (
+                "When you turn the key and hear a click or dim lights, the battery cannot push enough "
+                "current (amps) to spin the starter motor—usually due to loose/corroded terminals or a weak battery charge."
+            ),
             "cost": "Est. Cost: PKR 0 (Self-Check) | Jumpstart/Terminal Fix: PKR 300 – 800",
             "svg": """
             <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
@@ -356,7 +353,11 @@ def render_visual_repair_diagram(category: str) -> None:
             """,
         },
         "overheating": {
-            "title": "Visual Guide: Engine Overheating Safe Protocol",
+            "title": "Visual Image: Engine Overheating & Cooling System",
+            "theory": (
+                "An engine overheats when heat builds faster than the radiator, coolant, or cooling fan can release it. "
+                "Never open a hot radiator cap immediately because pressurized boiling coolant can spray out."
+            ),
             "cost": "Est. Cost: Coolant Top-up PKR 400 – 900 | Fan/Thermostat Check: PKR 800 – 2,500",
             "svg": """
             <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
@@ -378,7 +379,11 @@ def render_visual_repair_diagram(category: str) -> None:
             """,
         },
         "tyre": {
-            "title": "Visual Guide: Tyre Puncture & Roadside Safety",
+            "title": "Visual Image: Tyre Puncture & Roadside Safety",
+            "theory": (
+                "A tyre loses air pressure when a nail, sharp stone, or sidewall cut breaks the air seal. "
+                "Tread punctures can often be repaired, whereas a torn sidewall usually requires a spare or replacement tyre."
+            ),
             "cost": "Est. Cost: Tube/Tubeless Puncture PKR 150 – 400 | Spare Wheel Swap: PKR 300 – 500",
             "svg": """
             <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
@@ -400,7 +405,11 @@ def render_visual_repair_diagram(category: str) -> None:
             """,
         },
         "brakes": {
-            "title": "Visual Guide: Brake Warning & Fluid Check",
+            "title": "Visual Image: Hydraulic Brake System & Pedal Feel",
+            "theory": (
+                "Hydraulic brakes push brake fluid through sealed lines to clamp the pads onto the disc or drum. "
+                "When the pedal feels soft or sinks low, air bubbles, low brake fluid, worn pads, or a fluid leak may be reducing hydraulic pressure."
+            ),
             "cost": "Est. Cost: Brake Oil Top-up PKR 500 – 900 | Pad Service: PKR 1,500 – 3,500",
             "svg": """
             <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
@@ -421,7 +430,11 @@ def render_visual_repair_diagram(category: str) -> None:
             """,
         },
         "dashboard": {
-            "title": "Visual Guide: Quick 3-Step Self-Diagnosis",
+            "title": "Visual Image: Vehicle Fault & Quick Check Flow",
+            "theory": (
+                "Warning lights and unusual noises act as early alerts from sensors, belts, fluids, or electrical circuits. "
+                "Checking basic fluid levels and loose connectors first helps isolate whether the issue is minor or needs a nearby workshop."
+            ),
             "cost": "Est. Cost: Basic Scan/Check PKR 500 – 1,200 (Confirm before repair)",
             "svg": """
             <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
@@ -446,6 +459,15 @@ def render_visual_repair_diagram(category: str) -> None:
     item = diagrams.get(category, diagrams["dashboard"])
     st.markdown(f"**🖼️ {item['title']}**")
     st.markdown(item["svg"], unsafe_allow_html=True)
+    st.markdown(
+        f"""
+        <div class="obj-card" style="padding: 12px 16px; margin-top: 8px; margin-bottom: 6px; background: #f2fbf9;">
+            <div style="font-weight: 800; color: #003d33; font-size: 0.96rem; margin-bottom: 4px;">📖 Short Theory</div>
+            <p class="obj-sub" style="font-size: 0.92rem;">{item['theory']}</p>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
     st.caption(f"💰 {item['cost']}")
 
 
@@ -467,7 +489,6 @@ def _get_secret_or_env(key: str) -> str:
 
 
 def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, str]:
-    """Sends a 6-digit verification email using free Gmail SMTP (App Password)."""
     smtp_email = _get_secret_or_env("SMTP_EMAIL")
     smtp_pass = _get_secret_or_env("SMTP_APP_PASSWORD")
     smtp_host = _get_secret_or_env("SMTP_HOST") or "smtp.gmail.com"
@@ -539,14 +560,14 @@ def save_registered_user(email_key: str, profile: Dict[str, str]) -> None:
 # ==============================================================================
 
 SYSTEM_PROMPT = """You are Asaan Mechanic's Visual & Voice AI Assistant for Pakistan.
-Users are drivers/riders in emergency or roadside situations who dislike long theory.
+Users are drivers/riders in emergency or roadside situations who want a clear image on top with short theory below.
 
-STRICT FORMAT RULES (OBJECT-BASED — SHORT & VISUAL):
-1. NEVER write long paragraphs. Keep the entire reply concise, visual, and scannable in 4 short blocks:
+STRICT FORMAT RULES:
+1. Keep the reply concise and structured in 4 short blocks:
    - **🚦 Status:** [Safe to Drive / Drive Slowly / STOP Immediately]
    - **🔍 Likely Issue:** 1–2 short bullet points (preliminary, not confirmed).
-   - **🛠️ Quick DIY Check (3 Steps):** 3 ultra-short numbered steps the user can safely check themselves.
-   - **❓ Quick Question:** 1 short follow-up question (or recommend tapping Nearby Mechanics if serious).
+   - **🛠️ Quick Check Steps:** 3 short numbered steps the user can check safely.
+   - **❓ Quick Question:** 1 short follow-up question.
 2. SAFETY FIRST:
    - For brake failure, fire/smoke, fuel leak, severe overheating, or highway breakdown: first line MUST say to move off moving traffic and turn on hazard lights. Never advise opening a hot radiator cap or going under a jacked car.
 3. ESCALATION:
@@ -589,7 +610,6 @@ def get_available_groq_models(client: Groq, preferred: List[str], vision_only: b
 
 
 def transcribe_voice_with_groq(audio_bytes: bytes, file_name: str = "voice.wav") -> Tuple[Optional[str], Optional[str]]:
-    """Transcribes Urdu or English voice recording into text using Groq Whisper (Free API)."""
     api_key = get_api_key()
     if not api_key:
         return None, "Add free GROQ_API_KEY in Secrets to enable Voice Mic."
@@ -626,7 +646,7 @@ def call_groq_assistant(
         return (
             "**🚦 Status:** Free AI Key Needed  \n"
             "**🔍 Likely Issue:** `GROQ_API_KEY` is missing in Streamlit Secrets.  \n"
-            "**🛠️ Quick DIY Check:** 1. Get free key from console.groq.com. 2. Add `GROQ_API_KEY` in Secrets. 3. Reboot app.",
+            "**🛠️ Quick Check Steps:** 1. Get free key from console.groq.com. 2. Add `GROQ_API_KEY` in Secrets. 3. Reboot app.",
             True,
         )
 
@@ -703,7 +723,7 @@ def analyze_vehicle_photo_with_groq(
     prompt_txt = (
         f"Vehicle: {vehicle_type} ({make_model_year or 'General'}) | Fuel: {fuel_type} | Language: {language}\n"
         f"User Note: {user_note.strip() or 'Inspect this photo'}\n"
-        "Reply ONLY in the 4 short visual bullet blocks (Status, Likely Issue seen in photo, 3-Step Quick DIY Check, 1 Quick Question). No long theory."
+        "Reply in 4 short blocks: Status, Likely Issue seen in photo, 3-Step Quick Check, 1 Quick Question."
     )
 
     client = Groq(api_key=api_key)
@@ -762,12 +782,7 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 10000) -> List[Dict[str, Any]]:
-    """
-    100% FREE OpenStreetMap Overpass API query!
-    Finds real nearby car_repair, motorcycle_repair, tyres, and auto workshops around the user's
-    live GPS coordinates anywhere in Pakistan — NO API key, NO Visa card, NO billing needed.
-    """
+def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 12000) -> List[Dict[str, Any]]:
     overpass_query = f"""
     [out:json][timeout:12];
     (
@@ -864,7 +879,6 @@ def build_google_maps_directions_url(
     origin_coords: Optional[Tuple[float, float]] = None,
     origin_text: str = "",
 ) -> str:
-    """Opens Google Maps Turn-by-Turn Directions completely free via standard URL."""
     dest = f"{shop_lat},{shop_lon}"
     if origin_coords:
         orig = f"{origin_coords[0]},{origin_coords[1]}"
@@ -875,7 +889,6 @@ def build_google_maps_directions_url(
 
 
 def build_google_maps_free_nearby_search(origin_coords: Optional[Tuple[float, float]], custom_spot: str) -> str:
-    """Opens Google Maps App/Web directly showing nearby mechanics & shop photos for free."""
     if origin_coords:
         return f"https://www.google.com/maps/search/car+bike+mechanic+workshop/@{origin_coords[0]},{origin_coords[1]},14z"
     q = f"car bike mechanic workshop near {custom_spot.strip() or 'Pakistan'}"
@@ -934,7 +947,7 @@ def init_state() -> None:
         if k not in st.session_state:
             st.session_state[k] = v
 
-    # Capture free browser GPS coordinates from query params (?gps_lat=...&gps_lon=...)
+    # Capture browser GPS coordinates from query params (?gps_lat=...&gps_lon=...)
     try:
         qp = st.query_params
         if "gps_lat" in qp and "gps_lon" in qp:
@@ -1071,7 +1084,6 @@ def inject_css() -> None:
             border-color: #004d40 !important;
         }}
 
-        /* Deep Teal Main Heading Banner */
         .brand-title-bar {{
             background: linear-gradient(125deg, #00332b 0%, #004d40 55%, #00695c 100%);
             border: 1px solid #004d40;
@@ -1101,7 +1113,6 @@ def inject_css() -> None:
             font-weight: 700;
         }}
 
-        /* Clean Uniform Object Cards (Zero Top Accent Lines) */
         .obj-card {{
             background: rgba(255, 255, 255, 0.96);
             border: 1px solid #c6ddd8;
@@ -1148,7 +1159,6 @@ def inject_css() -> None:
             margin: 0;
         }}
 
-        /* Clean Inputs & Containers */
         [data-testid="stVerticalBlockBorderWrapper"] {{
             border-radius: 14px !important;
             border: 1px solid #c6ddd8 !important;
@@ -1194,7 +1204,7 @@ def inject_css() -> None:
 
 
 # ==============================================================================
-# 8. UNIFIED SIGN-IN SCREEN (GOOGLE 1-CLICK + EMAIL VERIFICATION CODE ONLY)
+# 8. UNIFIED SIGN-IN SCREEN
 # ==============================================================================
 
 def render_signin_screen() -> None:
@@ -1203,7 +1213,7 @@ def render_signin_screen() -> None:
     is_urdu = lang == "اردو (Urdu)"
     rtl_class = ' class="urdu-rtl"' if is_urdu else ""
 
-    top_l1, top_l2 = st.columns([3, 1.2])
+    _, top_l2 = st.columns([3, 1.2])
     with top_l2:
         chosen_lang = st.selectbox(
             "Language / زبان",
@@ -1509,9 +1519,9 @@ def render_home() -> None:
     o1, o2, o3 = st.columns(3)
     with o1:
         with st.container(border=True):
-            st.markdown("#### 📸 Photo + Visual Guide")
-            st.caption("Snap a part or dashboard light → get visual diagram + 3 DIY steps.")
-            if st.button("Open Photo Check", type="primary", use_container_width=True, key="home_obj_photo"):
+            st.markdown("#### 📸 Image + Short Theory")
+            st.caption("See a visual diagram on top with short theory & steps below.")
+            if st.button("Open Visual Diagnosis", type="primary", use_container_width=True, key="home_obj_photo"):
                 st.session_state.page = "2. AI Vehicle Diagnosis"
                 st.rerun()
     with o2:
@@ -1524,7 +1534,7 @@ def render_home() -> None:
     with o3:
         with st.container(border=True):
             st.markdown("#### 📍 Free Live GPS & Nearby Shops")
-            st.caption("100% Free Live GPS → see nearby workshops, contact & directions.")
+            st.caption("Attach GPS → see nearby workshops, contact & directions.")
             if st.button("Find Nearby Mechanics", type="primary", use_container_width=True, key="home_obj_gps"):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
@@ -1557,7 +1567,7 @@ def render_home() -> None:
 
 
 # ==============================================================================
-# 11. PAGE 2: VISUAL & VOICE AI DIAGNOSIS (PHOTO + MIC + TYPING + DIAGRAMS)
+# 11. PAGE 2: VISUAL & VOICE AI DIAGNOSIS (IMAGE ON TOP + THEORY BELOW)
 # ==============================================================================
 
 def send_diagnosis_message(text_to_send: str) -> None:
@@ -1606,7 +1616,7 @@ def render_diagnosis() -> None:
         )
 
     with st.container(border=True):
-        st.markdown("#### 📸 1. Snap or Upload Photo (Get Visual Diagram + Steps)")
+        st.markdown("#### 📸 1. Snap or Upload Photo (Image + Theory + Steps)")
         pc1, pc2 = st.columns(2)
         with pc1:
             up_img = st.file_uploader("Upload Photo", type=["jpg", "jpeg", "png", "webp"], key="vis_up")
@@ -1617,7 +1627,7 @@ def render_diagnosis() -> None:
         active_img = cam_img if cam_img is not None else up_img
         if active_img is not None:
             st.image(active_img, width=240)
-            if st.button("🚀 Analyze Photo & Show Visual Solution", type="primary", key="btn_analyze_photo"):
+            if st.button("🚀 Analyze Photo & Show Image + Theory", type="primary", key="btn_analyze_photo"):
                 st.session_state.last_visual_category = detect_visual_category(p_note or "dashboard")
                 mime_g = getattr(active_img, "type", None) or (
                     mimetypes.guess_type(getattr(active_img, "name", "photo.jpg"))[0] or "image/jpeg"
@@ -1639,7 +1649,7 @@ def render_diagnosis() -> None:
                 st.rerun()
 
     with st.container(border=True):
-        st.markdown("#### 🎤 2. Speak Your Issue (Urdu / English) OR Type Below")
+        st.markdown("#### 🎤 2. Speak Your Issue (Urdu / English) OR Tap Issue Card")
         vc1, vc2 = st.columns([1.4, 1.6])
         with vc1:
             audio_val = st.audio_input("🎤 Tap Mic to Record Issue", key="voice_mic_input")
@@ -1657,7 +1667,7 @@ def render_diagnosis() -> None:
                         st.rerun()
         with vc2:
             chips = QUICK_CHIPS_UR if is_urdu else QUICK_CHIPS_EN
-            st.caption("Or tap a quick issue card:")
+            st.caption("Tap a quick issue card:")
             cc1, cc2 = st.columns(2)
             for idx, ch in enumerate(chips):
                 target_col = cc1 if idx % 2 == 0 else cc2
@@ -1667,6 +1677,7 @@ def render_diagnosis() -> None:
                             send_diagnosis_message(ch["prompt"])
                         st.rerun()
 
+    # Visual Image ON TOP + Short Theory & Diagnosis RIGHT BELOW
     if st.session_state.chat_history:
         with st.container(border=True):
             render_visual_repair_diagram(st.session_state.last_visual_category)
@@ -1697,22 +1708,51 @@ def render_diagnosis() -> None:
 
 
 # ==============================================================================
-# 12. PAGE 3: 100% FREE LIVE GPS PERMISSION + NEARBY WORKSHOPS
+# 12. PAGE 3: SANDBOX-SAFE LIVE GPS PERMISSION + NEARBY WORKSHOPS
 # ==============================================================================
 
 def render_live_gps_button() -> None:
-    """Renders a 100% free browser Geolocation button that attaches exact GPS coordinates."""
+    """
+    Sandbox-safe GPS component: requests browser coordinates and updates top-level URL
+    (or displays a direct top-level link if iframe blocks top navigation) so GPS attaches reliably.
+    """
     gps_html = """
-    <div style="font-family: 'Plus Jakarta Sans', sans-serif; display: flex; align-items: center; gap: 10px;">
-      <button id="gpsBtn" onclick="getLiveGPS()" style="
-        background: #004d40; color: #ffffff; border: none; border-radius: 10px;
-        padding: 11px 18px; font-weight: 700; font-size: 14px; cursor: pointer;
-        box-shadow: 0 3px 10px rgba(0,77,64,0.2);">
-        📍 Allow Live Location (100% Free Nearby Mechanics)
-      </button>
-      <span id="gpsStatus" style="font-size: 13px; color: #004d40; font-weight: 600;"></span>
+    <div style="font-family: 'Plus Jakarta Sans', sans-serif;">
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
+        <button id="gpsBtn" type="button" onclick="getLiveGPS()" style="
+          background: #004d40; color: #ffffff; border: none; border-radius: 10px;
+          padding: 11px 18px; font-weight: 700; font-size: 14px; cursor: pointer;
+          box-shadow: 0 3px 10px rgba(0,77,64,0.2);">
+          📍 Allow Live Location (100% Free Nearby Mechanics)
+        </button>
+        <span id="gpsStatus" style="font-size: 13px; color: #004d40; font-weight: 700;"></span>
+      </div>
+      <div id="gpsFallbackLink" style="margin-top: 8px; font-size: 13px;"></div>
     </div>
     <script>
+    function attachCoordsToApp(lat, lon) {
+      try {
+        const pUrl = new URL(window.parent.location.href);
+        pUrl.searchParams.set("gps_lat", lat);
+        pUrl.searchParams.set("gps_lon", lon);
+        window.parent.location.assign(pUrl.toString());
+        return;
+      } catch (e1) {}
+
+      try {
+        const cUrl = new URL(window.location.href);
+        cUrl.searchParams.set("gps_lat", lat);
+        cUrl.searchParams.set("gps_lon", lon);
+        window.location.assign(cUrl.toString());
+      } catch (e2) {}
+
+      const linkBox = document.getElementById("gpsFallbackLink");
+      if (linkBox) {
+        const directHref = "https://rdjxtya54zw7xe7an25xdf.streamlit.app/?gps_lat=" + lat + "&gps_lon=" + lon;
+        linkBox.innerHTML = 'Coordinates found: <b>' + lat + ', ' + lon + '</b> — <a href="' + directHref + '" target="_top" style="color:#004d40;font-weight:800;text-decoration:underline;">Click here to load nearby workshops</a>';
+      }
+    }
+
     function getLiveGPS() {
       const status = document.getElementById("gpsStatus");
       if (!navigator.geolocation) {
@@ -1724,36 +1764,49 @@ def render_live_gps_button() -> None:
         function(pos) {
           const lat = pos.coords.latitude.toFixed(6);
           const lon = pos.coords.longitude.toFixed(6);
-          status.innerText = "Location attached (" + lat + ", " + lon + ")! Loading free nearby shops...";
-          const url = new URL(window.parent.location.href);
-          url.searchParams.set("gps_lat", lat);
-          url.searchParams.set("gps_lon", lon);
-          window.parent.location.href = url.toString();
+          status.innerText = "GPS found: " + lat + ", " + lon + " — attaching...";
+          attachCoordsToApp(lat, lon);
         },
         function(err) {
-          status.innerText = "Location permission denied. You can select any city in Pakistan below.";
+          status.innerText = "Browser location blocked/denied (" + err.message + "). Use manual GPS or city filter below.";
         },
-        { enableHighAccuracy: true, timeout: 10000 }
+        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
       );
     }
     </script>
     """
-    components.html(gps_html, height=58)
+    components.html(gps_html, height=82)
 
 
 def render_mechanics_and_map() -> None:
     st.markdown("## 📍 100% Free Live GPS & Nearby Mechanics")
 
     with st.container(border=True):
-        g1, g2 = st.columns([2, 1])
+        g1, g2 = st.columns([2, 1.1])
         with g1:
             st.markdown("#### 🛰️ Share Live Location With Asaan Mechanic's (100% Free)")
-            st.caption("Click **Allow Live Location** to automatically find real nearby mechanics around you via OpenStreetMap & Google Maps—zero fees.")
+            st.caption("Click **Allow Live Location** to fetch real nearby workshops around you via OpenStreetMap & Google Maps.")
             render_live_gps_button()
+
+            with st.expander("📌 Manual GPS Coordinates (If Browser Blocks Pop-up)", expanded=False):
+                m_c1, m_c2, m_c3 = st.columns([1.2, 1.2, 1])
+                with m_c1:
+                    m_lat = st.text_input("Latitude", value="31.4697", key="man_lat")
+                with m_c2:
+                    m_lon = st.text_input("Longitude", value="74.2728", key="man_lon")
+                with m_c3:
+                    st.write("")
+                    st.write("")
+                    if st.button("Attach GPS", type="primary", use_container_width=True, key="btn_man_gps"):
+                        try:
+                            st.session_state.user_gps = (float(m_lat.strip()), float(m_lon.strip()))
+                            st.rerun()
+                        except ValueError:
+                            st.error("Enter valid numbers (e.g., 31.4697 and 74.2728).")
         with g2:
             if st.session_state.user_gps:
                 lat_u, lon_u = st.session_state.user_gps
-                st.success(f"📍 GPS Active\n`{lat_u:.4f}, {lon_u:.4f}`")
+                st.success(f"📍 GPS Attached\n`{lat_u:.6f}, {lon_u:.6f}`")
                 if st.button("Clear GPS", use_container_width=True):
                     st.session_state.user_gps = None
                     try:
@@ -1762,7 +1815,7 @@ def render_mechanics_and_map() -> None:
                         pass
                     st.rerun()
             else:
-                st.info("GPS Not Attached Yet — Click Allow Live Location or pick a city below.")
+                st.info("GPS Not Attached Yet — Click Allow Live Location or attach coordinates.")
 
     fc1, fc2, fc3 = st.columns([1.2, 1.1, 1.5])
     with fc1:
@@ -1788,7 +1841,6 @@ def render_mechanics_and_map() -> None:
             placeholder="e.g., Johar Town Lahore / M-2 Bhera / Saddar Karachi",
         )
 
-    # Free Google Maps Nearby Workshops + Shop Photos Button (100% Free URL)
     st.link_button(
         "🗺️ Open All Nearby Workshops & Shop Photos on Google Maps (Free)",
         url=build_google_maps_free_nearby_search(st.session_state.user_gps, custom_spot),
@@ -1800,7 +1852,7 @@ def render_mechanics_and_map() -> None:
     if st.session_state.user_gps:
         lat_u, lon_u = st.session_state.user_gps
         with st.spinner("Finding real nearby mechanics around your GPS location (Free OpenStreetMap)..."):
-            live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=10000)
+            live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=12000)
         shops_to_show.extend(live_osm_shops)
 
     for m in MECHANICS_DIRECTORY:
