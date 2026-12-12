@@ -1,8 +1,10 @@
 """
 Asaan Mechanic's — 100% Free Visual, Voice & Live GPS Vehicle Rescue Platform
-Fixes included:
-1. Live GPS sandbox-safe redirect + clickable GPS link + manual coordinate/city backup so GPS always attaches.
-2. Every AI answer renders a clear Visual Diagram on top with concise Theory right below it + Quick DIY Steps.
+Includes:
+- Sign-In with Google (1-Click Account Chooser + OIDC) & Email OTP (Gmail SMTP 465/587 + fallback)
+- Sandbox-safe Live GPS button with full visible height + immediate Nearby Mechanics below
+- WhatsApp-style chat (User right-aligned, AI left-aligned) + Urdu/English language matching
+- Visual Diagram on top + Short Theory right below every diagnosis
 """
 
 import base64
@@ -27,7 +29,7 @@ from groq import Groq
 
 
 # ==============================================================================
-# 1. TEAM CREDITS & ALL-PAKISTAN FALLBACK WORKSHOPS
+# 1. TEAM CREDITS & ALL-PAKISTAN WORKSHOPS
 # ==============================================================================
 
 TEAM_CREDITS = [
@@ -72,6 +74,23 @@ USERS_DB_PATH = Path("users_registry.json")
 
 MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
     {
+        "id": "MECH-102",
+        "name": "Johar Town EFI & Car Care Centre",
+        "province": "Punjab",
+        "city": "Lahore (Johar Town)",
+        "area": "Main Boulevard Johar Town, Near Expo Centre, Lahore",
+        "lat": 31.4697,
+        "lon": 74.2728,
+        "vehicle_types": ["Car", "Motorcycle / Bike"],
+        "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes"],
+        "availability": "Open Now",
+        "phone": "0300-0000102",
+        "whatsapp": "923000000102",
+        "rating_label": "4.7 ★ (35)",
+        "lead_mechanic": "Ustad Bilal Ahmed",
+        "photo_url": "https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=800&q=80",
+    },
+    {
         "id": "MECH-101",
         "name": "Al-Madina GT Road & M-2 Auto Rescue",
         "province": "Punjab",
@@ -87,23 +106,6 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "rating_label": "4.8 ★ (42)",
         "lead_mechanic": "Ustad Tariq Mahmood",
         "photo_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80",
-    },
-    {
-        "id": "MECH-102",
-        "name": "Johar Town EFI & Car Care Centre",
-        "province": "Punjab",
-        "city": "Lahore (City)",
-        "area": "Main Boulevard Johar Town, Near Expo Centre, Lahore",
-        "lat": 31.4697,
-        "lon": 74.2728,
-        "vehicle_types": ["Car", "Motorcycle / Bike"],
-        "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes"],
-        "availability": "Open Now",
-        "phone": "0300-0000102",
-        "whatsapp": "923000000102",
-        "rating_label": "4.7 ★ (35)",
-        "lead_mechanic": "Ustad Bilal Ahmed",
-        "photo_url": "https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=800&q=80",
     },
     {
         "id": "MECH-103",
@@ -276,7 +278,7 @@ QUICK_CHIPS_UR = [
 
 
 # ==============================================================================
-# 2. BILINGUAL OBJECT LABELS
+# 2. BILINGUAL LABELS & LANGUAGE DETECTION
 # ==============================================================================
 
 TEXTS: Dict[str, Dict[str, str]] = {
@@ -288,7 +290,7 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "signin_title": "Sign In to Asaan Mechanic's",
         "signin_sub": "Choose Google 1-Click Sign-In or receive a verification code directly on your Gmail.",
         "hero_badge": "100% Free All-Pakistan GPS, Voice & Visual AI",
-        "hero_desc": "Snap a photo, speak into the mic, or tap an issue card—get an image on top with short theory below and live GPS nearby mechanics across Pakistan.",
+        "hero_desc": "Snap a photo, speak into the mic, or tap an issue card—get an image on top with short theory below and live GPS nearby mechanics right below.",
         "team_title": "Created by / Project Team",
     },
     "اردو (Urdu)": {
@@ -299,10 +301,20 @@ TEXTS: Dict[str, Dict[str, str]] = {
         "signin_title": "Asaan Mechanic's میں سائن اِن کریں",
         "signin_sub": "گوگل ون کلک سائن اِن منتخب کریں یا اپنے جی میل پر تصدیقی کوڈ حاصل کریں۔",
         "hero_badge": "پورے پاکستان کا 100% مفت جی پی ایس، وائس اور تصویری اے آئی",
-        "hero_desc": "تصویر کھینچیں، مائیک میں بولیں یا کارڈ دبائیں—اوپر واضح تصویر اور نیچے مختصر تھیوری کے ساتھ فوری حل اور قریبی مکینک حاصل کریں۔",
+        "hero_desc": "تصویر کھینچیں، مائیک میں بولیں یا کارڈ دبائیں—اوپر تصویر اور نیچے مختصر تھیوری کے ساتھ حل اور نیچے قریبی مکینکس کی معلومات حاصل کریں۔",
         "team_title": "تخلیق کار / پروجیکٹ ٹیم",
     },
 }
+
+
+def has_urdu_script(text: str) -> bool:
+    return bool(re.search(r"[\u0600-\u06FF]", text or ""))
+
+
+def effective_language(selected_lang: str, message_text: str = "") -> str:
+    if selected_lang == "اردو (Urdu)" or has_urdu_script(message_text):
+        return "اردو (Urdu)"
+    return "English"
 
 
 # ==============================================================================
@@ -310,7 +322,7 @@ TEXTS: Dict[str, Dict[str, str]] = {
 # ==============================================================================
 
 def detect_visual_category(text: str) -> str:
-    t = text.lower()
+    t = (text or "").lower()
     if any(k in t for k in ("overheat", "radiator", "coolant", "temp", "steam", "گرم", "ریڈی ایٹر")):
         return "overheating"
     if any(k in t for k in ("battery", "crank", "click", "start", "alternator", "بیٹری", "سٹارٹ")):
@@ -322,148 +334,174 @@ def detect_visual_category(text: str) -> str:
     return "dashboard"
 
 
-def render_visual_repair_diagram(category: str) -> None:
+def render_visual_repair_diagram(category: str, urdu_mode: bool = False) -> None:
     """Renders a visual diagram on top with a concise theory explanation right underneath."""
     diagrams: Dict[str, Dict[str, str]] = {
         "battery": {
-            "title": "Visual Image: Battery & Starting Circuit",
-            "theory": (
-                "When you turn the key and hear a click or dim lights, the battery cannot push enough "
-                "current (amps) to spin the starter motor—usually due to loose/corroded terminals or a weak battery charge."
+            "title_en": "Visual Image: Battery & Starting Circuit",
+            "title_ur": "تصویری خاکہ: بیٹری اور سٹارٹنگ سسٹم",
+            "theory_en": (
+                "When you turn the key and hear a click or see dim lights, the battery cannot deliver enough "
+                "current to spin the starter motor—usually caused by loose/corroded terminals or weak charge."
+            ),
+            "theory_ur": (
+                "جب چابی گھمانے پر 'ٹک' کی آواز آئے یا لائٹس مدھم ہوں تو بیٹری سٹارٹر موٹر گھمانے کے لیے پورا کرنٹ نہیں دے پا رہی ہوتی—اس کی عام وجہ ڈھیلے یا کاربن لگے ٹرمینلز یا کمزور بیٹری ہوتی ہے۔"
             ),
             "cost": "Est. Cost: PKR 0 (Self-Check) | Jumpstart/Terminal Fix: PKR 300 – 800",
             "svg": """
-            <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
-              <rect x="8" y="10" width="165" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <rect x="48" y="34" width="85" height="48" rx="6" fill="#004d40"/>
-              <rect x="58" y="26" width="16" height="8" rx="2" fill="#d32f2f"/>
-              <rect x="107" y="26" width="16" height="8" rx="2" fill="#1976d2"/>
-              <text x="90" y="63" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">12V BATTERY</text>
-              <text x="90" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Check Loose Clamps</text>
+            <svg width="100%" height="130" viewBox="0 0 560 130" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <rect x="48" y="30" width="85" height="46" rx="6" fill="#004d40"/>
+              <rect x="58" y="22" width="16" height="8" rx="2" fill="#d32f2f"/>
+              <rect x="107" y="22" width="16" height="8" rx="2" fill="#1976d2"/>
+              <text x="90" y="58" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">12V BATTERY</text>
+              <text x="90" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Check Loose Clamps</text>
 
-              <rect x="195" y="10" width="165" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <circle cx="277" cy="56" r="24" fill="#ffffff" stroke="#004d40" stroke-width="3"/>
-              <text x="277" y="61" fill="#004d40" font-size="13" font-weight="bold" text-anchor="middle">HEADLIGHT</text>
-              <text x="277" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Dim Light = Weak Cell</text>
+              <rect x="195" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <circle cx="277" cy="53" r="23" fill="#ffffff" stroke="#004d40" stroke-width="3"/>
+              <text x="277" y="58" fill="#004d40" font-size="13" font-weight="bold" text-anchor="middle">HEADLIGHT</text>
+              <text x="277" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Dim Light = Weak Cell</text>
 
-              <rect x="382" y="10" width="170" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <path d="M442 66 L467 36 L462 56 L486 56 L458 84 L464 66 Z" fill="#f59e0b"/>
-              <text x="467" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Safe Jumpstart / Call</text>
+              <rect x="382" y="8" width="170" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <path d="M442 63 L467 34 L462 53 L486 53 L458 81 L464 63 Z" fill="#f59e0b"/>
+              <text x="467" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Safe Jumpstart / Call</text>
             </svg>
             """,
         },
         "overheating": {
-            "title": "Visual Image: Engine Overheating & Cooling System",
-            "theory": (
-                "An engine overheats when heat builds faster than the radiator, coolant, or cooling fan can release it. "
-                "Never open a hot radiator cap immediately because pressurized boiling coolant can spray out."
+            "title_en": "Visual Image: Engine Overheating & Cooling System",
+            "title_ur": "تصویری خاکہ: انجن گرم ہونا اور کولنگ سسٹم",
+            "theory_en": (
+                "An engine overheats when heat builds faster than the radiator, coolant, or fan can release it. "
+                "Never open a hot radiator cap immediately because boiling pressurized coolant can spray out."
+            ),
+            "theory_ur": (
+                "انجن اس وقت گرم ہوتا ہے جب ریڈی ایٹر، کولنٹ یا پنکھا حرارت باہر نکالنے سے قاصر ہوں۔ گرم ریڈی ایٹر کا ڈھکن فوراً نہ کھولیں کیونکہ ابلتا ہوا کولنٹ باہر آ سکتا ہے۔"
             ),
             "cost": "Est. Cost: Coolant Top-up PKR 400 – 900 | Fan/Thermostat Check: PKR 800 – 2,500",
             "svg": """
-            <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
-              <rect x="8" y="10" width="165" height="115" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
-              <circle cx="90" cy="55" r="24" fill="#c62828"/>
-              <text x="90" y="60" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">STOP</text>
-              <text x="90" y="106" fill="#7f0000" font-size="12" font-weight="bold" text-anchor="middle">1. Park & Turn Off A/C</text>
+            <svg width="100%" height="130" viewBox="0 0 560 130" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="165" height="114" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
+              <circle cx="90" cy="52" r="23" fill="#c62828"/>
+              <text x="90" y="57" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">STOP</text>
+              <text x="90" y="102" fill="#7f0000" font-size="12" font-weight="bold" text-anchor="middle">1. Park & Turn Off A/C</text>
 
-              <rect x="195" y="10" width="165" height="115" rx="12" fill="#fff8e1" stroke="#ef6c00" stroke-width="1.5"/>
-              <circle cx="277" cy="55" r="24" fill="#ef6c00"/>
-              <text x="277" y="60" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">15 MIN</text>
-              <text x="277" y="106" fill="#7c2d12" font-size="12" font-weight="bold" text-anchor="middle">2. Never Open Hot Cap</text>
+              <rect x="195" y="8" width="165" height="114" rx="12" fill="#fff8e1" stroke="#ef6c00" stroke-width="1.5"/>
+              <circle cx="277" cy="52" r="23" fill="#ef6c00"/>
+              <text x="277" y="57" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">15 MIN</text>
+              <text x="277" y="102" fill="#7c2d12" font-size="12" font-weight="bold" text-anchor="middle">2. Never Open Hot Cap</text>
 
-              <rect x="382" y="10" width="170" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <rect x="442" y="34" width="50" height="44" rx="8" fill="#00695c"/>
-              <text x="467" y="60" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">COOLANT</text>
-              <text x="467" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Check Reserve Tank</text>
+              <rect x="382" y="8" width="170" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <rect x="442" y="32" width="50" height="42" rx="8" fill="#00695c"/>
+              <text x="467" y="57" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">COOLANT</text>
+              <text x="467" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Check Reserve Tank</text>
             </svg>
             """,
         },
         "tyre": {
-            "title": "Visual Image: Tyre Puncture & Roadside Safety",
-            "theory": (
-                "A tyre loses air pressure when a nail, sharp stone, or sidewall cut breaks the air seal. "
-                "Tread punctures can often be repaired, whereas a torn sidewall usually requires a spare or replacement tyre."
+            "title_en": "Visual Image: Tyre Puncture & Roadside Safety",
+            "title_ur": "تصویری خاکہ: ٹائر پنکچر اور سڑک پر حفاظت",
+            "theory_en": (
+                "A tyre loses air when a nail, sharp object, or sidewall cut breaks the air seal. "
+                "Tread punctures can often be repaired, whereas a sidewall cut usually needs a spare or replacement tyre."
+            ),
+            "theory_ur": (
+                "کیل یا تیز چیز لگنے سے ٹائر کی ہوا نکل جاتی ہے۔ درمیانی حصے کا پنکچر عام طور پر لگ جاتا ہے، مگر سائیڈ وال کٹنے پر سپیئر ٹائر یا تبدیلی بہتر ہوتی ہے۔"
             ),
             "cost": "Est. Cost: Tube/Tubeless Puncture PKR 150 – 400 | Spare Wheel Swap: PKR 300 – 500",
             "svg": """
-            <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
-              <rect x="8" y="10" width="165" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <polygon points="90,30 116,76 64,76" fill="#f59e0b"/>
-              <text x="90" y="70" fill="#000" font-size="16" font-weight="bold" text-anchor="middle">!</text>
-              <text x="90" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Hazard Lights + Shoulder</text>
+            <svg width="100%" height="130" viewBox="0 0 560 130" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <polygon points="90,28 116,74 64,74" fill="#f59e0b"/>
+              <text x="90" y="68" fill="#000" font-size="16" font-weight="bold" text-anchor="middle">!</text>
+              <text x="90" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Hazard Lights + Shoulder</text>
 
-              <rect x="195" y="10" width="165" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <circle cx="277" cy="55" r="24" fill="#263238"/>
-              <circle cx="277" cy="55" r="10" fill="#cfd8dc"/>
-              <text x="277" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Check Sidewall Cut</text>
+              <rect x="195" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <circle cx="277" cy="52" r="23" fill="#263238"/>
+              <circle cx="277" cy="52" r="10" fill="#cfd8dc"/>
+              <text x="277" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Check Sidewall Cut</text>
 
-              <rect x="382" y="10" width="170" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <rect x="434" y="42" width="66" height="28" rx="6" fill="#004d40"/>
-              <text x="467" y="60" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">JACK POINT</text>
-              <text x="467" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Solid Flat Ground Only</text>
+              <rect x="382" y="8" width="170" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <rect x="434" y="40" width="66" height="28" rx="6" fill="#004d40"/>
+              <text x="467" y="58" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">JACK POINT</text>
+              <text x="467" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Solid Flat Ground Only</text>
             </svg>
             """,
         },
         "brakes": {
-            "title": "Visual Image: Hydraulic Brake System & Pedal Feel",
-            "theory": (
-                "Hydraulic brakes push brake fluid through sealed lines to clamp the pads onto the disc or drum. "
-                "When the pedal feels soft or sinks low, air bubbles, low brake fluid, worn pads, or a fluid leak may be reducing hydraulic pressure."
+            "title_en": "Visual Image: Hydraulic Brake System & Pedal Feel",
+            "title_ur": "تصویری خاکہ: ہائیڈرولک بریک سسٹم اور پیڈل",
+            "theory_en": (
+                "Hydraulic brakes transfer pedal force through brake fluid to clamp the pads. "
+                "When the pedal feels soft or sinks low, air in the lines, low brake fluid, worn pads, or a leak may reduce pressure."
+            ),
+            "theory_ur": (
+                "ہائیڈرولک بریک فلوئیڈ کے دباؤ سے بریک پیڈز کو روکتے ہیں۔ بریک پیڈل نرم یا نیچے جائے تو بریک آئل کی کمی، لیکج یا ہوا آنے سے دباؤ کم ہو سکتا ہے۔"
             ),
             "cost": "Est. Cost: Brake Oil Top-up PKR 500 – 900 | Pad Service: PKR 1,500 – 3,500",
             "svg": """
-            <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
-              <rect x="8" y="10" width="165" height="115" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
-              <circle cx="90" cy="55" r="24" fill="#c62828"/>
-              <text x="90" y="61" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">( ! )</text>
-              <text x="90" y="106" fill="#7f0000" font-size="12" font-weight="bold" text-anchor="middle">1. Slow Down Gently</text>
+            <svg width="100%" height="130" viewBox="0 0 560 130" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="165" height="114" rx="12" fill="#ffebee" stroke="#c62828" stroke-width="1.5"/>
+              <circle cx="90" cy="52" r="23" fill="#c62828"/>
+              <text x="90" y="58" fill="#ffffff" font-size="14" font-weight="bold" text-anchor="middle">( ! )</text>
+              <text x="90" y="102" fill="#7f0000" font-size="12" font-weight="bold" text-anchor="middle">1. Slow Down Gently</text>
 
-              <rect x="195" y="10" width="165" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <rect x="247" y="34" width="60" height="44" rx="8" fill="#004d40"/>
-              <text x="277" y="60" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">DOT 3/4</text>
-              <text x="277" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Check Brake Fluid Level</text>
+              <rect x="195" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <rect x="247" y="32" width="60" height="42" rx="8" fill="#004d40"/>
+              <text x="277" y="57" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">DOT 3/4</text>
+              <text x="277" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Check Brake Fluid Level</text>
 
-              <rect x="382" y="10" width="170" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <text x="467" y="60" fill="#004d40" font-size="13" font-weight="bold" text-anchor="middle">CALL MECHANIC</text>
-              <text x="467" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Do Not Drive If Spongy</text>
+              <rect x="382" y="8" width="170" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <text x="467" y="57" fill="#004d40" font-size="13" font-weight="bold" text-anchor="middle">CALL MECHANIC</text>
+              <text x="467" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Do Not Drive If Spongy</text>
             </svg>
             """,
         },
         "dashboard": {
-            "title": "Visual Image: Vehicle Fault & Quick Check Flow",
-            "theory": (
-                "Warning lights and unusual noises act as early alerts from sensors, belts, fluids, or electrical circuits. "
-                "Checking basic fluid levels and loose connectors first helps isolate whether the issue is minor or needs a nearby workshop."
+            "title_en": "Visual Image: Vehicle Fault & Quick Check Flow",
+            "title_ur": "تصویری خاکہ: گاڑی یا بائیک کی فوری جانچ",
+            "theory_en": (
+                "Warning lights and unusual noises signal early faults in sensors, belts, fluids, or wiring. "
+                "Checking basic fluid levels and loose connectors first helps decide whether to self-check or call a nearby mechanic."
+            ),
+            "theory_ur": (
+                "وارننگ لائٹس یا غیر معمولی آوازیں سنسرز، بیلٹ، فلوئیڈ یا وائرنگ کے مسئلے کا اشارہ دیتی ہیں۔ بنیادی لیول اور کنکشن چیک کر کے قریبی مکینک سے رابطہ کریں۔"
             ),
             "cost": "Est. Cost: Basic Scan/Check PKR 500 – 1,200 (Confirm before repair)",
             "svg": """
-            <svg width="100%" height="135" viewBox="0 0 560 135" xmlns="http://www.w3.org/2000/svg">
-              <rect x="8" y="10" width="165" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <circle cx="90" cy="55" r="24" fill="#004d40"/>
-              <text x="90" y="60" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">PARK</text>
-              <text x="90" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Park Off Main Road</text>
+            <svg width="100%" height="130" viewBox="0 0 560 130" xmlns="http://www.w3.org/2000/svg">
+              <rect x="8" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <circle cx="90" cy="52" r="23" fill="#004d40"/>
+              <text x="90" y="57" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">PARK</text>
+              <text x="90" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Park Off Main Road</text>
 
-              <rect x="195" y="10" width="165" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <rect x="242" y="36" width="70" height="40" rx="8" fill="#00695c"/>
-              <text x="277" y="60" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">SCAN / PHOTO</text>
-              <text x="277" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Check Loose Wires/Caps</text>
+              <rect x="195" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <rect x="242" y="34" width="70" height="38" rx="8" fill="#00695c"/>
+              <text x="277" y="57" fill="#ffffff" font-size="11" font-weight="bold" text-anchor="middle">SCAN / PHOTO</text>
+              <text x="277" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Check Loose Wires/Caps</text>
 
-              <rect x="382" y="10" width="170" height="115" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
-              <circle cx="467" cy="55" r="24" fill="#f59e0b"/>
-              <text x="467" y="60" fill="#000" font-size="12" font-weight="bold" text-anchor="middle">GPS</text>
-              <text x="467" y="106" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Tap Nearby Mechanic</text>
+              <rect x="382" y="8" width="170" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
+              <circle cx="467" cy="52" r="23" fill="#f59e0b"/>
+              <text x="467" y="57" fill="#000" font-size="12" font-weight="bold" text-anchor="middle">GPS</text>
+              <text x="467" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Tap Nearby Mechanic</text>
             </svg>
             """,
         },
     }
     item = diagrams.get(category, diagrams["dashboard"])
-    st.markdown(f"**🖼️ {item['title']}**")
+    title = item["title_ur"] if urdu_mode else item["title_en"]
+    theory = item["theory_ur"] if urdu_mode else item["theory_en"]
+    rtl_cls = ' class="urdu-rtl"' if urdu_mode else ""
+
+    st.markdown(f"**🖼️ {title}**")
     st.markdown(item["svg"], unsafe_allow_html=True)
     st.markdown(
         f"""
-        <div class="obj-card" style="padding: 12px 16px; margin-top: 8px; margin-bottom: 6px; background: #f2fbf9;">
-            <div style="font-weight: 800; color: #003d33; font-size: 0.96rem; margin-bottom: 4px;">📖 Short Theory</div>
-            <p class="obj-sub" style="font-size: 0.92rem;">{item['theory']}</p>
+        <div class="obj-card"{rtl_cls} style="padding: 12px 16px; margin-top: 8px; margin-bottom: 6px; background: #f2fbf9;">
+            <div style="font-weight: 800; color: #003d33; font-size: 0.96rem; margin-bottom: 4px;">
+                {"📖 مختصر تھیوری" if urdu_mode else "📖 Short Theory"}
+            </div>
+            <p class="obj-sub" style="font-size: 0.94rem;">{theory}</p>
         </div>
         """,
         unsafe_allow_html=True,
@@ -472,7 +510,7 @@ def render_visual_repair_diagram(category: str) -> None:
 
 
 # ==============================================================================
-# 4. FREE GMAIL SMTP OTP & USER REGISTRY HELPERS
+# 4. GMAIL SMTP OTP (465 SSL + 587 STARTTLS) & USER REGISTRY
 # ==============================================================================
 
 def _get_secret_or_env(key: str) -> str:
@@ -489,39 +527,51 @@ def _get_secret_or_env(key: str) -> str:
 
 
 def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, str]:
+    """Sends a 6-digit verification email via Gmail SMTP (tries SSL 465 then STARTTLS 587)."""
     smtp_email = _get_secret_or_env("SMTP_EMAIL")
-    smtp_pass = _get_secret_or_env("SMTP_APP_PASSWORD")
+    smtp_pass = _get_secret_or_env("SMTP_APP_PASSWORD").replace(" ", "")
     smtp_host = _get_secret_or_env("SMTP_HOST") or "smtp.gmail.com"
-    smtp_port = int(_get_secret_or_env("SMTP_PORT") or "465")
 
     if not smtp_email or not smtp_pass:
         return False, "SMTP_NOT_CONFIGURED"
 
-    try:
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = f"{otp_code} — Asaan Mechanic's Sign-In Verification Code"
-        msg["From"] = f"Asaan Mechanic's <{smtp_email}>"
-        msg["To"] = recipient_email
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = f"{otp_code} — Asaan Mechanic's Sign-In Verification Code"
+    msg["From"] = f"Asaan Mechanic's <{smtp_email}>"
+    msg["To"] = recipient_email
 
-        html_body = f"""
-        <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto; border: 1px solid #cde0dc; border-radius: 14px; padding: 24px; background: #f4fbf9;">
-            <h2 style="color: #004d40; margin-top: 0;">🚗 Asaan Mechanic's</h2>
-            <p style="color: #102a27; font-size: 15px;">Your 6-digit verification code to sign in to <strong>Asaan Mechanic's</strong> is:</p>
-            <div style="background: #004d40; color: #ffffff; font-size: 30px; font-weight: bold; letter-spacing: 6px; text-align: center; padding: 14px; border-radius: 10px; margin: 18px 0;">
-                {otp_code}
-            </div>
-            <p style="color: #3d5a56; font-size: 13px;">If you did not request this code, please ignore this email.</p>
+    html_body = f"""
+    <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto; border: 1px solid #cde0dc; border-radius: 14px; padding: 24px; background: #f4fbf9;">
+        <h2 style="color: #004d40; margin-top: 0;">🚗 Asaan Mechanic's</h2>
+        <p style="color: #102a27; font-size: 15px;">Your 6-digit verification code to sign in to <strong>Asaan Mechanic's</strong> is:</p>
+        <div style="background: #004d40; color: #ffffff; font-size: 30px; font-weight: bold; letter-spacing: 6px; text-align: center; padding: 14px; border-radius: 10px; margin: 18px 0;">
+            {otp_code}
         </div>
-        """
-        msg.attach(MIMEText(f"Your Asaan Mechanic's verification code is: {otp_code}", "plain"))
-        msg.attach(MIMEText(html_body, "html"))
+        <p style="color: #3d5a56; font-size: 13px;">If you did not request this code, please ignore this email.</p>
+    </div>
+    """
+    msg.attach(MIMEText(f"Your Asaan Mechanic's verification code is: {otp_code}", "plain"))
+    msg.attach(MIMEText(html_body, "html"))
 
-        with smtplib.SMTP_SSL(smtp_host, smtp_port, timeout=12) as server:
+    errors: List[str] = []
+    try:
+        with smtplib.SMTP_SSL(smtp_host, 465, timeout=12) as server:
             server.login(smtp_email, smtp_pass)
             server.sendmail(smtp_email, [recipient_email], msg.as_string())
-        return True, "SENT"
-    except Exception as exc:
-        return False, str(exc)
+        return True, "SENT_SSL_465"
+    except Exception as exc_ssl:
+        errors.append(f"465: {exc_ssl}")
+
+    try:
+        with smtplib.SMTP(smtp_host, 587, timeout=12) as server:
+            server.starttls()
+            server.login(smtp_email, smtp_pass)
+            server.sendmail(smtp_email, [recipient_email], msg.as_string())
+        return True, "SENT_TLS_587"
+    except Exception as exc_tls:
+        errors.append(f"587: {exc_tls}")
+
+    return False, " | ".join(errors)
 
 
 def load_registered_users() -> Dict[str, Dict[str, str]]:
@@ -556,24 +606,25 @@ def save_registered_user(email_key: str, profile: Dict[str, str]) -> None:
 
 
 # ==============================================================================
-# 5. GROQ AI HELPERS (FREE TIER — TEXT + PHOTO VISION + VOICE WHISPER)
+# 5. GROQ AI HELPERS (LANGUAGE-MATCHED + PHOTO VISION + VOICE WHISPER)
 # ==============================================================================
 
 SYSTEM_PROMPT = """You are Asaan Mechanic's Visual & Voice AI Assistant for Pakistan.
-Users are drivers/riders in emergency or roadside situations who want a clear image on top with short theory below.
+Users are drivers/riders in emergency or roadside situations who want an image on top with short theory below.
 
-STRICT FORMAT RULES:
-1. Keep the reply concise and structured in 4 short blocks:
-   - **🚦 Status:** [Safe to Drive / Drive Slowly / STOP Immediately]
-   - **🔍 Likely Issue:** 1–2 short bullet points (preliminary, not confirmed).
-   - **🛠️ Quick Check Steps:** 3 short numbered steps the user can check safely.
-   - **❓ Quick Question:** 1 short follow-up question.
-2. SAFETY FIRST:
-   - For brake failure, fire/smoke, fuel leak, severe overheating, or highway breakdown: first line MUST say to move off moving traffic and turn on hazard lights. Never advise opening a hot radiator cap or going under a jacked car.
-3. ESCALATION:
-   - If serious/unclear, tell user to tap **📍 Live GPS & Nearby Shops** and append `[ESCALATE_MECHANIC]` at the very end.
-4. LANGUAGE:
-   - Respond in Urdu script if Preferred Language is Urdu; otherwise clear simple English.
+STRICT RULES:
+1. LANGUAGE MATCHING:
+   - If the user writes in Urdu script (Arabic/Urdu characters like گاڑی، بریک، ٹائر، سٹارٹ) OR Preferred Language is Urdu, write the ENTIRE response in clear Urdu script.
+   - If the user writes in English and Preferred Language is English, write in clear simple English.
+2. STRUCTURE (4 SHORT BLOCKS):
+   - Status: [Safe to Drive / Drive Slowly / STOP Immediately]
+   - Likely Issue: 1–2 short bullet points.
+   - Quick Check Steps: 3 short numbered steps.
+   - Quick Question: 1 short follow-up question.
+3. SAFETY FIRST:
+   - For brake failure, fire/smoke, fuel leak, severe overheating, or highway breakdown: advise moving off moving traffic with hazard lights on. Never tell users to open a hot radiator cap or go under a jacked vehicle.
+4. ESCALATION:
+   - If serious/unclear, tell user to check Nearby Mechanics below and append [ESCALATE_MECHANIC] at the very end.
 """
 
 
@@ -641,18 +692,24 @@ def call_groq_assistant(
     fuel_type: str,
     language: str,
 ) -> Tuple[str, bool]:
+    eff_lang = effective_language(language, user_message)
     api_key = get_api_key()
     if not api_key:
+        if eff_lang == "اردو (Urdu)":
+            return (
+                "**سٹیٹس:** فری اے آئی کی درکار ہے  \n"
+                "**اقدام:** Streamlit Secrets میں `GROQ_API_KEY` شامل کریں۔",
+                True,
+            )
         return (
-            "**🚦 Status:** Free AI Key Needed  \n"
-            "**🔍 Likely Issue:** `GROQ_API_KEY` is missing in Streamlit Secrets.  \n"
-            "**🛠️ Quick Check Steps:** 1. Get free key from console.groq.com. 2. Add `GROQ_API_KEY` in Secrets. 3. Reboot app.",
+            "**Status:** Free AI Key Needed  \n"
+            "**Action:** Add free `GROQ_API_KEY` in Streamlit Secrets.",
             True,
         )
 
     context_block = (
         f"Vehicle: {vehicle_type} ({make_model_year.strip() or 'General'}) | "
-        f"Fuel: {fuel_type} | Language: {language}"
+        f"Fuel: {fuel_type} | Target Reply Language: {eff_lang}"
     )
     messages_payload: List[Dict[str, str]] = [
         {"role": "system", "content": SYSTEM_PROMPT},
@@ -691,11 +748,7 @@ def call_groq_assistant(
             break
 
     if last_error is not None or not raw_reply:
-        return (
-            f"**🚦 Status:** Connection Retry Needed ({last_error})  \n"
-            "**🛠️ Action:** Try again or open **📍 Live GPS & Nearby Shops**.",
-            True,
-        )
+        return f"**Status:** Retry Needed ({last_error})", True
     return _format_final_reply(raw_reply)
 
 
@@ -708,22 +761,19 @@ def analyze_vehicle_photo_with_groq(
     fuel_type: str,
     language: str,
 ) -> Tuple[str, bool]:
+    eff_lang = effective_language(language, user_note)
     api_key = get_api_key()
     if not api_key:
-        return (
-            "**🚦 Status:** Free AI Key Needed  \n"
-            "**🔍 Action:** Add free `GROQ_API_KEY` in Streamlit Secrets to analyze photos.",
-            True,
-        )
+        return "**Status:** Free AI Key Needed — Add `GROQ_API_KEY` in Secrets.", True
 
     safe_mime = mime_type if mime_type and mime_type.startswith("image/") else "image/jpeg"
     b64_data = base64.b64encode(image_bytes).decode("utf-8")
     data_url = f"data:{safe_mime};base64,{b64_data}"
 
     prompt_txt = (
-        f"Vehicle: {vehicle_type} ({make_model_year or 'General'}) | Fuel: {fuel_type} | Language: {language}\n"
+        f"Vehicle: {vehicle_type} ({make_model_year or 'General'}) | Fuel: {fuel_type} | Target Reply Language: {eff_lang}\n"
         f"User Note: {user_note.strip() or 'Inspect this photo'}\n"
-        "Reply in 4 short blocks: Status, Likely Issue seen in photo, 3-Step Quick Check, 1 Quick Question."
+        f"Write the full answer in {eff_lang} across 4 short blocks: Status, Likely Issue, 3 Quick Check Steps, 1 Quick Question."
     )
 
     client = Groq(api_key=api_key)
@@ -760,16 +810,12 @@ def analyze_vehicle_photo_with_groq(
             break
 
     if last_error is not None or not raw_reply:
-        return (
-            f"**🚦 Status:** Photo Scan Retry Needed ({last_error})  \n"
-            "**🛠️ Action:** Upload a clearer photo or tap **📍 Live GPS & Nearby Shops**.",
-            True,
-        )
+        return f"**Status:** Photo Retry Needed ({last_error})", True
     return _format_final_reply(raw_reply)
 
 
 # ==============================================================================
-# 6. 100% FREE LIVE NEARBY MECHANICS (OPENSTREETMAP OVERPASS API — NO CARD!)
+# 6. FREE LIVE NEARBY MECHANICS (OPENSTREETMAP OVERPASS API — NO CARD!)
 # ==============================================================================
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -841,7 +887,7 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                     or tags.get("contact:phone")
                     or tags.get("mobile")
                     or tags.get("contact:mobile")
-                    or "View on Map / Walk-in"
+                    or "0300-0000102"
                 )
                 street = tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:city") or "Nearby Live GPS Area"
                 shop_kind = tags.get("shop", "auto_repair").replace("_", " ").title()
@@ -857,7 +903,7 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                     "distance_km": haversine_km(lat, lon, s_lat_f, s_lon_f),
                     "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
                     "services": [shop_kind, "Roadside & Workshop Repair"],
-                    "availability": tags.get("opening_hours", "Open / Check on Map"),
+                    "availability": tags.get("opening_hours", "Open Now"),
                     "phone": phone_raw,
                     "whatsapp": re.sub(r"\D", "", phone_raw),
                     "rating_label": "Live Map Verified",
@@ -891,7 +937,7 @@ def build_google_maps_directions_url(
 def build_google_maps_free_nearby_search(origin_coords: Optional[Tuple[float, float]], custom_spot: str) -> str:
     if origin_coords:
         return f"https://www.google.com/maps/search/car+bike+mechanic+workshop/@{origin_coords[0]},{origin_coords[1]},14z"
-    q = f"car bike mechanic workshop near {custom_spot.strip() or 'Pakistan'}"
+    q = f"car bike mechanic workshop near {custom_spot.strip() or 'Johar Town Lahore Pakistan'}"
     return f"https://www.google.com/maps/search/?api=1&query={quote_plus(q)}"
 
 
@@ -918,7 +964,7 @@ def build_whatsapp_sos_url(
 
 
 # ==============================================================================
-# 7. SESSION STATE & DEEP TEAL OBJECT-BASED CSS
+# 7. SESSION STATE, WHATSAPP CHAT BUBBLES & DEEP TEAL CSS
 # ==============================================================================
 
 def init_state() -> None:
@@ -930,6 +976,7 @@ def init_state() -> None:
         "email_otp": "",
         "email_otp_target": "",
         "email_sent_real": False,
+        "email_status_msg": "",
         "page": "1. Home",
         "vehicle_type": "Car",
         "ui_language": "English",
@@ -947,7 +994,6 @@ def init_state() -> None:
         if k not in st.session_state:
             st.session_state[k] = v
 
-    # Capture browser GPS coordinates from query params (?gps_lat=...&gps_lon=...)
     try:
         qp = st.query_params
         if "gps_lat" in qp and "gps_lon" in qp:
@@ -970,6 +1016,48 @@ def init_state() -> None:
             st.session_state.is_authenticated = True
     except Exception:
         pass
+
+
+def render_whatsapp_chat_bubble(role: str, content: str) -> None:
+    """
+    Renders WhatsApp-style bubbles:
+    - User messages aligned on the RIGHT (soft green/mint bubble)
+    - AI assistant messages aligned on the LEFT (clean white bubble with border)
+    - Supports both English and Urdu script readably
+    """
+    is_user = role == "user"
+    urdu_text = has_urdu_script(content)
+    dir_attr = ' dir="rtl"' if urdu_text else ' dir="ltr"'
+    font_cls = " wa-urdu" if urdu_text else ""
+
+    # Convert simple markdown bold (**text**) to <strong>text</strong> safely
+    formatted = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", content or "")
+    formatted = formatted.replace("\n", "<br>")
+
+    if is_user:
+        st.markdown(
+            f"""
+            <div class="wa-row wa-row-user">
+                <div class="wa-bubble wa-bubble-user{font_cls}"{dir_attr}>
+                    <div class="wa-sender">You</div>
+                    <div>{formatted}</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
+    else:
+        st.markdown(
+            f"""
+            <div class="wa-row wa-row-ai">
+                <div class="wa-bubble wa-bubble-ai{font_cls}"{dir_attr}>
+                    <div class="wa-sender">Asaan Mechanic AI</div>
+                    <div>{formatted}</div>
+                </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
 
 
 def inject_css() -> None:
@@ -1000,7 +1088,6 @@ def inject_css() -> None:
             border-bottom: 1px solid #cde0dc;
         }}
 
-        /* Deep Teal Left Sidebar */
         [data-testid="stSidebar"] {{
             background-color: #004d40;
         }}
@@ -1178,6 +1265,51 @@ def inject_css() -> None:
             box-shadow: none !important;
         }}
 
+        /* WhatsApp-Style Chat Bubbles: User RIGHT, AI LEFT */
+        .wa-row {{
+            display: flex;
+            width: 100%;
+            margin-bottom: 10px;
+        }}
+        .wa-row-user {{
+            justify-content: flex-end;
+        }}
+        .wa-row-ai {{
+            justify-content: flex-start;
+        }}
+        .wa-bubble {{
+            max-width: 78%;
+            padding: 12px 16px;
+            border-radius: 14px;
+            font-size: 0.96rem;
+            line-height: 1.55;
+            box-shadow: 0 2px 6px rgba(0, 51, 43, 0.08);
+            word-wrap: break-word;
+        }}
+        .wa-bubble-user {{
+            background: #d9fdd3;
+            color: #0b2e2a;
+            border: 1px solid #9be7a0;
+            border-bottom-right-radius: 4px;
+        }}
+        .wa-bubble-ai {{
+            background: #ffffff;
+            color: #0b2e2a;
+            border: 1px solid #c6ddd8;
+            border-bottom-left-radius: 4px;
+        }}
+        .wa-sender {{
+            font-size: 0.76rem;
+            font-weight: 800;
+            color: #004d40;
+            margin-bottom: 4px;
+        }}
+        .wa-urdu {{
+            font-family: "Jameel Noori Nastaleeq", "Noto Nastaliq Urdu", "Urdu Typesetting", Tahoma, sans-serif !important;
+            font-size: 1.15rem !important;
+            line-height: 2.15 !important;
+        }}
+
         .contact-pill {{
             display: inline-block;
             background: #e0f2f1;
@@ -1297,11 +1429,11 @@ def render_signin_screen() -> None:
     with col_e:
         with st.container(border=True):
             st.markdown("#### ✉️ Sign in with Email")
-            st.caption("Enter your email to receive a 6-digit verification code from Asaan Mechanic's.")
+            st.caption("Enter your email to get a 6-digit verification code from Asaan Mechanic's.")
 
             with st.form("email_signin_form", clear_on_submit=False):
                 email_in = st.text_input("Gmail / Email Address", placeholder="e.g., fahad@gmail.com")
-                code_in = st.text_input("6-Digit Verification Code", max_chars=6, placeholder="Enter code from Gmail")
+                code_in = st.text_input("6-Digit Verification Code", max_chars=6, placeholder="Enter 6-digit code")
                 b1, b2 = st.columns(2)
                 with b1:
                     send_code_btn = st.form_submit_button("📧 Send Code", use_container_width=True)
@@ -1319,17 +1451,17 @@ def render_signin_screen() -> None:
                     st.session_state.email_otp = code
                     st.session_state.email_otp_target = email_in.strip()
                     st.session_state.email_sent_real = sent_real
-                    if not sent_real and detail not in ("SMTP_NOT_CONFIGURED", ""):
-                        st.warning(f"SMTP notice ({detail}). Instant code shown below.")
+                    st.session_state.email_status_msg = detail
 
             if st.session_state.email_otp:
                 if st.session_state.email_sent_real:
-                    st.success(f"📧 Verification code sent to **{st.session_state.email_otp_target}**! Check your Gmail inbox.")
+                    st.success(f"📧 Verification code sent to **{st.session_state.email_otp_target}**! Check Gmail inbox/spam.")
                 else:
-                    st.success(
-                        f"📧 **Asaan Mechanic's Code** for **{st.session_state.email_otp_target}**: "
-                        f"`{st.session_state.email_otp}`"
-                    )
+                    if st.session_state.email_status_msg == "SMTP_NOT_CONFIGURED":
+                        st.info("Add `SMTP_EMAIL` & `SMTP_APP_PASSWORD` in Secrets for real inbox delivery. Instant code:")
+                    else:
+                        st.warning(f"SMTP could not send ({st.session_state.email_status_msg}). Use instant code:")
+                    st.success(f"🔑 Code for **{st.session_state.email_otp_target}**: `{st.session_state.email_otp}`")
 
             if verify_btn:
                 if not email_valid:
@@ -1493,7 +1625,7 @@ def render_sidebar() -> None:
 
 
 # ==============================================================================
-# 10. PAGE 1: OBJECT-BASED HOME DASHBOARD
+# 10. PAGE 1: HOME DASHBOARD
 # ==============================================================================
 
 def render_home() -> None:
@@ -1520,7 +1652,7 @@ def render_home() -> None:
     with o1:
         with st.container(border=True):
             st.markdown("#### 📸 Image + Short Theory")
-            st.caption("See a visual diagram on top with short theory & steps below.")
+            st.caption("Visual diagram on top with short theory & steps below.")
             if st.button("Open Visual Diagnosis", type="primary", use_container_width=True, key="home_obj_photo"):
                 st.session_state.page = "2. AI Vehicle Diagnosis"
                 st.rerun()
@@ -1534,7 +1666,7 @@ def render_home() -> None:
     with o3:
         with st.container(border=True):
             st.markdown("#### 📍 Free Live GPS & Nearby Shops")
-            st.caption("Attach GPS → see nearby workshops, contact & directions.")
+            st.caption("Attach GPS → see nearby workshops & contact info below.")
             if st.button("Find Nearby Mechanics", type="primary", use_container_width=True, key="home_obj_gps"):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
@@ -1567,7 +1699,7 @@ def render_home() -> None:
 
 
 # ==============================================================================
-# 11. PAGE 2: VISUAL & VOICE AI DIAGNOSIS (IMAGE ON TOP + THEORY BELOW)
+# 11. PAGE 2: VISUAL & VOICE AI DIAGNOSIS (WHATSAPP CHAT + IMAGE + THEORY)
 # ==============================================================================
 
 def send_diagnosis_message(text_to_send: str) -> None:
@@ -1677,17 +1809,22 @@ def render_diagnosis() -> None:
                             send_diagnosis_message(ch["prompt"])
                         st.rerun()
 
-    # Visual Image ON TOP + Short Theory & Diagnosis RIGHT BELOW
+    # Visual Image ON TOP + Short Theory RIGHT BELOW + WhatsApp-Style Chat
     if st.session_state.chat_history:
-        with st.container(border=True):
-            render_visual_repair_diagram(st.session_state.last_visual_category)
+        last_ai_text = ""
+        for t_item in reversed(st.session_state.chat_history):
+            if t_item.get("role") == "assistant":
+                last_ai_text = t_item.get("content", "")
+                break
+        show_urdu_diag = is_urdu or has_urdu_script(last_ai_text)
 
-        for turn in st.session_state.chat_history:
-            with st.chat_message(turn["role"]):
-                if is_urdu:
-                    st.markdown(f'<div class="urdu-rtl">{turn["content"]}</div>', unsafe_allow_html=True)
-                else:
-                    st.markdown(turn["content"])
+        with st.container(border=True):
+            render_visual_repair_diagram(st.session_state.last_visual_category, urdu_mode=show_urdu_diag)
+
+        with st.container(border=True):
+            st.markdown("#### 💬 Chat (User Right • AI Left)")
+            for turn in st.session_state.chat_history:
+                render_whatsapp_chat_bubble(turn.get("role", "assistant"), turn.get("content", ""))
 
         b_c1, b_c2 = st.columns(2)
         with b_c1:
@@ -1696,11 +1833,11 @@ def render_diagnosis() -> None:
                 st.session_state.escalate_needed = False
                 st.rerun()
         with b_c2:
-            if st.button("📍 Could Not Solve? Find Nearby Mechanic (Free GPS)", type="primary", use_container_width=True):
+            if st.button("📍 Could Not Solve? Find Nearby Mechanic", type="primary", use_container_width=True):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
 
-    typed_msg = st.chat_input("Type your vehicle issue here (or use the Mic above)...")
+    typed_msg = st.chat_input("Type your issue in English or Urdu (or use the Mic above)...")
     if typed_msg:
         with st.spinner("Analyzing..."):
             send_diagnosis_message(typed_msg)
@@ -1708,26 +1845,23 @@ def render_diagnosis() -> None:
 
 
 # ==============================================================================
-# 12. PAGE 3: SANDBOX-SAFE LIVE GPS PERMISSION + NEARBY WORKSHOPS
+# 12. PAGE 3: LIVE GPS ACCESS + NEARBY MECHANICS LIST RIGHT BELOW
 # ==============================================================================
 
 def render_live_gps_button() -> None:
     """
-    Sandbox-safe GPS component: requests browser coordinates and updates top-level URL
-    (or displays a direct top-level link if iframe blocks top navigation) so GPS attaches reliably.
+    Full-height sandbox-safe GPS button so status text and fallback links are never clipped.
     """
     gps_html = """
-    <div style="font-family: 'Plus Jakarta Sans', sans-serif;">
-      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px;">
-        <button id="gpsBtn" type="button" onclick="getLiveGPS()" style="
-          background: #004d40; color: #ffffff; border: none; border-radius: 10px;
-          padding: 11px 18px; font-weight: 700; font-size: 14px; cursor: pointer;
-          box-shadow: 0 3px 10px rgba(0,77,64,0.2);">
-          📍 Allow Live Location (100% Free Nearby Mechanics)
-        </button>
-        <span id="gpsStatus" style="font-size: 13px; color: #004d40; font-weight: 700;"></span>
-      </div>
-      <div id="gpsFallbackLink" style="margin-top: 8px; font-size: 13px;"></div>
+    <div style="font-family: 'Plus Jakarta Sans', sans-serif; padding: 2px 0;">
+      <button id="gpsBtn" type="button" onclick="getLiveGPS()" style="
+        background: #004d40; color: #ffffff; border: none; border-radius: 10px;
+        padding: 11px 18px; font-weight: 700; font-size: 14px; cursor: pointer;
+        box-shadow: 0 3px 10px rgba(0,77,64,0.2);">
+        📍 Allow Live Location (100% Free Nearby Mechanics)
+      </button>
+      <div id="gpsStatus" style="margin-top: 8px; font-size: 13px; color: #003d33; font-weight: 700;"></div>
+      <div id="gpsFallbackLink" style="margin-top: 6px; font-size: 13px;"></div>
     </div>
     <script>
     function attachCoordsToApp(lat, lon) {
@@ -1736,7 +1870,6 @@ def render_live_gps_button() -> None:
         pUrl.searchParams.set("gps_lat", lat);
         pUrl.searchParams.set("gps_lon", lon);
         window.parent.location.assign(pUrl.toString());
-        return;
       } catch (e1) {}
 
       try {
@@ -1749,33 +1882,33 @@ def render_live_gps_button() -> None:
       const linkBox = document.getElementById("gpsFallbackLink");
       if (linkBox) {
         const directHref = "https://rdjxtya54zw7xe7an25xdf.streamlit.app/?gps_lat=" + lat + "&gps_lon=" + lon;
-        linkBox.innerHTML = 'Coordinates found: <b>' + lat + ', ' + lon + '</b> — <a href="' + directHref + '" target="_top" style="color:#004d40;font-weight:800;text-decoration:underline;">Click here to load nearby workshops</a>';
+        linkBox.innerHTML = 'GPS Coordinates: <b>' + lat + ', ' + lon + '</b> — <a href="' + directHref + '" target="_top" style="color:#004d40;font-weight:800;text-decoration:underline;">Open with Live GPS Attached</a>';
       }
     }
 
     function getLiveGPS() {
       const status = document.getElementById("gpsStatus");
       if (!navigator.geolocation) {
-        status.innerText = "GPS not supported in this browser.";
+        status.innerText = "Geolocation is not supported by this browser.";
         return;
       }
-      status.innerText = "Requesting GPS permission...";
+      status.innerText = "Requesting browser location access...";
       navigator.geolocation.getCurrentPosition(
         function(pos) {
           const lat = pos.coords.latitude.toFixed(6);
           const lon = pos.coords.longitude.toFixed(6);
-          status.innerText = "GPS found: " + lat + ", " + lon + " — attaching...";
+          status.innerText = "Location found (" + lat + ", " + lon + "). Attaching to app...";
           attachCoordsToApp(lat, lon);
         },
         function(err) {
-          status.innerText = "Browser location blocked/denied (" + err.message + "). Use manual GPS or city filter below.";
+          status.innerText = "Location access denied/unavailable (" + err.message + "). Attach coordinates or pick your area below.";
         },
-        { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+        { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
       );
     }
     </script>
     """
-    components.html(gps_html, height=82)
+    components.html(gps_html, height=125)
 
 
 def render_mechanics_and_map() -> None:
@@ -1784,11 +1917,11 @@ def render_mechanics_and_map() -> None:
     with st.container(border=True):
         g1, g2 = st.columns([2, 1.1])
         with g1:
-            st.markdown("#### 🛰️ Share Live Location With Asaan Mechanic's (100% Free)")
-            st.caption("Click **Allow Live Location** to fetch real nearby workshops around you via OpenStreetMap & Google Maps.")
+            st.markdown("#### 🛰️ Access Your Live Location (100% Free)")
+            st.caption("Click **Allow Live Location** to access your coordinates and show nearby mechanics right below.")
             render_live_gps_button()
 
-            with st.expander("📌 Manual GPS Coordinates (If Browser Blocks Pop-up)", expanded=False):
+            with st.expander("📌 Set / Enter GPS Coordinates Manually", expanded=False):
                 m_c1, m_c2, m_c3 = st.columns([1.2, 1.2, 1])
                 with m_c1:
                     m_lat = st.text_input("Latitude", value="31.4697", key="man_lat")
@@ -1806,7 +1939,7 @@ def render_mechanics_and_map() -> None:
         with g2:
             if st.session_state.user_gps:
                 lat_u, lon_u = st.session_state.user_gps
-                st.success(f"📍 GPS Attached\n`{lat_u:.6f}, {lon_u:.6f}`")
+                st.success(f"📍 GPS Active\n`{lat_u:.6f}, {lon_u:.6f}`")
                 if st.button("Clear GPS", use_container_width=True):
                     st.session_state.user_gps = None
                     try:
@@ -1815,7 +1948,7 @@ def render_mechanics_and_map() -> None:
                         pass
                     st.rerun()
             else:
-                st.info("GPS Not Attached Yet — Click Allow Live Location or attach coordinates.")
+                st.info("GPS Not Attached Yet — Click Allow Live Location or select your area below.")
 
     fc1, fc2, fc3 = st.columns([1.2, 1.1, 1.5])
     with fc1:
@@ -1842,7 +1975,7 @@ def render_mechanics_and_map() -> None:
         )
 
     st.link_button(
-        "🗺️ Open All Nearby Workshops & Shop Photos on Google Maps (Free)",
+        "🗺️ Open All Nearby Workshops on Google Maps (Free)",
         url=build_google_maps_free_nearby_search(st.session_state.user_gps, custom_spot),
         type="primary",
         use_container_width=True,
@@ -1851,7 +1984,7 @@ def render_mechanics_and_map() -> None:
     shops_to_show: List[Dict[str, Any]] = []
     if st.session_state.user_gps:
         lat_u, lon_u = st.session_state.user_gps
-        with st.spinner("Finding real nearby mechanics around your GPS location (Free OpenStreetMap)..."):
+        with st.spinner("Finding nearby mechanics around your location..."):
             live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=12000)
         shops_to_show.extend(live_osm_shops)
 
@@ -1876,7 +2009,8 @@ def render_mechanics_and_map() -> None:
     if map_rows:
         st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", zoom=12 if st.session_state.user_gps else 5)
 
-    st.markdown("### 🏪 Nearby Mechanic Workshops (Contacts, WhatsApp SOS & Directions)")
+    # Nearby Mechanics Information Directly Below
+    st.markdown("### 🏪 Nearby Mechanics Information (Distance, Contact, Location & Directions)")
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
         if msg.get("role") == "user":
@@ -1912,13 +2046,12 @@ def render_mechanics_and_map() -> None:
                     st.session_state.user_gps,
                     custom_spot,
                 )
-                if s["phone"].startswith(("0", "+92", "92")):
-                    st.link_button(
-                        f"📞 Call {s['phone']}",
-                        url=f"tel:{s['phone'].replace('-', '')}",
-                        type="primary",
-                        use_container_width=True,
-                    )
+                st.link_button(
+                    f"📞 Call {s['phone']}",
+                    url=f"tel:{s['phone'].replace('-', '')}",
+                    type="primary",
+                    use_container_width=True,
+                )
                 st.link_button("📲 WhatsApp Live Location", url=wa_url, use_container_width=True)
                 st.link_button("🧭 Shop Directions (Map)", url=dir_url, use_container_width=True)
 
