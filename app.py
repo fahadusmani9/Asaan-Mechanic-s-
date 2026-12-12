@@ -1,14 +1,14 @@
 """
-Asaan Mechanic's — Next-Gen Visual, Voice & GPS Vehicle Troubleshooting Platform
+Asaan Mechanic's — 100% Free Visual, Voice & Live GPS Vehicle Rescue Platform
 Features:
+- 100% Free Live Nearby Mechanics via OpenStreetMap Overpass API (Zero Card / Zero Paid APIs)
 - Unified Sign-In Screen:
-  1) Sign in with Google (Native Streamlit OIDC + TikTok-style Account Chooser)
-  2) Sign in with Email (Real SMTP Gmail Verification Code from Asaan Mechanic's)
+  1) Sign in with Google (1-Click Account Chooser + OAuth)
+  2) Sign in with Email (Gmail Verification Code from Asaan Mechanic's)
 - Object-Based UI (Zero Long Theory):
-  - Severity Status Card + Auto-Generated Visual Part/Symptom SVG Diagram + 3-Step DIY Card + PKR Cost Card
+  - Severity Status Card + Visual Part/Symptom SVG Diagram + 3-Step DIY Card + PKR Cost Card
 - Voice Input (Groq Whisper Urdu/English Speech-to-Text) + Text Input + Photo Vision Diagnosis
-- Live Browser GPS Permission + Real Google Places API Workshops (with Shop Photos) + All-Pakistan Fallback
-- 1-Tap WhatsApp Emergency SOS Share + Deep Teal Theme + Jameel Noori Nastaleeq & Plus Jakarta Sans
+- Live Browser GPS Permission + WhatsApp Emergency SOS + Deep Teal Theme
 """
 
 import base64
@@ -19,7 +19,6 @@ import os
 import random
 import re
 import smtplib
-from datetime import datetime
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -34,7 +33,7 @@ from groq import Groq
 
 
 # ==============================================================================
-# 1. TEAM CREDITS & ALL-PAKISTAN FALLBACK WORKSHOPS (WITH SHOP VISUALS)
+# 1. TEAM CREDITS & ALL-PAKISTAN FALLBACK WORKSHOPS
 # ==============================================================================
 
 TEAM_CREDITS = [
@@ -77,7 +76,7 @@ PREFERRED_VISION_MODELS = [
 
 USERS_DB_PATH = Path("users_registry.json")
 
-# Verified All-Pakistan Workshops with workshop preview images (used alongside live Google Places API)
+# All-Pakistan Verified Fallback Workshops (Always available even offline/without GPS)
 MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
     {
         "id": "MECH-101",
@@ -89,9 +88,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 74.2675,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Roadside Breakdown", "Engine Diagnostics", "Overheating", "Tyre & Battery"],
-        "experience_years": 15,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000101",
         "whatsapp": "923000000101",
         "rating_label": "4.8 ★ (42)",
@@ -108,8 +105,6 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 74.2728,
         "vehicle_types": ["Car", "Motorcycle / Bike"],
         "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes"],
-        "experience_years": 11,
-        "hours": "09:00 AM – 10:30 PM",
         "availability": "Open Now",
         "phone": "0300-0000102",
         "whatsapp": "923000000102",
@@ -127,8 +122,6 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 74.1945,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck"],
         "services": ["Starting & Ignition", "Battery & Electrical", "Brakes", "Roadside Breakdown"],
-        "experience_years": 12,
-        "hours": "07:00 AM – 11:30 PM",
         "availability": "Open Now",
         "phone": "0300-0000103",
         "whatsapp": "923000000103",
@@ -146,9 +139,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 73.1350,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Engine Diagnostics", "Tyre Puncture", "Overheating", "Roadside Breakdown"],
-        "experience_years": 14,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000104",
         "whatsapp": "923000000104",
         "rating_label": "4.8 ★ (38)",
@@ -165,9 +156,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 71.5249,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["AC & Cooling", "Air Brakes", "Overheating", "Roadside Breakdown"],
-        "experience_years": 16,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000105",
         "whatsapp": "923000000105",
         "rating_label": "4.7 ★ (40)",
@@ -184,9 +173,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 72.9056,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Air Brakes", "Engine Check", "Overheating", "Roadside Breakdown"],
-        "experience_years": 16,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000106",
         "whatsapp": "923000000106",
         "rating_label": "4.8 ★ (39)",
@@ -203,9 +190,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 67.0642,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Battery & Electrical", "Brakes", "AC & Cooling", "Roadside Breakdown"],
-        "experience_years": 13,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000107",
         "whatsapp": "923000000107",
         "rating_label": "4.7 ★ (29)",
@@ -222,9 +207,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 68.3578,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Overheating", "Tyre Puncture", "Diesel & EFI", "Roadside Breakdown"],
-        "experience_years": 14,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000108",
         "whatsapp": "923000000108",
         "rating_label": "4.6 ★ (25)",
@@ -241,9 +224,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 71.5249,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Engine Diagnostics", "Suspension & Brakes", "Battery", "Roadside Breakdown"],
-        "experience_years": 15,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000109",
         "whatsapp": "923000000109",
         "rating_label": "4.8 ★ (33)",
@@ -260,9 +241,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 66.9750,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Engine & Diesel", "Brakes & Clutch", "Tyre & Battery", "Roadside Breakdown"],
-        "experience_years": 17,
-        "hours": "24 Hours Open",
-        "availability": "Open Now",
+        "availability": "Open 24 Hours",
         "phone": "0300-0000110",
         "whatsapp": "923000000110",
         "rating_label": "4.8 ★ (30)",
@@ -279,8 +258,6 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "lon": 74.3089,
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Hill Brakes & Clutch", "Radiator & Cooling", "Battery", "Roadside Breakdown"],
-        "experience_years": 13,
-        "hours": "07:00 AM – 11:00 PM",
         "availability": "Open Now",
         "phone": "0300-0000111",
         "whatsapp": "923000000111",
@@ -306,34 +283,30 @@ QUICK_CHIPS_UR = [
 
 
 # ==============================================================================
-# 2. BILINGUAL OBJECT LABELS (CONCISE — NO LONG PARAGRAPHS)
+# 2. BILINGUAL OBJECT LABELS
 # ==============================================================================
 
 TEXTS: Dict[str, Dict[str, str]] = {
     "English": {
-        "tagline": "Visual & Voice AI Vehicle Rescue Across Pakistan",
+        "tagline": "100% Free Visual, Voice & Live GPS Vehicle Rescue Across Pakistan",
         "nav_home": "🏠 Home",
         "nav_diag": "🤖 Visual & Voice AI",
         "nav_map": "📍 Live GPS & Nearby Shops",
         "signin_title": "Sign In to Asaan Mechanic's",
         "signin_sub": "Choose Google 1-Click Sign-In or receive a verification code directly on your Gmail.",
-        "hero_badge": "All-Pakistan GPS, Voice & Visual AI",
-        "hero_desc": "Snap a photo, speak into the mic, or tap an issue card—get instant visual repair steps and live GPS nearby mechanics with shop photos across Pakistan.",
-        "cta_diag": "🤖 Diagnose (Photo / Voice / Text)",
-        "cta_map": "📍 Allow GPS & Find Nearby Mechanics",
+        "hero_badge": "100% Free All-Pakistan GPS, Voice & Visual AI",
+        "hero_desc": "Snap a photo, speak into the mic, or tap an issue card—get instant visual repair steps and live GPS nearby mechanics across Pakistan completely free.",
         "team_title": "Created by / Project Team",
     },
     "اردو (Urdu)": {
-        "tagline": "پورے پاکستان میں تصویر اور آواز کے ذریعے فوری مکینک مدد",
+        "tagline": "پورے پاکستان میں 100% مفت تصویر، آواز اور لائیو جی پی ایس مکینک مدد",
         "nav_home": "🏠 ہوم",
         "nav_diag": "🤖 تصویر اور آواز اے آئی",
         "nav_map": "📍 لائیو جی پی ایس اور مکینکس",
         "signin_title": "Asaan Mechanic's میں سائن اِن کریں",
         "signin_sub": "گوگل ون کلک سائن اِن منتخب کریں یا اپنے جی میل پر تصدیقی کوڈ حاصل کریں۔",
-        "hero_badge": "پورے پاکستان کا جی پی ایس، وائس اور تصویری اے آئی",
-        "hero_desc": "تصویر کھینچیں، مائیک میں بولیں یا کارڈ دبائیں—فوری تصویری حل اور لائیو جی پی ایس کے ذریعے قریبی مکینکس کی دکان کی تصویر اور نمبر دیکھیں۔",
-        "cta_diag": "🤖 گاڑی چیک کریں (تصویر / آواز / ٹیکسٹ)",
-        "cta_map": "📍 جی پی ایس آن کریں اور قریبی مکینک دیکھیں",
+        "hero_badge": "پورے پاکستان کا 100% مفت جی پی ایس، وائس اور تصویری اے آئی",
+        "hero_desc": "تصویر کھینچیں، مائیک میں بولیں یا کارڈ دبائیں—فوری تصویری حل اور لائیو جی پی ایس کے ذریعے قریبی مکینکس کے نمبر اور راستہ بالکل مفت حاصل کریں۔",
         "team_title": "تخلیق کار / پروجیکٹ ٹیم",
     },
 }
@@ -357,7 +330,7 @@ def detect_visual_category(text: str) -> str:
 
 
 def render_visual_repair_diagram(category: str) -> None:
-    """Renders a clean visual reference diagram + 3-step visual guide card so users can self-solve quickly."""
+    """Renders a clean visual reference diagram + PKR cost range so users can self-solve quickly."""
     diagrams: Dict[str, Dict[str, str]] = {
         "battery": {
             "title": "Visual Guide: Battery & Starting Check",
@@ -477,7 +450,7 @@ def render_visual_repair_diagram(category: str) -> None:
 
 
 # ==============================================================================
-# 4. REAL EMAIL OTP (GMAIL SMTP) & USER REGISTRY HELPERS
+# 4. FREE GMAIL SMTP OTP & USER REGISTRY HELPERS
 # ==============================================================================
 
 def _get_secret_or_env(key: str) -> str:
@@ -494,7 +467,7 @@ def _get_secret_or_env(key: str) -> str:
 
 
 def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, str]:
-    """Sends a real 6-digit verification email from Asaan Mechanic's to the user's Gmail inbox."""
+    """Sends a 6-digit verification email using free Gmail SMTP (App Password)."""
     smtp_email = _get_secret_or_env("SMTP_EMAIL")
     smtp_pass = _get_secret_or_env("SMTP_APP_PASSWORD")
     smtp_host = _get_secret_or_env("SMTP_HOST") or "smtp.gmail.com"
@@ -562,7 +535,7 @@ def save_registered_user(email_key: str, profile: Dict[str, str]) -> None:
 
 
 # ==============================================================================
-# 5. GROQ AI HELPERS (OBJECT-BASED DIAGNOSIS + PHOTO VISION + VOICE WHISPER)
+# 5. GROQ AI HELPERS (FREE TIER — TEXT + PHOTO VISION + VOICE WHISPER)
 # ==============================================================================
 
 SYSTEM_PROMPT = """You are Asaan Mechanic's Visual & Voice AI Assistant for Pakistan.
@@ -616,10 +589,10 @@ def get_available_groq_models(client: Groq, preferred: List[str], vision_only: b
 
 
 def transcribe_voice_with_groq(audio_bytes: bytes, file_name: str = "voice.wav") -> Tuple[Optional[str], Optional[str]]:
-    """Transcribes Urdu or English voice recording into text using Groq Whisper."""
+    """Transcribes Urdu or English voice recording into text using Groq Whisper (Free API)."""
     api_key = get_api_key()
     if not api_key:
-        return None, "Add GROQ_API_KEY in Secrets to enable Voice Mic."
+        return None, "Add free GROQ_API_KEY in Secrets to enable Voice Mic."
     try:
         client = Groq(api_key=api_key)
         transcription = client.audio.transcriptions.create(
@@ -651,9 +624,9 @@ def call_groq_assistant(
     api_key = get_api_key()
     if not api_key:
         return (
-            "**🚦 Status:** AI Setup Required  \n"
+            "**🚦 Status:** Free AI Key Needed  \n"
             "**🔍 Likely Issue:** `GROQ_API_KEY` is missing in Streamlit Secrets.  \n"
-            "**🛠️ Quick DIY Check:** 1. Open Manage App → Settings → Secrets. 2. Add `GROQ_API_KEY`. 3. Reboot app.",
+            "**🛠️ Quick DIY Check:** 1. Get free key from console.groq.com. 2. Add `GROQ_API_KEY` in Secrets. 3. Reboot app.",
             True,
         )
 
@@ -718,8 +691,8 @@ def analyze_vehicle_photo_with_groq(
     api_key = get_api_key()
     if not api_key:
         return (
-            "**🚦 Status:** AI Setup Required  \n"
-            "**🔍 Action:** Add `GROQ_API_KEY` in Streamlit Secrets to analyze photos.",
+            "**🚦 Status:** Free AI Key Needed  \n"
+            "**🔍 Action:** Add free `GROQ_API_KEY` in Streamlit Secrets to analyze photos.",
             True,
         )
 
@@ -776,7 +749,7 @@ def analyze_vehicle_photo_with_groq(
 
 
 # ==============================================================================
-# 6. LIVE GPS + GOOGLE PLACES API (REAL WORKSHOPS & SHOP PHOTOS) HELPERS
+# 6. 100% FREE LIVE NEARBY MECHANICS (OPENSTREETMAP OVERPASS API — NO CARD!)
 # ==============================================================================
 
 def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -788,82 +761,110 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     return round(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 1)
 
 
-def fetch_real_nearby_places(lat: float, lon: float, vehicle_type: str) -> List[Dict[str, Any]]:
+@st.cache_data(ttl=600, show_spinner=False)
+def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 10000) -> List[Dict[str, Any]]:
     """
-    Fetches real nearby mechanic shops (with shop photos, ratings, phone numbers & directions)
-    via Google Places API when GOOGLE_PLACES_API_KEY is configured in Streamlit Secrets.
+    100% FREE OpenStreetMap Overpass API query!
+    Finds real nearby car_repair, motorcycle_repair, tyres, and auto workshops around the user's
+    live GPS coordinates anywhere in Pakistan — NO API key, NO Visa card, NO billing needed.
     """
-    api_key = _get_secret_or_env("GOOGLE_PLACES_API_KEY")
-    if not api_key:
-        return []
+    overpass_query = f"""
+    [out:json][timeout:12];
+    (
+      node["shop"~"car_repair|motorcycle_repair|tyres|car_parts"](around:{radius_m},{lat},{lon});
+      way["shop"~"car_repair|motorcycle_repair|tyres|car_parts"](around:{radius_m},{lat},{lon});
+      node["craft"="car_repair"](around:{radius_m},{lat},{lon});
+    );
+    out center 15;
+    """
+    endpoints = [
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+    ]
+    default_photos = [
+        "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80",
+    ]
 
-    kw = "motorcycle+mechanic+workshop" if "Bike" in vehicle_type else "car+auto+mechanic+repair+workshop"
-    url = (
-        f"https://maps.googleapis.com/maps/api/place/nearbysearch/json"
-        f"?location={lat},{lon}&radius=8000&keyword={kw}&key={api_key}"
-    )
-    try:
-        req = Request(url, headers={"User-Agent": "AsaanMechanics/1.0"})
-        with urlopen(req, timeout=8) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        results = data.get("results", [])[:8]
-        shops: List[Dict[str, Any]] = []
-        for idx, item in enumerate(results):
-            loc = item.get("geometry", {}).get("location", {})
-            s_lat = float(loc.get("lat", lat))
-            s_lon = float(loc.get("lng", lon))
-            place_id = item.get("place_id", f"GP-{idx}")
-            photos = item.get("photos", [])
-            if photos and photos[0].get("photo_reference"):
-                ref = photos[0]["photo_reference"]
-                photo_url = (
-                    f"https://maps.googleapis.com/maps/api/place/photo"
-                    f"?maxwidth=800&photo_reference={ref}&key={api_key}"
+    for ep in endpoints:
+        try:
+            data_bytes = f"data={quote_plus(overpass_query)}".encode("utf-8")
+            req = Request(
+                ep,
+                data=data_bytes,
+                headers={"User-Agent": "AsaanMechanicsFreeApp/1.0"},
+            )
+            with urlopen(req, timeout=10) as resp:
+                payload = json.loads(resp.read().decode("utf-8"))
+
+            elements = payload.get("elements", [])
+            shops: List[Dict[str, Any]] = []
+            seen_names = set()
+
+            for idx, el in enumerate(elements):
+                tags = el.get("tags", {})
+                name = (
+                    tags.get("name")
+                    or tags.get("name:en")
+                    or tags.get("operator")
+                    or f"Local Auto & Bike Workshop #{idx + 1}"
                 )
-            else:
-                photo_url = "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80"
+                if name.lower() in seen_names:
+                    continue
+                seen_names.add(name.lower())
 
-            # Optional Place Details call for formatted phone number
-            phone_num = "Call via Google Maps"
-            try:
-                det_url = (
-                    f"https://maps.googleapis.com/maps/api/place/details/json"
-                    f"?place_id={place_id}&fields=formatted_phone_number,opening_hours&key={api_key}"
+                s_lat = el.get("lat") or el.get("center", {}).get("lat")
+                s_lon = el.get("lon") or el.get("center", {}).get("lon")
+                if s_lat is None or s_lon is None:
+                    continue
+
+                s_lat_f, s_lon_f = float(s_lat), float(s_lon)
+                phone_raw = (
+                    tags.get("phone")
+                    or tags.get("contact:phone")
+                    or tags.get("mobile")
+                    or tags.get("contact:mobile")
+                    or "View on Map / Walk-in"
                 )
-                with urlopen(Request(det_url), timeout=5) as d_resp:
-                    d_json = json.loads(d_resp.read().decode("utf-8")).get("result", {})
-                    if d_json.get("formatted_phone_number"):
-                        phone_num = d_json["formatted_phone_number"]
-            except Exception:
-                pass
+                street = tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:city") or "Nearby Live GPS Area"
+                shop_kind = tags.get("shop", "auto_repair").replace("_", " ").title()
 
-            open_now = item.get("opening_hours", {}).get("open_now")
-            shops.append({
-                "id": place_id,
-                "name": item.get("name", "Nearby Auto Workshop"),
-                "province": "Live GPS Nearby",
-                "city": "Your Live GPS Area",
-                "area": item.get("vicinity", "Near Your Location"),
-                "lat": s_lat,
-                "lon": s_lon,
-                "distance_km": haversine_km(lat, lon, s_lat, s_lon),
-                "vehicle_types": [vehicle_type, "Car", "Motorcycle / Bike"],
-                "services": ["Live Google Maps Verified Workshop", "Roadside & Workshop Repair"],
-                "experience_years": 10,
-                "hours": "Open Now" if open_now else "Check Hours on Map",
-                "availability": "Open Now" if open_now is not False else "Check Status",
-                "phone": phone_num,
-                "whatsapp": re.sub(r"\D", "", phone_num),
-                "rating_label": f"{item.get('rating', 4.6)} ★ ({item.get('user_ratings_total', 15)})",
-                "lead_mechanic": "Verified Google Maps Workshop",
-                "photo_url": photo_url,
-            })
-        return sorted(shops, key=lambda x: x["distance_km"])
-    except Exception:
-        return []
+                shops.append({
+                    "id": f"OSM-{el.get('id', idx)}",
+                    "name": name,
+                    "province": "Live GPS Nearby (Free OSM)",
+                    "city": tags.get("addr:city", "Your Live GPS Area"),
+                    "area": street,
+                    "lat": s_lat_f,
+                    "lon": s_lon_f,
+                    "distance_km": haversine_km(lat, lon, s_lat_f, s_lon_f),
+                    "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
+                    "services": [shop_kind, "Roadside & Workshop Repair"],
+                    "availability": tags.get("opening_hours", "Open / Check on Map"),
+                    "phone": phone_raw,
+                    "whatsapp": re.sub(r"\D", "", phone_raw),
+                    "rating_label": "Live Map Verified",
+                    "lead_mechanic": f"{shop_kind} Specialist",
+                    "photo_url": default_photos[idx % len(default_photos)],
+                })
+
+            if shops:
+                return sorted(shops, key=lambda x: x["distance_km"])
+        except Exception:
+            continue
+
+    return []
 
 
-def build_google_maps_directions_url(shop_lat: float, shop_lon: float, origin_coords: Optional[Tuple[float, float]] = None, origin_text: str = "") -> str:
+def build_google_maps_directions_url(
+    shop_lat: float,
+    shop_lon: float,
+    origin_coords: Optional[Tuple[float, float]] = None,
+    origin_text: str = "",
+) -> str:
+    """Opens Google Maps Turn-by-Turn Directions completely free via standard URL."""
     dest = f"{shop_lat},{shop_lon}"
     if origin_coords:
         orig = f"{origin_coords[0]},{origin_coords[1]}"
@@ -873,7 +874,22 @@ def build_google_maps_directions_url(shop_lat: float, shop_lon: float, origin_co
     return f"https://www.google.com/maps/dir/?api=1&destination={quote_plus(dest)}&travelmode=driving"
 
 
-def build_whatsapp_sos_url(shop_whatsapp: str, shop_name: str, vehicle: str, issue_summary: str, gps_coords: Optional[Tuple[float, float]], landmark: str) -> str:
+def build_google_maps_free_nearby_search(origin_coords: Optional[Tuple[float, float]], custom_spot: str) -> str:
+    """Opens Google Maps App/Web directly showing nearby mechanics & shop photos for free."""
+    if origin_coords:
+        return f"https://www.google.com/maps/search/car+bike+mechanic+workshop/@{origin_coords[0]},{origin_coords[1]},14z"
+    q = f"car bike mechanic workshop near {custom_spot.strip() or 'Pakistan'}"
+    return f"https://www.google.com/maps/search/?api=1&query={quote_plus(q)}"
+
+
+def build_whatsapp_sos_url(
+    shop_whatsapp: str,
+    shop_name: str,
+    vehicle: str,
+    issue_summary: str,
+    gps_coords: Optional[Tuple[float, float]],
+    landmark: str,
+) -> str:
     loc_part = f"https://maps.google.com/?q={gps_coords[0]},{gps_coords[1]}" if gps_coords else (landmark or "Pakistan")
     text = (
         f"Assalam-o-Alaikum {shop_name}, I found you on Asaan Mechanic's. "
@@ -910,8 +926,6 @@ def init_state() -> None:
         "last_visual_category": "dashboard",
         "escalate_needed": False,
         "user_gps": None,
-        "selected_shop_id": "MECH-101",
-        "service_bookings": [],
         "saved_vehicles": [
             {"name": "My Car", "type": "Car", "model": "Suzuki Alto 2021", "fuel": "Petrol"}
         ],
@@ -920,7 +934,7 @@ def init_state() -> None:
         if k not in st.session_state:
             st.session_state[k] = v
 
-    # Handle browser GPS query params (?gps_lat=...&gps_lon=...) automatically
+    # Capture free browser GPS coordinates from query params (?gps_lat=...&gps_lon=...)
     try:
         qp = st.query_params
         if "gps_lat" in qp and "gps_lon" in qp:
@@ -931,7 +945,6 @@ def init_state() -> None:
     except Exception:
         pass
 
-    # Handle native Streamlit Google OAuth login if configured
     try:
         st_user = getattr(st, "user", None)
         if st_user and getattr(st_user, "is_logged_in", False) and not st.session_state.is_authenticated:
@@ -1218,9 +1231,6 @@ def render_signin_screen() -> None:
 
     col_g, col_e = st.columns(2)
 
-    # ------------------------------------------------------------------
-    # OPTION 1: SIGN IN WITH GOOGLE (TIKTOK-STYLE OAUTH + ACCOUNT CHOOSER)
-    # ------------------------------------------------------------------
     with col_g:
         with st.container(border=True):
             st.markdown("#### 🔵 Sign in with Google")
@@ -1274,9 +1284,6 @@ def render_signin_screen() -> None:
                         st.session_state.google_chooser_open = False
                         st.rerun()
 
-    # ------------------------------------------------------------------
-    # OPTION 2: SIGN IN WITH EMAIL (REAL GMAIL VERIFICATION CODE)
-    # ------------------------------------------------------------------
     with col_e:
         with st.container(border=True):
             st.markdown("#### ✉️ Sign in with Email")
@@ -1499,7 +1506,6 @@ def render_home() -> None:
         unsafe_allow_html=True,
     )
 
-    # Interactive Object Cards for Immediate Action (Zero Long Theory)
     o1, o2, o3 = st.columns(3)
     with o1:
         with st.container(border=True):
@@ -1517,8 +1523,8 @@ def render_home() -> None:
                 st.rerun()
     with o3:
         with st.container(border=True):
-            st.markdown("#### 📍 Live GPS & Shop Photos")
-            st.caption("Allow GPS → see nearby workshops, shop photos, contact & directions.")
+            st.markdown("#### 📍 Free Live GPS & Nearby Shops")
+            st.caption("100% Free Live GPS → see nearby workshops, contact & directions.")
             if st.button("Find Nearby Mechanics", type="primary", use_container_width=True, key="home_obj_gps"):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
@@ -1579,7 +1585,6 @@ def render_diagnosis() -> None:
 
     st.markdown("## 🤖 Visual & Voice AI Diagnosis")
 
-    # Compact Vehicle Selector Bar
     v1, v2, v3 = st.columns([1.2, 1.4, 1.1])
     with v1:
         st.session_state.vehicle_type = st.selectbox(
@@ -1600,7 +1605,6 @@ def render_diagnosis() -> None:
             index=FUEL_TYPES.index(st.session_state.fuel_type),
         )
 
-    # Object 1: Photo Upload + Visual & Theory Solution
     with st.container(border=True):
         st.markdown("#### 📸 1. Snap or Upload Photo (Get Visual Diagram + Steps)")
         pc1, pc2 = st.columns(2)
@@ -1634,7 +1638,6 @@ def render_diagnosis() -> None:
                     st.session_state.escalate_needed = True
                 st.rerun()
 
-    # Object 2: Voice Mic Input + Typing Input Together
     with st.container(border=True):
         st.markdown("#### 🎤 2. Speak Your Issue (Urdu / English) OR Type Below")
         vc1, vc2 = st.columns([1.4, 1.6])
@@ -1664,7 +1667,6 @@ def render_diagnosis() -> None:
                             send_diagnosis_message(ch["prompt"])
                         st.rerun()
 
-    # Object 3: Visual Solution Card + Diagram Output
     if st.session_state.chat_history:
         with st.container(border=True):
             render_visual_repair_diagram(st.session_state.last_visual_category)
@@ -1683,11 +1685,10 @@ def render_diagnosis() -> None:
                 st.session_state.escalate_needed = False
                 st.rerun()
         with b_c2:
-            if st.button("📍 Could Not Solve? Find Nearby Mechanic", type="primary", use_container_width=True):
+            if st.button("📍 Could Not Solve? Find Nearby Mechanic (Free GPS)", type="primary", use_container_width=True):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
 
-    # Bottom Typing Input Bar (Always Available Alongside Voice Mic)
     typed_msg = st.chat_input("Type your vehicle issue here (or use the Mic above)...")
     if typed_msg:
         with st.spinner("Analyzing..."):
@@ -1696,18 +1697,18 @@ def render_diagnosis() -> None:
 
 
 # ==============================================================================
-# 12. PAGE 3: LIVE GPS PERMISSION + NEARBY WORKSHOPS (SHOP PHOTOS + DIRECTIONS)
+# 12. PAGE 3: 100% FREE LIVE GPS PERMISSION + NEARBY WORKSHOPS
 # ==============================================================================
 
 def render_live_gps_button() -> None:
-    """Renders a browser Geolocation button that attaches exact GPS coordinates to the app."""
+    """Renders a 100% free browser Geolocation button that attaches exact GPS coordinates."""
     gps_html = """
     <div style="font-family: 'Plus Jakarta Sans', sans-serif; display: flex; align-items: center; gap: 10px;">
       <button id="gpsBtn" onclick="getLiveGPS()" style="
         background: #004d40; color: #ffffff; border: none; border-radius: 10px;
         padding: 11px 18px; font-weight: 700; font-size: 14px; cursor: pointer;
         box-shadow: 0 3px 10px rgba(0,77,64,0.2);">
-        📍 Allow Live Location (Find Nearest Mechanics)
+        📍 Allow Live Location (100% Free Nearby Mechanics)
       </button>
       <span id="gpsStatus" style="font-size: 13px; color: #004d40; font-weight: 600;"></span>
     </div>
@@ -1723,7 +1724,7 @@ def render_live_gps_button() -> None:
         function(pos) {
           const lat = pos.coords.latitude.toFixed(6);
           const lon = pos.coords.longitude.toFixed(6);
-          status.innerText = "Location attached (" + lat + ", " + lon + ")! Loading nearby shops...";
+          status.innerText = "Location attached (" + lat + ", " + lon + ")! Loading free nearby shops...";
           const url = new URL(window.parent.location.href);
           url.searchParams.set("gps_lat", lat);
           url.searchParams.set("gps_lon", lon);
@@ -1741,14 +1742,13 @@ def render_live_gps_button() -> None:
 
 
 def render_mechanics_and_map() -> None:
-    st.markdown("## 📍 Live GPS & Nearby Mechanics (With Shop Photos)")
+    st.markdown("## 📍 100% Free Live GPS & Nearby Mechanics")
 
-    # Object 1: Live GPS Permission Card
     with st.container(border=True):
         g1, g2 = st.columns([2, 1])
         with g1:
-            st.markdown("#### 🛰️ Share Live Location With Asaan Mechanic's")
-            st.caption("Click **Allow Live Location** to automatically show nearby workshops, shop photos, contact numbers, and directions.")
+            st.markdown("#### 🛰️ Share Live Location With Asaan Mechanic's (100% Free)")
+            st.caption("Click **Allow Live Location** to automatically find real nearby mechanics around you via OpenStreetMap & Google Maps—zero fees.")
             render_live_gps_button()
         with g2:
             if st.session_state.user_gps:
@@ -1764,8 +1764,7 @@ def render_mechanics_and_map() -> None:
             else:
                 st.info("GPS Not Attached Yet — Click Allow Live Location or pick a city below.")
 
-    # Filters for All Pakistan
-    fc1, fc2, fc3 = st.columns([1.3, 1.2, 1.5])
+    fc1, fc2, fc3 = st.columns([1.2, 1.1, 1.5])
     with fc1:
         provinces = [
             "All Pakistan",
@@ -1789,12 +1788,20 @@ def render_mechanics_and_map() -> None:
             placeholder="e.g., Johar Town Lahore / M-2 Bhera / Saddar Karachi",
         )
 
-    # Fetch real Google Places shops if GPS is active & API key exists, plus All-Pakistan workshops
+    # Free Google Maps Nearby Workshops + Shop Photos Button (100% Free URL)
+    st.link_button(
+        "🗺️ Open All Nearby Workshops & Shop Photos on Google Maps (Free)",
+        url=build_google_maps_free_nearby_search(st.session_state.user_gps, custom_spot),
+        type="primary",
+        use_container_width=True,
+    )
+
     shops_to_show: List[Dict[str, Any]] = []
     if st.session_state.user_gps:
         lat_u, lon_u = st.session_state.user_gps
-        live_places = fetch_real_nearby_places(lat_u, lon_u, st.session_state.vehicle_type)
-        shops_to_show.extend(live_places)
+        with st.spinner("Finding real nearby mechanics around your GPS location (Free OpenStreetMap)..."):
+            live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=10000)
+        shops_to_show.extend(live_osm_shops)
 
     for m in MECHANICS_DIRECTORY:
         if prov_opt != "All Pakistan" and m["province"] != prov_opt:
@@ -1811,15 +1818,13 @@ def render_mechanics_and_map() -> None:
     if st.session_state.user_gps:
         shops_to_show.sort(key=lambda x: x.get("distance_km", 9999))
 
-    # Interactive Map
     map_rows = [{"lat": s["lat"], "lon": s["lon"], "name": s["name"]} for s in shops_to_show]
     if st.session_state.user_gps:
         map_rows.insert(0, {"lat": st.session_state.user_gps[0], "lon": st.session_state.user_gps[1], "name": "You"})
     if map_rows:
         st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", zoom=12 if st.session_state.user_gps else 5)
 
-    # Object Cards for Each Mechanic Workshop (With Shop Photo, Contact, Directions & WhatsApp SOS)
-    st.markdown("### 🏪 Nearby Mechanic Workshops (Shop Photos, Contacts & Directions)")
+    st.markdown("### 🏪 Nearby Mechanic Workshops (Contacts, WhatsApp SOS & Directions)")
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
         if msg.get("role") == "user":
@@ -1830,7 +1835,7 @@ def render_mechanics_and_map() -> None:
         with st.container(border=True):
             c_img, c_det, c_act = st.columns([1.2, 2.0, 1.3])
             with c_img:
-                st.image(s.get("photo_url", ""), caption="Workshop Photo", use_container_width=True)
+                st.image(s.get("photo_url", ""), caption="Workshop Preview", use_container_width=True)
             with c_det:
                 dist_tag = f" • **{s['distance_km']} km away**" if "distance_km" in s else ""
                 st.markdown(f"#### {s['name']}{dist_tag}")
@@ -1855,7 +1860,13 @@ def render_mechanics_and_map() -> None:
                     st.session_state.user_gps,
                     custom_spot,
                 )
-                st.link_button(f"📞 Call {s['phone']}", url=f"tel:{s['phone'].replace('-', '')}", type="primary", use_container_width=True)
+                if s["phone"].startswith(("0", "+92", "92")):
+                    st.link_button(
+                        f"📞 Call {s['phone']}",
+                        url=f"tel:{s['phone'].replace('-', '')}",
+                        type="primary",
+                        use_container_width=True,
+                    )
                 st.link_button("📲 WhatsApp Live Location", url=wa_url, use_container_width=True)
                 st.link_button("🧭 Shop Directions (Map)", url=dir_url, use_container_width=True)
 
@@ -1866,7 +1877,7 @@ def render_mechanics_and_map() -> None:
 
 def main() -> None:
     st.set_page_config(
-        page_title="Asaan Mechanic's — Visual, Voice & GPS Vehicle Rescue",
+        page_title="Asaan Mechanic's — 100% Free Visual, Voice & GPS Vehicle Rescue",
         page_icon="🚗",
         layout="wide",
     )
