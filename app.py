@@ -1,7 +1,7 @@
 """
 Asaan Mechanic's — Object-Oriented Visual, Voice & Live GPS Vehicle Rescue App
-- Email OTP sent strictly to user's Gmail inbox (via Resend HTTPS API or Gmail SMTP; never shown on screen)
-- Reliable GPS capture via hidden HTML->Streamlit bridge + Quick Area/City selector + Nearby Mechanics below
+- Email OTP sent strictly to user's Gmail inbox (via Resend HTTPS API with User-Agent + HTTPError details)
+- Reliable GPS capture via URL sync + Quick City/Area & Manual Coordinates + Nearby Mechanics below
 - Entire app structured into clean Object Cards & Forms
 """
 
@@ -17,6 +17,7 @@ from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
+from urllib.error import HTTPError
 from urllib.parse import quote_plus
 from urllib.request import Request, urlopen
 
@@ -610,7 +611,7 @@ def _get_secret_or_env(key: str) -> str:
 def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, str]:
     """
     Sends 6-digit OTP strictly to the user's Gmail inbox (never displayed on screen).
-    1) Uses Resend HTTPS API (RESEND_API_KEY) if configured — works even when cloud blocks SMTP ports.
+    1) Uses Resend HTTPS API (RESEND_API_KEY) with browser-friendly User-Agent.
     2) Otherwise tries Gmail SMTP (SMTP_EMAIL + SMTP_APP_PASSWORD).
     """
     html_body = f"""
@@ -640,11 +641,17 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
                 headers={
                     "Authorization": f"Bearer {resend_key}",
                     "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "Mozilla/5.0 (AsaanMechanics/1.0)",
                 },
+                method="POST",
             )
             with urlopen(req, timeout=10) as resp:
                 if 200 <= resp.status < 300:
                     return True, f"Sent to {recipient_email}"
+        except HTTPError as http_err:
+            detail = http_err.read().decode("utf-8", errors="ignore")
+            return False, f"Resend error ({http_err.code}): {detail}"
         except Exception as exc:
             return False, f"Email service error: {exc}"
 
@@ -2143,7 +2150,6 @@ def render_mechanics_and_map() -> None:
     if map_rows:
         st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", zoom=12 if st.session_state.user_gps else 5)
 
-    # Nearby Mechanics Information Directly Below Location Setup
     st.markdown("### 🏪 Nearby Mechanics Information (Distance, Contact, Location & Directions)")
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
