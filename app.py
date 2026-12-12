@@ -13,6 +13,9 @@ import os
 import random
 import re
 import smtplib
+import sqlite3
+import secrets
+import time
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -46,6 +49,7 @@ TEAM_CREDITS = [
 
 QUICK_AREAS_PK: Dict[str, Tuple[float, float, str]] = {
     "Select Quick Area...": (0.0, 0.0, ""),
+    "Gujranwala (Rahwali / Chand Da Qila)": (32.1877, 74.1945, "Gujranwala, Punjab"),
     "Johar Town, Lahore": (31.4697, 74.2728, "Johar Town, Lahore"),
     "Model Town / Kalma Chowk, Lahore": (31.4826, 74.3239, "Model Town, Lahore"),
     "Gulberg / Liberty, Lahore": (31.5102, 74.3441, "Gulberg, Lahore"),
@@ -81,7 +85,7 @@ PREFERRED_VISION_MODELS = [
     "meta-llama/llama-4-scout-17b-16e-instruct",
 ]
 
-USERS_DB_PATH = Path("users_registry.json")
+USERS_DB_PATH = Path(os.environ.get("ASAN_MECHANICS_DB", "asaan_mechanics.db"))
 
 MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
     {
@@ -95,8 +99,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike"],
         "services": ["Engine Diagnostics", "Overheating & Cooling", "Battery & Electrical", "Brakes"],
         "availability": "Open Now",
-        "phone": "0300-0000102",
-        "whatsapp": "923000000102",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.7 ★ (35)",
         "lead_mechanic": "Ustad Bilal Ahmed",
         "photo_url": "https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=800&q=80",
@@ -112,8 +116,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Roadside Breakdown", "Engine Diagnostics", "Overheating", "Tyre & Battery"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000101",
-        "whatsapp": "923000000101",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.8 ★ (42)",
         "lead_mechanic": "Ustad Tariq Mahmood",
         "photo_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80",
@@ -129,8 +133,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck"],
         "services": ["Starting & Ignition", "Battery & Electrical", "Brakes", "Roadside Breakdown"],
         "availability": "Open Now",
-        "phone": "0300-0000103",
-        "whatsapp": "923000000103",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.7 ★ (31)",
         "lead_mechanic": "Ustad Kamran Bhatti",
         "photo_url": "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=800&q=80",
@@ -146,8 +150,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Engine Diagnostics", "Tyre Puncture", "Overheating", "Roadside Breakdown"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000104",
-        "whatsapp": "923000000104",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.8 ★ (38)",
         "lead_mechanic": "Ustad Irfan Qureshi",
         "photo_url": "https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80",
@@ -163,8 +167,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["AC & Cooling", "Air Brakes", "Overheating", "Roadside Breakdown"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000105",
-        "whatsapp": "923000000105",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.7 ★ (40)",
         "lead_mechanic": "Ustad Ghulam Farid",
         "photo_url": "https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80",
@@ -180,8 +184,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Air Brakes", "Engine Check", "Overheating", "Roadside Breakdown"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000106",
-        "whatsapp": "923000000106",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.8 ★ (39)",
         "lead_mechanic": "Ustad Haji Aslam",
         "photo_url": "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80",
@@ -197,8 +201,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Battery & Electrical", "Brakes", "AC & Cooling", "Roadside Breakdown"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000107",
-        "whatsapp": "923000000107",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.7 ★ (29)",
         "lead_mechanic": "Ustad Farhan Siddiqui",
         "photo_url": "https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=800&q=80",
@@ -214,8 +218,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Overheating", "Tyre Puncture", "Diesel & EFI", "Roadside Breakdown"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000108",
-        "whatsapp": "923000000108",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.6 ★ (25)",
         "lead_mechanic": "Ustad Abdul Sattar",
         "photo_url": "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=800&q=80",
@@ -231,8 +235,8 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Engine Diagnostics", "Suspension & Brakes", "Battery", "Roadside Breakdown"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000109",
-        "whatsapp": "923000000109",
+        "phone": "",
+        "whatsapp": "",
         "rating_label": "4.8 ★ (33)",
         "lead_mechanic": "Ustad Gulzar Khan",
         "photo_url": "https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80",
@@ -248,7 +252,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Engine & Diesel", "Brakes & Clutch", "Tyre & Battery", "Roadside Breakdown"],
         "availability": "Open 24 Hours",
-        "phone": "0300-0000110",
+        "phone": "",
         "whatsapp": "923000000110",
         "rating_label": "4.8 ★ (30)",
         "lead_mechanic": "Ustad Mirwais Baloch",
@@ -265,7 +269,7 @@ MECHANICS_DIRECTORY: List[Dict[str, Any]] = [
         "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
         "services": ["Hill Brakes & Clutch", "Radiator & Cooling", "Battery", "Roadside Breakdown"],
         "availability": "Open Now",
-        "phone": "0300-0000111",
+        "phone": "",
         "whatsapp": "923000000111",
         "rating_label": "4.7 ★ (24)",
         "lead_mechanic": "Ustad Karim Baig",
@@ -688,16 +692,25 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
     )
 
 
+def _init_user_db() -> None:
+    USERS_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    with sqlite3.connect(USERS_DB_PATH) as conn:
+        conn.execute("""CREATE TABLE IF NOT EXISTS users (
+            email TEXT PRIMARY KEY, name TEXT NOT NULL, provider TEXT NOT NULL,
+            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
+
+
 def load_registered_users() -> Dict[str, Dict[str, str]]:
     mem_users = st.session_state.get("memory_users", {})
     if not isinstance(mem_users, dict):
         mem_users = {}
     disk_users: Dict[str, Dict[str, str]] = {}
     try:
-        if USERS_DB_PATH.exists():
-            raw = json.loads(USERS_DB_PATH.read_text(encoding="utf-8"))
-            if isinstance(raw, dict):
-                disk_users = raw
+        _init_user_db()
+        with sqlite3.connect(USERS_DB_PATH) as conn:
+            rows = conn.execute("SELECT email, name, provider FROM users").fetchall()
+        for email, name, provider in rows:
+            disk_users[email.lower()] = {"email": email, "name": name, "provider": provider}
     except Exception:
         pass
     return {**disk_users, **mem_users}
@@ -710,13 +723,14 @@ def save_registered_user(email_key: str, profile: Dict[str, str]) -> None:
         mem_users = {}
     mem_users[clean_k] = profile
     st.session_state.memory_users = mem_users
-
-    all_users = load_registered_users()
-    all_users[clean_k] = profile
     try:
-        USERS_DB_PATH.write_text(json.dumps(all_users, indent=2, ensure_ascii=False), encoding="utf-8")
-    except Exception:
-        pass
+        _init_user_db()
+        with sqlite3.connect(USERS_DB_PATH) as conn:
+            conn.execute("""INSERT INTO users(email, name, provider) VALUES (?, ?, ?)
+                ON CONFLICT(email) DO UPDATE SET name=excluded.name, provider=excluded.provider""",
+                (clean_k, profile.get("name", "Driver"), profile.get("provider", "Verified")))
+    except Exception as exc:
+        st.warning(f"Could not persist user profile: {exc}")
 
 
 # ==============================================================================
@@ -988,7 +1002,7 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                     or tags.get("contact:phone")
                     or tags.get("mobile")
                     or tags.get("contact:mobile")
-                    or "0300-0000102"
+                    or ""
                 )
                 street = tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:city") or "Nearby Live GPS Area"
                 shop_kind = tags.get("shop", "auto_repair").replace("_", " ").title()
@@ -1078,6 +1092,9 @@ def init_state() -> None:
         "email_otp_target": "",
         "email_sent_real": False,
         "email_feedback": "",
+        "email_otp_expires_at": 0.0,
+        "email_otp_attempts": 0,
+        "email_otp_last_sent_at": 0.0,
         "page": "1. Home",
         "vehicle_type": "Car",
         "ui_language": "English",
@@ -1501,55 +1518,16 @@ def render_signin_screen() -> None:
     with col_g:
         with st.container(border=True):
             st.markdown("#### 🔵 Sign in with Google")
-            st.caption("Connect your Google account in 1 click ('Continue to Asaan Mechanic's').")
-
+            st.caption("Secure Google OpenID Connect sign-in.")
             if st.button("G   Sign in with Google", type="primary", use_container_width=True, key="btn_signin_google"):
-                oidc_ok = False
                 try:
-                    if hasattr(st, "login") and "auth" in st.secrets:
-                        oidc_ok = True
-                except Exception:
-                    oidc_ok = False
-
-                if oidc_ok:
-                    st.login("google")
-                else:
-                    st.session_state.google_chooser_open = True
-
-            if st.session_state.google_chooser_open:
-                st.info("**Google Account Permission:** Asaan Mechanic's will receive your Name, Email address, and profile picture.")
-                saved_users = [
-                    u for u in {id(v): v for v in load_registered_users().values()}.values()
-                    if isinstance(u, dict) and u.get("email")
-                ]
-                for idx, acc in enumerate(saved_users[:3]):
-                    if st.button(
-                        f"👤 {acc.get('name', 'Google User')} ({acc.get('email')}) — Continue",
-                        key=f"g_pick_{idx}",
-                        use_container_width=True,
-                    ):
-                        st.session_state.user_account = acc
-                        st.session_state.is_authenticated = True
-                        st.session_state.google_chooser_open = False
-                        st.rerun()
-
-                with st.form("google_oauth_sim_form", clear_on_submit=False):
-                    g_email_in = st.text_input("Your Google Gmail Address", placeholder="e.g., fahad@gmail.com")
-                    g_name_in = st.text_input("Display Name (Optional)", placeholder="e.g., Muhammad Fahad Usmani")
-                    g_allow = st.form_submit_button("✅ Continue to Asaan Mechanic's", type="primary", use_container_width=True)
-
-                if g_allow:
-                    g_ok = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", g_email_in.strip()))
-                    if not g_ok:
-                        st.error("Please enter a valid Gmail address.")
+                    cfg = st.secrets.get("auth", {})
+                    if not cfg or not cfg.get("client_id") or not cfg.get("client_secret"):
+                        st.error("Google OAuth is not configured. Follow the [auth] setup in README.md.")
                     else:
-                        display_n = g_name_in.strip() or g_email_in.strip().split("@")[0].replace(".", " ").title()
-                        profile = {"name": display_n, "email": g_email_in.strip(), "provider": "Google"}
-                        save_registered_user(g_email_in.strip(), profile)
-                        st.session_state.user_account = profile
-                        st.session_state.is_authenticated = True
-                        st.session_state.google_chooser_open = False
-                        st.rerun()
+                        st.login("google")
+                except Exception as exc:
+                    st.error(f"Google sign-in could not start: {exc}")
 
     with col_e:
         with st.container(border=True):
@@ -1568,36 +1546,56 @@ def render_signin_screen() -> None:
             email_valid = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
 
             if send_code_btn:
-                if not email_valid:
-                    st.error("Please enter a valid Gmail address.")
+                target = email_in.strip().lower()
+                if not email_valid or not target.endswith("@gmail.com"):
+                    st.error("Please enter a valid @gmail.com address.")
+                elif time.time() - float(st.session_state.email_otp_last_sent_at or 0) < 60:
+                    st.warning("Please wait 60 seconds before requesting another code.")
                 else:
-                    code = str(random.randint(100000, 999999))
-                    sent_real, info_msg = send_verification_email(email_in.strip(), code)
-                    st.session_state.email_otp = code
-                    st.session_state.email_otp_target = email_in.strip()
-                    st.session_state.email_sent_real = sent_real
-                    st.session_state.email_feedback = info_msg
+                    code = f"{secrets.randbelow(900000) + 100000:06d}"
+                    sent, detail = send_verification_email(target, code)
+                    st.session_state.email_sent_real = sent
+                    st.session_state.email_feedback = detail
+                    if sent:
+                        st.session_state.email_otp = code
+                        st.session_state.email_otp_target = target
+                        st.session_state.email_otp_expires_at = time.time() + 300
+                        st.session_state.email_otp_attempts = 0
+                        st.session_state.email_otp_last_sent_at = time.time()
+                    else:
+                        st.session_state.email_otp = ""
+                        st.session_state.email_otp_target = ""
+                        st.session_state.email_otp_expires_at = 0.0
 
             if st.session_state.email_feedback:
                 if st.session_state.email_sent_real:
-                    st.success(f"📧 Verification code sent to **{st.session_state.email_otp_target}**! Check your Gmail inbox (and Spam folder).")
+                    st.success(f"Code sent to {st.session_state.email_otp_target}. It expires in 5 minutes; check Inbox and Spam.")
                 else:
-                    st.warning(st.session_state.email_feedback)
+                    st.error(st.session_state.email_feedback)
 
             if verify_btn:
-                if not email_valid:
-                    st.error("Please enter a valid Gmail address.")
-                elif not st.session_state.email_otp:
-                    st.error("Click 'Send Code to Gmail' first.")
-                elif code_in.strip() != st.session_state.email_otp:
-                    st.error("Invalid 6-digit verification code.")
+                target = email_in.strip().lower()
+                if not email_valid or not target.endswith("@gmail.com"):
+                    st.error("Please enter a valid @gmail.com address.")
+                elif not st.session_state.email_otp or target != st.session_state.email_otp_target:
+                    st.error("Request a new code for this Gmail address first.")
+                elif time.time() > float(st.session_state.email_otp_expires_at or 0):
+                    st.session_state.email_otp = ""
+                    st.error("The code expired. Request a new one.")
+                elif int(st.session_state.email_otp_attempts) >= 5:
+                    st.session_state.email_otp = ""
+                    st.error("Too many incorrect attempts. Request a new code.")
+                elif not re.fullmatch(r"\\d{6}", code_in.strip()) or not secrets.compare_digest(code_in.strip(), st.session_state.email_otp):
+                    st.session_state.email_otp_attempts += 1
+                    st.error("Invalid verification code.")
                 else:
-                    display_n = email_in.strip().split("@")[0].replace(".", " ").title()
-                    profile = {"name": display_n, "email": email_in.strip(), "provider": "Gmail Verified"}
-                    save_registered_user(email_in.strip(), profile)
+                    display_n = target.split("@")[0].replace(".", " ").title()
+                    profile = {"name": display_n, "email": target, "provider": "Gmail OTP"}
+                    save_registered_user(target, profile)
                     st.session_state.user_account = profile
                     st.session_state.is_authenticated = True
                     st.session_state.email_otp = ""
+                    st.session_state.email_otp_target = ""
                     st.session_state.email_feedback = ""
                     st.rerun()
 
@@ -1848,6 +1846,7 @@ def render_diagnosis() -> None:
     lang = st.session_state.ui_language
 
     st.markdown("## 🤖 Visual & Voice AI Diagnosis")
+    st.info("AI guidance and PKR costs are estimates, not certified inspection results. For brake failure, fire/smoke, fuel leaks or overheating, stop safely and contact a qualified mechanic. Never open a hot radiator cap.")
 
     with st.container(border=True):
         st.markdown("#### 🚗 Vehicle Profile Object")
@@ -2017,11 +2016,10 @@ def render_live_gps_setup_box() -> None:
 
       const box = document.getElementById("gpsActionArea");
       if (box) {
-        const topHref = "https://rdjxtya54zw7xe7an25xdf.streamlit.app/?gps_lat=" + lat + "&gps_lon=" + lon;
         box.innerHTML =
           'GPS: <b>' + lat + ', ' + lon + '</b> — ' +
-          (updated ? 'click <b>Sync GPS</b> below or ' : '') +
-          '<a href="' + topHref + '" target="_top" style="color:#004d40;font-weight:800;text-decoration:underline;">Apply in App</a>';
+          (updated ? 'click <b>Sync Detected GPS</b> below.' :
+          'If the app URL did not update, use the manual coordinate fields below.');
       }
     }
 
