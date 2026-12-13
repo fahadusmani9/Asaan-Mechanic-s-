@@ -1,6 +1,6 @@
 """
 Asaan Mechanic's — Object-Oriented Visual, Voice & Live GPS Vehicle Rescue App
-- Email OTP sent strictly to user's Gmail inbox (via Resend HTTPS API with User-Agent + HTTPError details)
+- Email OTP via HTTPS email APIs (Brevo or Resend); SMTP fallback for local hosts
 - Reliable GPS capture via URL sync + Quick City/Area & Manual Coordinates + Nearby Mechanics below
 - Professional Location Setup UI & Strict Radius Filtering for Nearby Shops
 """
@@ -613,6 +613,11 @@ def _get_secret_or_env(key: str) -> str:
 
 
 def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, str]:
+    """Send OTP through an HTTPS email API first; SMTP is only a last resort.
+
+    Streamlit Cloud commonly blocks outbound SMTP. Configure either Brevo
+    (recommended API option) or Resend in Streamlit Secrets.
+    """
     html_body = f"""
     <div style="font-family: Arial, sans-serif; max-width: 500px; margin: auto; border: 1px solid #cde0dc; border-radius: 14px; padding: 24px; background: #f4fbf9;">
         <h2 style="color: #004d40; margin-top: 0;">🚗 Asaan Mechanic's</h2>
@@ -620,10 +625,52 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
         <div style="background: #004d40; color: #ffffff; font-size: 30px; font-weight: bold; letter-spacing: 6px; text-align: center; padding: 14px; border-radius: 10px; margin: 18px 0;">
             {otp_code}
         </div>
-        <p style="color: #3d5a56; font-size: 13px;">Enter this code on the sign-in page to continue.</p>
+        <p style="color: #3d5a56; font-size: 13px;">Enter this code on the sign-in page to continue. This code expires in 5 minutes.</p>
     </div>
     """
+    plain_body = (
+        f"Your Asaan Mechan ic's verification code is {otp_code}. "
+        "It expires in 5 minutes. If you did not request this code, ignore this email."
+    ).replace("Mechan ic's", "Mechanic's")
 
+    # 1) Brevo HTTPS API (does not use SMTP ports)
+    brevo_key = _get_secret_or_env("BREVO_API_KEY")
+    brevo_from = _get_secret_or_env("BREVO_FROM_EMAIL")
+    brevo_sender_name = _get_secret_or_env("BREVO_SENDER_NAME") or "Asaan Mechanic's"
+    if brevo_key:
+        if not brevo_from:
+            return False, "BREVO_FROM_EMAIL is missing. Add the verified sender email from your Brevo account to Streamlit Secrets."
+        try:
+            payload = json.dumps({
+                "sender": {"name": brevo_sender_name, "email": brevo_from},
+                "to": [{"email": recipient_email}],
+                "subject": f"{otp_code} — Asaan Mechanic's Verification Code",
+                "htmlContent": html_body,
+                "textContent": plain_body,
+            }).encode("utf-8")
+            req = Request(
+                "https://api.brevo.com/v3/smtp/email",
+                data=payload,
+                headers={
+                    "api-key": brevo_key,
+                    "Content-Type": "application/json",
+                    "Accept": "application/json",
+                    "User-Agent": "AsaanMechanics/1.0",
+                },
+                method="POST",
+            )
+            with urlopen(req, timeout=20) as resp:
+                response_body = resp.read().decode("utf-8", errors="ignore")
+                if 200 <= resp.status < 300:
+                    return True, f"Verification code sent to {recipient_email}."
+                return False, f"Brevo API returned HTTP {resp.status}: {response_body[:500]}"
+        except HTTPError as http_err:
+            detail = http_err.read().decode("utf-8", errors="ignore")
+            return False, f"Brevo API error ({http_err.code}): {detail[:500]}"
+        except Exception as exc:
+            return False, f"Brevo connection error: {type(exc).__name__}: {exc}"
+
+    # 2) Resend HTTPS API (requires a verified sending domain for arbitrary recipients)
     resend_key = _get_secret_or_env("RESEND_API_KEY")
     resend_from = _get_secret_or_env("RESEND_FROM") or "Asaan Mechanic's <onboarding@resend.dev>"
     if resend_key:
@@ -633,6 +680,7 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
                 "to": [recipient_email],
                 "subject": f"{otp_code} — Asaan Mechanic's Verification Code",
                 "html": html_body,
+                "text": plain_body,
             }).encode("utf-8")
             req = Request(
                 "https://api.resend.com/emails",
@@ -641,63 +689,53 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
                     "Authorization": f"Bearer {resend_key}",
                     "Content-Type": "application/json",
                     "Accept": "application/json",
-                    "User-Agent": "Mozilla/5.0 (AsaanMechanics/1.0)",
+                    "User-Agent": "AsaanMechanics/1.0",
                 },
                 method="POST",
             )
-            with urlopen(req, timeout=10) as resp:
+            with urlopen(req, timeout=20) as resp:
+                response_body = resp.read().decode("utf-8", errors="ignore")
                 if 200 <= resp.status < 300:
-                    return True, f"Sent to {recipient_email}"
+                    return True, f"Verification code sent to {recipient_email}."
+                return False, f"Resend API returned HTTP {resp.status}: {response_body[:500]}"
         except HTTPError as http_err:
             detail = http_err.read().decode("utf-8", errors="ignore")
-            return False, f"Resend error ({http_err.code}): {detail}"
+            return False, f"Resend API error ({http_err.code}): {detail[:500]}"
         except Exception as exc:
-            return False, f"Email service error: {exc}"
+            return False, f"Resend connection error: {type(exc).__name__}: {exc}"
 
+    # 3) SMTP retained only for local hosts that permit outbound SMTP.
     smtp_email = _get_secret_or_env("SMTP_EMAIL")
     smtp_pass = _get_secret_or_env("SMTP_APP_PASSWORD").replace(" ", "")
     smtp_host = _get_secret_or_env("SMTP_HOST") or "smtp.gmail.com"
-
     if smtp_email and smtp_pass:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = f"{otp_code} — Asaan Mechanic's Verification Code"
         msg["From"] = f"Asaan Mechanic's <{smtp_email}>"
         msg["To"] = recipient_email
-        msg.attach(MIMEText(f"Your Asaan Mechanic's verification code is: {otp_code}", "plain"))
+        msg.attach(MIMEText(plain_body, "plain"))
         msg.attach(MIMEText(html_body, "html"))
-
+        errors = []
         for port, use_ssl in [(465, True), (587, False)]:
             try:
                 if use_ssl:
-                    with smtplib.SMTP_SSL(smtp_host, port, timeout=6) as server:
+                    with smtplib.SMTP_SSL(smtp_host, port, timeout=8) as server:
                         server.login(smtp_email, smtp_pass)
                         server.sendmail(smtp_email, [recipient_email], msg.as_string())
                 else:
-                    with smtplib.SMTP(smtp_host, port, timeout=6) as server:
+                    with smtplib.SMTP(smtp_host, port, timeout=8) as server:
                         server.starttls()
                         server.login(smtp_email, smtp_pass)
                         server.sendmail(smtp_email, [recipient_email], msg.as_string())
-                return True, f"Sent to {recipient_email}"
-            except Exception:
-                continue
-
-        return False, (
-            "Cloud host blocked SMTP connection. Add free RESEND_API_KEY in Secrets "
-            "so the code is delivered directly to your Gmail inbox."
-        )
+                return True, f"Verification code sent to {recipient_email}."
+            except Exception as exc:
+                errors.append(f"port {port}: {type(exc).__name__}")
+        return False, "SMTP is blocked or unavailable on this host (" + ", ".join(errors) + "). Configure BREVO_API_KEY + BREVO_FROM_EMAIL, or RESEND_API_KEY + a verified sending domain."
 
     return False, (
-        "Email sender is not configured yet. Add RESEND_API_KEY (or SMTP_EMAIL + SMTP_APP_PASSWORD) "
-        "in Streamlit Secrets to send the code to your Gmail inbox."
+        "Email OTP is not configured. Add BREVO_API_KEY and BREVO_FROM_EMAIL (verified sender) "
+        "in Streamlit Secrets. Resend is also supported with RESEND_API_KEY and a verified sending domain."
     )
-
-
-def _init_user_db() -> None:
-    USERS_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    with sqlite3.connect(USERS_DB_PATH) as conn:
-        conn.execute("""CREATE TABLE IF NOT EXISTS users (
-            email TEXT PRIMARY KEY, name TEXT NOT NULL, provider TEXT NOT NULL,
-            created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
 
 
 def load_registered_users() -> Dict[str, Dict[str, str]]:
@@ -1585,7 +1623,7 @@ def render_signin_screen() -> None:
                 elif int(st.session_state.email_otp_attempts) >= 5:
                     st.session_state.email_otp = ""
                     st.error("Too many incorrect attempts. Request a new code.")
-                elif not re.fullmatch(r"\\d{6}", code_in.strip()) or not secrets.compare_digest(code_in.strip(), st.session_state.email_otp):
+                elif not re.fullmatch(r"\d{6}", code_in.strip()) or not secrets.compare_digest(code_in.strip(), st.session_state.email_otp):
                     st.session_state.email_otp_attempts += 1
                     st.error("Invalid verification code.")
                 else:
