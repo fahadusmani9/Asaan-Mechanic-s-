@@ -1284,6 +1284,55 @@ def inject_css() -> None:
             border-radius: 10px !important;
             font-weight: 600 !important;
         }}
+        /* Sidebar controls: high-contrast surfaces and readable text */
+        [data-testid="stSidebar"] [data-testid="stWidgetLabel"],
+        [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
+        [data-testid="stSidebar"] .stMarkdown p,
+        [data-testid="stSidebar"] .stCaption {{
+            color: #f4fffd !important;
+        }}
+        [data-testid="stSidebar"] input,
+        [data-testid="stSidebar"] textarea,
+        [data-testid="stSidebar"] [data-baseweb="select"] > div,
+        [data-testid="stSidebar"] [data-baseweb="input"] > div {{
+            background: #f8fffe !important;
+            color: #123b35 !important;
+            -webkit-text-fill-color: #123b35 !important;
+            border: 1px solid #a7d8d0 !important;
+            box-shadow: 0 1px 4px rgba(0,0,0,.10) !important;
+        }}
+        [data-testid="stSidebar"] input::placeholder,
+        [data-testid="stSidebar"] textarea::placeholder {{
+            color: #56736e !important;
+            -webkit-text-fill-color: #56736e !important;
+            opacity: 1 !important;
+        }}
+        [data-testid="stSidebar"] [data-baseweb="select"] *,
+        [data-testid="stSidebar"] [data-baseweb="input"] * {{
+            color: #123b35 !important;
+            -webkit-text-fill-color: #123b35 !important;
+        }}
+        /* Dropdown menu is rendered outside the sidebar in some Streamlit versions */
+        [data-baseweb="popover"], [data-baseweb="menu"],
+        [role="listbox"], [role="option"] {{
+            background-color: #f8fffe !important;
+            color: #123b35 !important;
+        }}
+        [role="option"] *, [role="listbox"] * {{
+            color: #123b35 !important;
+            -webkit-text-fill-color: #123b35 !important;
+        }}
+        [data-testid="stSidebar"] [data-testid="stForm"] {{
+            background: rgba(255,255,255,.10) !important;
+            border: 1px solid rgba(167,216,208,.55) !important;
+            border-radius: 14px !important;
+            padding: 12px !important;
+        }}
+        [data-testid="stSidebar"] [data-testid="stForm"] button {{
+            background: #f4fffd !important;
+            color: #064d42 !important;
+            border: 1px solid #a7d8d0 !important;
+        }}
 
         .block-container {{
             max-width: 1100px;
@@ -1676,8 +1725,9 @@ def render_top_nav() -> None:
     c1, c2, c3, c4 = st.columns([1.1, 1.5, 1.6, 1.1])
     with c1:
         if st.button(
-            t["nav_home"],
+            "Home",
             type="primary" if st.session_state.page == "1. Home" else "secondary",
+            icon=":material/home:",
             use_container_width=True,
             key="nav_home_btn",
         ):
@@ -1685,8 +1735,9 @@ def render_top_nav() -> None:
             st.rerun()
     with c2:
         if st.button(
-            t["nav_diag"],
+            "Visual & Voice AI",
             type="primary" if st.session_state.page == "2. AI Vehicle Diagnosis" else "secondary",
+            icon=":material/auto_awesome:",
             use_container_width=True,
             key="nav_diag_btn",
         ):
@@ -1694,8 +1745,9 @@ def render_top_nav() -> None:
             st.rerun()
     with c3:
         if st.button(
-            t["nav_map"],
+            "Live GPS & Nearby Shops",
             type="primary" if st.session_state.page == "3. Find Mechanics & Map" else "secondary",
+            icon=":material/location_on:",
             use_container_width=True,
             key="nav_map_btn",
         ):
@@ -1810,21 +1862,21 @@ def render_home() -> None:
     o1, o2, o3 = st.columns(3)
     with o1:
         with st.container(border=True):
-            st.markdown("#### 📸 Image + Short Theory")
+            st.markdown("#### :material/photo_camera: Image + Short Theory")
             st.caption("Visual diagram on top with easy theory & steps below.")
             if st.button("Open Visual Diagnosis", type="primary", use_container_width=True, key="home_obj_photo"):
                 st.session_state.page = "2. AI Vehicle Diagnosis"
                 st.rerun()
     with o2:
         with st.container(border=True):
-            st.markdown("#### 🎤 Voice & Chat Form")
+            st.markdown("#### :material/graphic_eq: Voice & Chat Form")
             st.caption("Speak or type in English, Roman Urdu, or Urdu.")
             if st.button("Speak Issue Now", type="primary", use_container_width=True, key="home_obj_voice"):
                 st.session_state.page = "2. AI Vehicle Diagnosis"
                 st.rerun()
     with o3:
         with st.container(border=True):
-            st.markdown("#### 📍 Live GPS & Nearby Shops")
+            st.markdown("#### :material/location_on: Live GPS & Nearby Shops")
             st.caption("Access location → see nearby mechanics & info below.")
             if st.button("Find Nearby Mechanics", type="primary", use_container_width=True, key="home_obj_gps"):
                 st.session_state.page = "3. Find Mechanics & Map"
@@ -1883,7 +1935,7 @@ def send_diagnosis_message(text_to_send: str) -> None:
 def render_diagnosis() -> None:
     lang = st.session_state.ui_language
 
-    st.markdown("## 🤖 Visual & Voice AI Diagnosis")
+    st.markdown("## :material/auto_awesome: Visual & Voice AI Diagnosis")
     st.info("AI guidance and PKR costs are estimates, not certified inspection results. For brake failure, fire/smoke, fuel leaks or overheating, stop safely and contact a qualified mechanic. Never open a hot radiator cap.")
 
     with st.container(border=True):
