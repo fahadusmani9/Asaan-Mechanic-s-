@@ -7,6 +7,7 @@ Asaan Mechanic's — Object-Oriented Visual, Voice & Live GPS Vehicle Rescue App
 
 import base64
 import json
+import logging
 import math
 import mimetypes
 import os
@@ -28,6 +29,8 @@ import pandas as pd
 import streamlit as st
 import streamlit.components.v1 as components
 from groq import Groq
+
+logger = logging.getLogger(__name__)
 
 
 # ==============================================================================
@@ -295,43 +298,43 @@ QUICK_CHIPS_UR = [
 TEXTS: Dict[str, Dict[str, str]] = {
     "English": {
         "tagline": "100% Free Visual, Voice & Live GPS Vehicle Rescue Across Pakistan",
-        "nav_home": "🏠 Home",
-        "nav_diag": "🤖 Visual & Voice AI",
-        "nav_map": "📍 Live GPS & Nearby Shops",
+        "nav_home": "Home",
+        "nav_diag": "Check a breakdown",
+        "nav_map": "Find a workshop",
         "signin_title": "Sign In to Asaan Mechanic's",
         "signin_sub": "Choose Google 1-Click Sign-In or receive your 6-digit verification code in your Gmail inbox.",
-        "hero_badge": "100% Free All-Pakistan GPS, Voice & Visual AI",
-        "hero_desc": "Snap a photo, speak into the mic, or type in easy English, Roman Urdu, or Urdu—get an image on top with short theory below and nearby mechanics right below.",
+        "hero_badge": "Roadside help in Pakistan",
+        "hero_desc": "Get guidance on a breakdown and find nearby workshops. Use a photo, voice note or text in English, Roman Urdu or Urdu.",
         "team_title": "Created by / Project Team",
     },
     "Roman Urdu": {
         "tagline": "Poore Pakistan mein 100% Free Tasveer, Voice aur Live GPS Mechanic Madad",
-        "nav_home": "🏠 Home",
-        "nav_diag": "🤖 Visual & Voice AI",
-        "nav_map": "📍 Live GPS & Nearby Shops",
+        "nav_home": "Home",
+        "nav_diag": "Gaari ka masla check karein",
+        "nav_map": "Workshop dhoondein",
         "signin_title": "Asaan Mechanic's mein Sign In karein",
         "signin_sub": "Google se 1-click sign in karein ya apne Gmail inbox mein 6-digit code mangwayein.",
-        "hero_badge": "100% Free All-Pakistan GPS, Voice & Visual AI",
-        "hero_desc": "Photo lein, mic mein bolein, ya easy English / Roman Urdu / Urdu mein likhein—upar image aur neeche asan theory ke sath qareebi mechanics ki detail lein.",
+        "hero_badge": "Pakistan mein roadside madad",
+        "hero_desc": "Gaari ka masla batayein aur qareebi workshop dhoondein. Photo, voice note ya text bhejein.",
         "team_title": "Created by / Project Team",
     },
     "اردو (Urdu)": {
         "tagline": "پورے پاکستان میں 100% مفت تصویر، آواز اور لائیو جی پی ایس مکینک مدد",
-        "nav_home": "🏠 ہوم",
-        "nav_diag": "🤖 تصویر اور آواز اے آئی",
-        "nav_map": "📍 لائیو جی پی ایس اور مکینکس",
+        "nav_home": "ہوم",
+        "nav_diag": "گاڑی کا مسئلہ چیک کریں",
+        "nav_map": "ورکشاپ تلاش کریں",
         "signin_title": "Asaan Mechanic's میں سائن اِن کریں",
         "signin_sub": "گوگل ون کلک سائن اِن منتخب کریں یا اپنے جی میل ان باکس میں 6 ہندسوں کا کوڈ حاصل کریں۔",
-        "hero_badge": "پورے پاکستان کا 100% مفت جی پی ایس، وائس اور تصویری اے آئی",
-        "hero_desc": "تصویر کھینچیں، مائیک میں بولیں یا آسان الفاظ میں لکھیں—اوپر تصویر اور نیچے مختصر تھیوری کے ساتھ حل اور نیچے قریبی مکینکس کی معلومات حاصل کریں۔",
+        "hero_badge": "پاکستان میں سڑک پر گاڑی کی مدد",
+        "hero_desc": "گاڑی کا مسئلہ بتائیں اور قریبی ورکشاپ تلاش کریں۔ تصویر، آواز یا تحریر استعمال کریں۔",
         "team_title": "تخلیق کار / پروجیکٹ ٹیم",
     },
 }
 
 ROMAN_URDU_WORDS = {
     "gari", "gaari", "batao", "kyun", "kya", "hai", "hain", "nhi", "nahi",
-    "garam", "ho", "rahi", "raha", "tyre", "puncture", "brake", "break",
-    "awaz", "aa", "rhi", "rha", "start", "battery", "pani", "oil", "kaam",
+    "garam", "ho", "rahi", "raha",
+    "awaz", "aa", "rhi", "rha", "pani", "kaam",
     "masla", "mushkil", "neeche", "upar", "aasan", "bhasha", "zaban",
 }
 
@@ -581,7 +584,7 @@ def render_visual_repair_diagram(category: str, lang_mode: str = "English") -> N
         """,
         unsafe_allow_html=True,
     )
-    st.caption(f"💰 {item['cost']}")
+    st.caption("For a current price, ask the workshop for a quote before approving work.")
 
 
 # ==============================================================================
@@ -633,7 +636,7 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
             payload = json.dumps({
                 "sender": {"name": brevo_sender_name, "email": brevo_from},
                 "to": [{"email": recipient_email}],
-                "subject": f"{otp_code} — Asaan Mechanic's Verification Code",
+                "subject": "Asaan Mechanic's verification code",
                 "htmlContent": html_body,
                 "textContent": plain_body,
             }).encode("utf-8")
@@ -667,7 +670,7 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
             payload = json.dumps({
                 "from": resend_from,
                 "to": [recipient_email],
-                "subject": f"{otp_code} — Asaan Mechanic's Verification Code",
+                "subject": "Asaan Mechanic's verification code",
                 "html": html_body,
                 "text": plain_body,
             }).encode("utf-8")
@@ -699,7 +702,7 @@ def send_verification_email(recipient_email: str, otp_code: str) -> Tuple[bool, 
     smtp_host = _get_secret_or_env("SMTP_HOST") or "smtp.gmail.com"
     if smtp_email and smtp_pass:
         msg = MIMEMultipart("alternative")
-        msg["Subject"] = f"{otp_code} — Asaan Mechanic's Verification Code"
+        msg["Subject"] = "Asaan Mechanic's verification code"
         msg["From"] = f"Asaan Mechanic's <{smtp_email}>"
         msg["To"] = recipient_email
         msg.attach(MIMEText(plain_body, "plain"))
@@ -772,11 +775,11 @@ STRICT LANGUAGE RULES:
 2. If the user writes in Urdu script (like "گاڑی گرم ہو رہی ہے"), reply in EASY URDU SCRIPT.
 3. If the user writes in English, reply in EASY, SIMPLE ENGLISH.
 4. Always use 4 short parts:
-   - Status: [Safe to Drive / Drive Slowly / STOP Now]
+   - Status: [Stop Safely / Needs Inspection / Not Enough Information]. Never certify that a vehicle is safe to drive.
    - Likely Reason: 1–2 easy bullet points.
    - Easy Check Steps: 3 short steps.
    - Quick Question: 1 short question.
-5. Safety first: If brakes, overheating, fire/smoke, or fuel leak is mentioned, tell them to pull over safely with hazard lights on and never open a hot radiator cap.
+5. Do not invent repair prices, opening hours, or workshop details. Safety first: If brakes, overheating, fire/smoke, or fuel leak is mentioned, tell them to pull over safely with hazard lights on and never open a hot radiator cap.
 """
 
 
@@ -815,7 +818,9 @@ def get_available_groq_models(client: Groq, preferred: List[str], vision_only: b
 def transcribe_voice_with_groq(audio_bytes: bytes, file_name: str = "voice.wav") -> Tuple[Optional[str], Optional[str]]:
     api_key = get_api_key()
     if not api_key:
-        return None, "Add free GROQ_API_KEY in Secrets to enable Voice Mic."
+        return None, "Voice checks are temporarily unavailable. You can still find a workshop."
+    if not audio_bytes or len(audio_bytes) > 10_000_000:
+        return None, "Record a shorter voice note (up to 10 MB) and try again."
     try:
         client = Groq(api_key=api_key)
         transcription = client.audio.transcriptions.create(
@@ -827,7 +832,8 @@ def transcribe_voice_with_groq(audio_bytes: bytes, file_name: str = "voice.wav")
         text = getattr(transcription, "text", "").strip()
         return (text, None) if text else (None, "Could not hear speech clearly. Please try again.")
     except Exception as exc:
-        return None, f"Voice error: {exc}"
+        logger.warning("Voice transcription failed: %s", type(exc).__name__)
+        return None, "Could not transcribe that recording. Type the issue or try a shorter recording."
 
 
 def _format_final_reply(raw_reply: str) -> Tuple[str, bool]:
@@ -847,7 +853,7 @@ def call_groq_assistant(
     reply_lang = detect_reply_language(language, user_message)
     api_key = get_api_key()
     if not api_key:
-        return "**Status:** Add `GROQ_API_KEY` in Secrets.", True
+        return "**Status:** AI checks are unavailable right now. You can still find a nearby workshop.", True
 
     context_block = (
         f"Vehicle: {vehicle_type} ({make_model_year.strip() or 'General'}) | "
@@ -890,7 +896,8 @@ def call_groq_assistant(
             break
 
     if last_error is not None or not raw_reply:
-        return f"**Status:** Please try again ({last_error})", True
+        logger.warning("Text diagnosis failed: %s", type(last_error).__name__)
+        return "**Status:** Could not complete the check. Try again shortly, or find a nearby workshop.", True
     return _format_final_reply(raw_reply)
 
 
@@ -906,7 +913,9 @@ def analyze_vehicle_photo_with_groq(
     reply_lang = detect_reply_language(language, user_note)
     api_key = get_api_key()
     if not api_key:
-        return "**Status:** Add `GROQ_API_KEY` in Secrets to scan photos.", True
+        return "**Status:** Photo checks are unavailable right now. You can still find a nearby workshop.", True
+    if not image_bytes or len(image_bytes) > 4_000_000:
+        return "**Status:** Choose a photo smaller than 4 MB.", False
 
     safe_mime = mime_type if mime_type and mime_type.startswith("image/") else "image/jpeg"
     b64_data = base64.b64encode(image_bytes).decode("utf-8")
@@ -952,7 +961,8 @@ def analyze_vehicle_photo_with_groq(
             break
 
     if last_error is not None or not raw_reply:
-        return f"**Status:** Please try photo again ({last_error})", True
+        logger.warning("Photo diagnosis failed: %s", type(last_error).__name__)
+        return "**Status:** Could not check that photo. Try a clearer image or describe the issue in text.", True
     return _format_final_reply(raw_reply)
 
 
@@ -966,16 +976,17 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     dp = math.radians(lat2 - lat1)
     dl = math.radians(lon2 - lon1)
     a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
-    return round(2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a)), 1)
+    a = min(1.0, max(0.0, a))
+    return 2 * r * math.atan2(math.sqrt(a), math.sqrt(1 - a))
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 12000) -> List[Dict[str, Any]]:
+def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 12000) -> Optional[List[Dict[str, Any]]]:
     overpass_query = f"""
     [out:json][timeout:12];
     (
-      node["shop"~"car_repair|motorcycle_repair|tyres|car_parts"](around:{radius_m},{lat},{lon});
-      way["shop"~"car_repair|motorcycle_repair|tyres|car_parts"](around:{radius_m},{lat},{lon});
+      node["shop"~"^(car_repair|motorcycle_repair|tyres)$"](around:{radius_m},{lat},{lon});
+      way["shop"~"^(car_repair|motorcycle_repair|tyres)$"](around:{radius_m},{lat},{lon});
       node["craft"="car_repair"](around:{radius_m},{lat},{lon});
     );
     out center 15;
@@ -1045,20 +1056,19 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                     "distance_km": haversine_km(lat, lon, s_lat_f, s_lon_f),
                     "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
                     "services": [shop_kind, "Roadside & Workshop Repair"],
-                    "availability": tags.get("opening_hours", "Open Now"),
+                    "availability": tags.get("opening_hours", "Hours not listed"),
                     "phone": phone_raw,
-                    "whatsapp": re.sub(r"\D", "", phone_raw),
-                    "rating_label": "Live Map Verified",
+                    "whatsapp": re.sub(r"[^\d]", "", str(tags.get("contact:whatsapp") or tags.get("whatsapp") or "")),
+                    "rating_label": "OpenStreetMap listing",
                     "lead_mechanic": f"{shop_kind} Specialist",
                     "photo_url": default_photos[idx % len(default_photos)],
                 })
 
-            if shops:
-                return sorted(shops, key=lambda x: x["distance_km"])
+            return sorted(shops, key=lambda x: x["distance_km"])
         except Exception:
             continue
 
-    return []
+    return None
 
 
 def build_google_maps_directions_url(
@@ -1079,7 +1089,7 @@ def build_google_maps_directions_url(
 def build_google_maps_free_nearby_search(origin_coords: Optional[Tuple[float, float]], custom_spot: str) -> str:
     if origin_coords:
         return f"https://www.google.com/maps/search/car+bike+mechanic+workshop/@{origin_coords[0]},{origin_coords[1]},14z"
-    q = f"car bike mechanic workshop near {custom_spot.strip() or 'Johar Town Lahore Pakistan'}"
+    q = f"car bike mechanic workshop near {custom_spot.strip() or 'me'}"
     return f"https://www.google.com/maps/search/?api=1&query={quote_plus(q)}"
 
 
@@ -1109,9 +1119,17 @@ def build_whatsapp_sos_url(
 # 7. SESSION STATE, WHATSAPP CHAT BUBBLES & PROFESSIONAL CSS
 # ==============================================================================
 
+def parse_coordinates(lat: str, lon: str) -> Tuple[float, float]:
+    point = (float(lat), float(lon))
+    if not (-90 <= point[0] <= 90 and -180 <= point[1] <= 180):
+        raise ValueError("Latitude must be −90 to 90 and longitude −180 to 180.")
+    return point
+
+
 def init_state() -> None:
     defaults: Dict[str, Any] = {
         "is_authenticated": False,
+        "demo_mode": False,
         "google_chooser_open": False,
         "user_account": {"name": "", "email": "", "provider": "Google"},
         "memory_users": {},
@@ -1144,9 +1162,7 @@ def init_state() -> None:
     try:
         qp = st.query_params
         if "gps_lat" in qp and "gps_lon" in qp:
-            lat_v = float(qp["gps_lat"])
-            lon_v = float(qp["gps_lon"])
-            st.session_state.user_gps = (lat_v, lon_v)
+            st.session_state.user_gps = parse_coordinates(qp["gps_lat"], qp["gps_lon"])
             st.session_state.gps_label = "Live Browser GPS"
             st.session_state.page = "3. Find Mechanics & Map"
     except Exception:
@@ -1202,8 +1218,6 @@ def render_whatsapp_chat_bubble(role: str, content: str) -> None:
 
 
 def inject_css() -> None:
-    bg_image_url = "https://images.unsplash.com/photo-1486262715619-67b85e0b08d3?auto=format&fit=crop&w=1920&q=80"
-
     st.markdown(
         f"""
         <style>
@@ -1214,13 +1228,7 @@ def inject_css() -> None:
         }}
 
         [data-testid="stAppViewContainer"] {{
-            background-image:
-                linear-gradient(180deg, rgba(236, 246, 244, 0.89) 0%, rgba(245, 250, 249, 0.92) 50%, rgba(234, 245, 243, 0.90) 100%),
-                url("{bg_image_url}");
-            background-size: cover;
-            background-position: center center;
-            background-attachment: fixed;
-            background-repeat: no-repeat;
+            background: radial-gradient(ellipse at top right, #dceddf, #f5f8f4 55%);
             color: #0b2e2a;
         }}
         [data-testid="stHeader"] {{
@@ -1547,6 +1555,23 @@ def inject_css() -> None:
             font-size: 1.16rem;
             line-height: 2.15;
         }}
+
+        .brand-title-bar {{
+            padding: clamp(1.3rem, 4vw, 3.25rem);
+            border-radius: 22px;
+            background: linear-gradient(135deg, #092c27, #12614e);
+        }}
+        .brand-title-bar h1 {{font-size: clamp(1.7rem, 6vw, 3.4rem); letter-spacing: -.045em;}}
+        .hero-copy {{color: #d3ece0; max-width: 52ch; margin: .6rem 0 0; line-height: 1.55;}}
+        .brand-pill {{color: #fff1cc; border-color: #c4ab70;}}
+        .demo-label {{background: #fff1cc; color: #674a09; padding: .65rem 1rem; border-radius: 10px;}}
+        [data-testid="stHorizontalBlock"] > div {{ min-width: 0; }}
+        @media (max-width: 640px) {{
+            .block-container {{padding-left: .9rem; padding-right: .9rem;}}
+            [data-testid="stHorizontalBlock"] {{flex-wrap: wrap; gap: .6rem;}}
+            [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{flex: 1 1 100% !important; width: 100% !important;}}
+            .wa-bubble {{max-width: 94%; overflow-wrap: anywhere;}}
+        }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -1595,6 +1620,13 @@ def render_signin_screen() -> None:
         unsafe_allow_html=True,
     )
 
+    if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
+        "Open hackathon demo", type="primary", key="enter_demo"
+    ):
+        st.session_state.demo_mode = True
+        st.session_state.page = "1. Home"
+        st.rerun()
+
     col_g, col_e = st.columns(2)
 
     with col_g:
@@ -1604,12 +1636,15 @@ def render_signin_screen() -> None:
             if st.button("G   Sign in with Google", type="primary", use_container_width=True, key="btn_signin_google"):
                 try:
                     cfg = st.secrets.get("auth", {})
-                    if not cfg or not cfg.get("client_id") or not cfg.get("client_secret"):
-                        st.error("Google OAuth is not configured. Follow the [auth] setup in README.md.")
-                    else:
+                    if cfg.get("google", {}).get("client_id"):
                         st.login("google")
+                    elif cfg.get("client_id"):
+                        st.login()
+                    else:
+                        st.error("Google sign-in is not configured. Try the email option.")
                 except Exception as exc:
-                    st.error(f"Google sign-in could not start: {exc}")
+                    logger.warning("Google sign-in unavailable: %s", type(exc).__name__)
+                    st.error("Google sign-in could not start. Try again or use the email option.")
 
     with col_e:
         with st.container(border=True):
@@ -1618,7 +1653,7 @@ def render_signin_screen() -> None:
 
             with st.form("email_signin_form", clear_on_submit=False):
                 email_in = st.text_input("Your Gmail Address", placeholder="e.g., name@gmail.com")
-                code_in = st.text_input("6-Digit Code From Gmail", max_chars=6, placeholder="Enter code received in Gmail")
+                code_in = st.text_input("6-Digit Code From Gmail", max_chars=6, type="password", placeholder="Enter code received in Gmail")
                 b1, b2 = st.columns(2)
                 with b1:
                     send_code_btn = st.form_submit_button("📧 Send Code to Gmail", use_container_width=True)
@@ -1637,13 +1672,15 @@ def render_signin_screen() -> None:
                     code = f"{secrets.randbelow(900000) + 100000:06d}"
                     sent, detail = send_verification_email(target, code)
                     st.session_state.email_sent_real = sent
-                    st.session_state.email_feedback = detail
+                    st.session_state.email_feedback = "" if sent else "We could not send a verification code right now. Try again later."
+                    if not sent:
+                        logger.warning("Email verification delivery did not succeed")
+                    st.session_state.email_otp_last_sent_at = time.time()
                     if sent:
                         st.session_state.email_otp = code
                         st.session_state.email_otp_target = target
                         st.session_state.email_otp_expires_at = time.time() + 300
                         st.session_state.email_otp_attempts = 0
-                        st.session_state.email_otp_last_sent_at = time.time()
                     else:
                         st.session_state.email_otp = ""
                         st.session_state.email_otp_target = ""
@@ -1693,11 +1730,10 @@ def render_top_nav() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
 
-    st.markdown('<div class="top-nav-shell">', unsafe_allow_html=True)
     c1, c2, c3, c4 = st.columns([1.1, 1.5, 1.6, 1.1])
     with c1:
         if st.button(
-            "Home",
+            t["nav_home"],
             type="primary" if st.session_state.page == "1. Home" else "secondary",
             icon=":material/home:",
             use_container_width=True,
@@ -1707,7 +1743,7 @@ def render_top_nav() -> None:
             st.rerun()
     with c2:
         if st.button(
-            "Visual & Voice AI",
+            t["nav_diag"],
             type="primary" if st.session_state.page == "2. AI Vehicle Diagnosis" else "secondary",
             icon=":material/auto_awesome:",
             use_container_width=True,
@@ -1717,7 +1753,7 @@ def render_top_nav() -> None:
             st.rerun()
     with c3:
         if st.button(
-            "Live GPS & Nearby Shops",
+            t["nav_map"],
             type="primary" if st.session_state.page == "3. Find Mechanics & Map" else "secondary",
             icon=":material/location_on:",
             use_container_width=True,
@@ -1736,7 +1772,13 @@ def render_top_nav() -> None:
         if selected_l != lang:
             st.session_state.ui_language = selected_l
             st.rerun()
-    st.markdown("</div>", unsafe_allow_html=True)
+
+
+def reset_driver_session() -> None:
+    language = st.session_state.get("ui_language", "English")
+    st.session_state.clear()
+    st.session_state.ui_language = language
+    st.query_params.clear()
 
 
 def render_sidebar() -> None:
@@ -1755,15 +1797,12 @@ def render_sidebar() -> None:
             f"🔐 `{acct.get('provider', 'Verified')}`"
         )
         if st.button("🚪 Sign Out", use_container_width=True, key="sb_logout_btn"):
-            st.session_state.is_authenticated = False
-            st.session_state.email_otp = ""
-            st.session_state.email_feedback = ""
-            st.session_state.google_chooser_open = False
+            reset_driver_session()
             try:
-                if hasattr(st, "logout"):
+                if getattr(st.user, "is_logged_in", False):
                     st.logout()
             except Exception:
-                pass
+                logger.warning("Identity provider sign-out could not complete")
             st.rerun()
 
         st.divider()
@@ -1819,38 +1858,27 @@ def render_home() -> None:
 
     st.markdown(
         f"""
-        <div class="brand-title-bar">
-            <h1>🚗 Asaan Mechanic's</h1>
+        <div class="brand-title-bar"><div dir="{'rtl' if is_urdu else 'ltr'}">
             <span class="brand-pill">{t['hero_badge']}</span>
-        </div>
-        <div class="obj-card"{rtl_attr}>
-            <div class="obj-title">{t['tagline']}</div>
-            <p class="obj-sub">{t['hero_desc']}</p>
-        </div>
+            <h1>Asaan Mechanic's</h1>
+            <p class="hero-copy">{t['hero_desc']}</p>
+        </div></div>
         """,
         unsafe_allow_html=True,
     )
-
-    o1, o2, o3 = st.columns(3)
+    o1, o2 = st.columns(2)
     with o1:
         with st.container(border=True):
-            st.markdown("#### :material/photo_camera: Image + Short Theory")
-            st.caption("Visual diagram on top with easy theory & steps below.")
-            if st.button("Open Visual Diagnosis", type="primary", use_container_width=True, key="home_obj_photo"):
+            st.markdown("#### :material/auto_awesome: Check a breakdown")
+            st.caption("Describe the problem, upload a photo, or record a voice note.")
+            if st.button("Start a breakdown check", type="primary", use_container_width=True, key="home_obj_photo"):
                 st.session_state.page = "2. AI Vehicle Diagnosis"
                 st.rerun()
     with o2:
         with st.container(border=True):
-            st.markdown("#### :material/graphic_eq: Voice & Chat Form")
-            st.caption("Speak or type in English, Roman Urdu, or Urdu.")
-            if st.button("Speak Issue Now", type="primary", use_container_width=True, key="home_obj_voice"):
-                st.session_state.page = "2. AI Vehicle Diagnosis"
-                st.rerun()
-    with o3:
-        with st.container(border=True):
-            st.markdown("#### :material/location_on: Live GPS & Nearby Shops")
-            st.caption("Access location → see nearby mechanics & info below.")
-            if st.button("Find Nearby Mechanics", type="primary", use_container_width=True, key="home_obj_gps"):
+            st.markdown("#### :material/location_on: Find a workshop")
+            st.caption("Use your location or choose a city to search within your distance limit.")
+            if st.button("Find nearby workshops", use_container_width=True, key="home_obj_gps"):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
 
@@ -1884,11 +1912,31 @@ def send_diagnosis_message(text_to_send: str) -> None:
 def render_diagnosis() -> None:
     lang = st.session_state.ui_language
 
-    st.markdown("## :material/auto_awesome: Visual & Voice AI Diagnosis")
-    st.info("AI guidance and PKR costs are estimates, not certified inspection results. For brake failure, fire/smoke, fuel leaks or overheating, stop safely and contact a qualified mechanic. Never open a hot radiator cap.")
+    st.markdown("## Check a breakdown")
+    if st.session_state.demo_mode:
+        st.caption("This walkthrough uses a sample symptom. No vehicle data is sent.")
+        if st.button("Show example: engine overheating", type="primary", key="demo_check"):
+            st.session_state.last_visual_category = "overheating"
+            st.session_state.chat_history = [
+                {"role": "user", "content": "My engine temperature warning came on."},
+                {"role": "assistant", "content": "Pull over safely, switch off the engine, and turn on hazard lights. Do not open a hot radiator cap. Arrange professional help before driving again."},
+            ]
+        if st.session_state.chat_history:
+            for turn in st.session_state.chat_history:
+                render_whatsapp_chat_bubble(turn["role"], turn["content"])
+            if st.button("Find a sample workshop", key="demo_find"):
+                st.session_state.page = "3. Find Mechanics & Map"
+                st.rerun()
+        return
+    st.caption("Describe what happened. You can type, upload a photo, or record a voice note.")
+    st.warning("If you notice brake failure, smoke, a fuel leak or overheating, stop safely and get professional help. Never open a hot radiator cap.")
+    if get_api_key() is None:
+        st.info("AI checks are not available in this deployment. Workshop search still works.")
+    else:
+        st.caption("Submitted text, photos and audio are sent to our AI provider. Leave out license plates, faces and contact details.")
 
     with st.container(border=True):
-        st.markdown("#### 🚗 Vehicle Profile Object")
+        st.markdown("#### Your vehicle")
         v1, v2, v3 = st.columns([1.2, 1.4, 1.1])
         with v1:
             st.session_state.vehicle_type = st.selectbox(
@@ -1909,8 +1957,52 @@ def render_diagnosis() -> None:
                 index=FUEL_TYPES.index(st.session_state.fuel_type),
             )
 
-    with st.container(border=True):
-        st.markdown("#### 📸 1. Photo Diagnosis Form (Image on Top + Theory Below)")
+    with st.form("text_chat_form", clear_on_submit=True):
+        tc_in, tc_btn = st.columns([4.2, 1.1])
+        with tc_in:
+            typed_msg = st.text_input(
+                "Ask AI",
+                label_visibility="collapsed",
+                max_chars=1000,
+                placeholder="Type in Easy English, Roman Urdu, or Urdu (e.g., gari garam ho rahi hai / brake soft hai)...",
+            )
+        with tc_btn:
+            send_txt_btn = st.form_submit_button("Check symptoms", type="primary", use_container_width=True, disabled=get_api_key() is None)
+
+    if send_txt_btn and typed_msg and typed_msg.strip():
+        with st.spinner("Analyzing..."):
+            send_diagnosis_message(typed_msg.strip())
+        st.rerun()
+
+    if st.session_state.chat_history:
+        last_user_text = ""
+        for t_item in reversed(st.session_state.chat_history):
+            if t_item.get("role") == "user":
+                last_user_text = t_item.get("content", "")
+                break
+        diag_lang_mode = detect_reply_language(lang, last_user_text)
+
+        with st.container(border=True):
+            st.markdown("#### Check results")
+            for turn in st.session_state.chat_history:
+                render_whatsapp_chat_bubble(turn.get("role", "assistant"), turn.get("content", ""))
+
+        if not st.session_state.escalate_needed:
+            with st.expander("Illustrated explanation"):
+                render_visual_repair_diagram(st.session_state.last_visual_category, lang_mode=diag_lang_mode)
+        b_c1, b_c2 = st.columns(2)
+        with b_c1:
+            if st.button("🔄 New Check", use_container_width=True):
+                st.session_state.chat_history = []
+                st.session_state.escalate_needed = False
+                st.rerun()
+        with b_c2:
+            if st.button("Find a nearby workshop", type="primary", use_container_width=True):
+                st.session_state.page = "3. Find Mechanics & Map"
+                st.rerun()
+
+
+    with st.expander("Check a photo"):
         with st.form("photo_diagnosis_form", clear_on_submit=False):
             pc1, pc2 = st.columns(2)
             with pc1:
@@ -1918,7 +2010,7 @@ def render_diagnosis() -> None:
             with pc2:
                 cam_img = st.camera_input("Camera Photo", key="vis_cam")
             p_note = st.text_input("Short Note (Optional)", placeholder="e.g., gari garam ho rahi / tyre cut", key="vis_note")
-            analyze_sub = st.form_submit_button("🚀 Analyze Photo & Show Image + Theory", type="primary", use_container_width=True)
+            analyze_sub = st.form_submit_button("Check photo", type="primary", use_container_width=True, disabled=get_api_key() is None)
 
         active_img = cam_img if cam_img is not None else up_img
         if active_img is not None:
@@ -1948,13 +2040,12 @@ def render_diagnosis() -> None:
                     st.session_state.escalate_needed = True
                 st.rerun()
 
-    with st.container(border=True):
-        st.markdown("#### 🎤 2. Voice & Quick Issue Form (English / Roman Urdu / Urdu)")
+    with st.expander("Voice notes and common symptoms"):
         vc1, vc2 = st.columns([1.4, 1.6])
         with vc1:
             audio_val = st.audio_input("🎤 Tap Mic to Record Issue", key="voice_mic_input")
             if audio_val is not None:
-                if st.button("🗣️ Send Voice to AI", type="primary", use_container_width=True, key="send_voice_btn"):
+                if st.button("🗣️ Send Voice to AI", type="primary", use_container_width=True, key="send_voice_btn", disabled=get_api_key() is None):
                     with st.spinner("Listening & transcribing voice..."):
                         spoken_text, v_err = transcribe_voice_with_groq(
                             audio_val.getvalue(),
@@ -1977,54 +2068,10 @@ def render_diagnosis() -> None:
             for idx, ch in enumerate(chips):
                 target_col = cc1 if idx % 2 == 0 else cc2
                 with target_col:
-                    if st.button(ch["label"], key=f"chip_{idx}", use_container_width=True):
+                    if st.button(ch["label"], key=f"chip_{idx}", use_container_width=True, disabled=get_api_key() is None):
                         with st.spinner("Checking..."):
                             send_diagnosis_message(ch["prompt"])
                         st.rerun()
-
-    if st.session_state.chat_history:
-        last_user_text = ""
-        for t_item in reversed(st.session_state.chat_history):
-            if t_item.get("role") == "user":
-                last_user_text = t_item.get("content", "")
-                break
-        diag_lang_mode = detect_reply_language(lang, last_user_text)
-
-        with st.container(border=True):
-            render_visual_repair_diagram(st.session_state.last_visual_category, lang_mode=diag_lang_mode)
-
-        with st.container(border=True):
-            st.markdown("#### 💬 Chat (User Right • AI Left)")
-            for turn in st.session_state.chat_history:
-                render_whatsapp_chat_bubble(turn.get("role", "assistant"), turn.get("content", ""))
-
-        b_c1, b_c2 = st.columns(2)
-        with b_c1:
-            if st.button("🔄 New Check", use_container_width=True):
-                st.session_state.chat_history = []
-                st.session_state.escalate_needed = False
-                st.rerun()
-        with b_c2:
-            if st.button("📍 Could Not Solve? Find Nearby Mechanic", type="primary", use_container_width=True):
-                st.session_state.page = "3. Find Mechanics & Map"
-                st.rerun()
-
-    with st.form("text_chat_form", clear_on_submit=True):
-        tc_in, tc_btn = st.columns([4.2, 1.1])
-        with tc_in:
-            typed_msg = st.text_input(
-                "Ask AI",
-                label_visibility="collapsed",
-                placeholder="Type in Easy English, Roman Urdu, or Urdu (e.g., gari garam ho rahi hai / brake soft hai)...",
-            )
-        with tc_btn:
-            send_txt_btn = st.form_submit_button("Send ➤", type="primary", use_container_width=True)
-
-    if send_txt_btn and typed_msg and typed_msg.strip():
-        with st.spinner("Analyzing..."):
-            send_diagnosis_message(typed_msg.strip())
-        st.rerun()
-
 
 # ==============================================================================
 # 12. PAGE 3: PROFESSIONAL LOCATION SETUP + STRICT NEARBY SHOPS ONLY
@@ -2088,6 +2135,17 @@ def render_live_gps_setup_box() -> None:
 
 
 def render_mechanics_and_map() -> None:
+    if st.session_state.demo_mode:
+        st.title("Find a workshop")
+        st.caption("Sample location: Johar Town, Lahore. These listings are fictional.")
+        radius = st.select_slider("Search radius (km)", [5, 10, 15, 25], value=5)
+        for name, km in (("Sample workshop A", 2.4), ("Sample workshop B", 8.1)):
+            if km <= radius:
+                with st.container(border=True):
+                    st.subheader(name)
+                    st.caption(f"{km:g} km away · Demo listing · No contact or directions")
+        return
+
     st.markdown(
         """
         <div class="loc-header-banner">
@@ -2108,7 +2166,7 @@ def render_mechanics_and_map() -> None:
                 try:
                     qp = st.query_params
                     if "gps_lat" in qp and "gps_lon" in qp:
-                        st.session_state.user_gps = (float(qp["gps_lat"]), float(qp["gps_lon"]))
+                        st.session_state.user_gps = parse_coordinates(qp["gps_lat"], qp["gps_lon"])
                         st.session_state.gps_label = "Live Browser GPS"
                         st.rerun()
                     else:
@@ -2128,19 +2186,20 @@ def render_mechanics_and_map() -> None:
                 set_loc_btn = st.form_submit_button("✅ Update Nearby Shops", type="primary", use_container_width=True)
 
             if set_loc_btn:
-                st.session_state.nearby_radius_km = float(rad_km)
                 if q_area != "Select Quick Area...":
                     qlat, qlon, qname = QUICK_AREAS_PK[q_area]
+                    st.session_state.nearby_radius_km = float(rad_km)
                     st.session_state.user_gps = (qlat, qlon)
                     st.session_state.gps_label = qname
                     st.rerun()
                 else:
                     try:
-                        st.session_state.user_gps = (float(m_lat.strip()), float(m_lon.strip()))
+                        st.session_state.user_gps = parse_coordinates(m_lat, m_lon)
+                        st.session_state.nearby_radius_km = float(rad_km)
                         st.session_state.gps_label = "Custom GPS Location"
                         st.rerun()
                     except ValueError:
-                        st.error("Enter valid Latitude and Longitude numbers.")
+                        st.error("Enter a latitude from −90 to 90 and longitude from −180 to 180.")
 
         with g_right:
             st.markdown("#### 📌 Current Location Status")
@@ -2180,30 +2239,11 @@ def render_mechanics_and_map() -> None:
                 )
 
     with st.container(border=True):
-        fc1, fc2, fc3 = st.columns([1.2, 1.1, 1.5])
-        with fc1:
-            provinces = [
-                "All Pakistan",
-                "Punjab",
-                "Sindh",
-                "Khyber Pakhtunkhwa (KPK)",
-                "Balochistan",
-                "Islamabad / Rawalpindi",
-                "AJK & Gilgit-Baltistan",
-            ]
-            prov_opt = st.selectbox("Province / Region", provinces, index=0)
-        with fc2:
-            veh_opt = st.selectbox(
-                "Vehicle",
-                ["All Vehicles"] + VEHICLE_TYPES,
-                index=(["All Vehicles"] + VEHICLE_TYPES).index(st.session_state.vehicle_type),
-            )
-        with fc3:
-            custom_spot = st.text_input(
-                "Landmark / Road",
-                value=st.session_state.gps_label,
-                placeholder="e.g., Johar Town Main Blvd",
-            )
+        custom_spot = st.text_input(
+            "Landmark or road for Google Maps",
+            value=st.session_state.gps_label,
+            placeholder="e.g., Johar Town Main Boulevard",
+        )
 
         st.link_button(
             "🗺️ Open Nearby Workshops on Google Maps",
@@ -2220,27 +2260,17 @@ def render_mechanics_and_map() -> None:
         radius_m = int(max_km * 1000)
         with st.spinner(f"Finding mechanics within {int(max_km)} km..."):
             live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=radius_m)
-        for s_osm in live_osm_shops:
-            if s_osm.get("distance_km", 9999.0) <= max_km:
-                shops_to_show.append(s_osm)
-
-        for m in MECHANICS_DIRECTORY:
-            if veh_opt != "All Vehicles" and veh_opt not in m["vehicle_types"]:
-                continue
-            dist_val = haversine_km(lat_u, lon_u, m["lat"], m["lon"])
-            if dist_val <= max_km:
-                item = dict(m)
-                item["distance_km"] = dist_val
-                shops_to_show.append(item)
-
-        shops_to_show.sort(key=lambda x: x.get("distance_km", 9999.0))
+        if live_osm_shops is None:
+            st.warning("The workshop data service is unavailable. Try again later or open Google Maps.")
+        else:
+            shops_to_show = sorted(
+                (shop for shop in live_osm_shops if shop.get("distance_km", float("inf")) <= max_km),
+                key=lambda shop: shop["distance_km"],
+            )
+            if not shops_to_show:
+                st.info(f"No mapped workshops found within {int(max_km)} km. Try a larger search radius.")
     else:
-        for m in MECHANICS_DIRECTORY:
-            if prov_opt != "All Pakistan" and m["province"] != prov_opt:
-                continue
-            if veh_opt != "All Vehicles" and veh_opt not in m["vehicle_types"]:
-                continue
-            shops_to_show.append(dict(m))
+        st.info("Choose a city or share your location to see real workshop listings.")
 
     map_rows = [{"lat": s["lat"], "lon": s["lon"], "name": s["name"]} for s in shops_to_show]
     if st.session_state.user_gps:
@@ -2248,9 +2278,9 @@ def render_mechanics_and_map() -> None:
     if map_rows:
         st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", zoom=12 if st.session_state.user_gps else 5)
 
-    st.markdown("### 🏪 Nearby Mechanics Around Your Location")
-    if not shops_to_show and st.session_state.user_gps:
-        st.info(f"No workshops found within {int(max_km)} km of your location. Increase **Nearby Range** above and click **Update Nearby Shops**.")
+    if shops_to_show:
+        st.markdown("### Nearby workshops")
+        st.caption("Listed in OpenStreetMap. Call ahead to confirm hours and availability.")
 
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
@@ -2260,61 +2290,64 @@ def render_mechanics_and_map() -> None:
 
     for s in shops_to_show:
         with st.container(border=True):
-            c_img, c_det, c_act = st.columns([1.2, 2.0, 1.3])
-            with c_img:
-                st.image(s.get("photo_url", ""), caption="Workshop Preview", use_container_width=True)
+            sample = s.get("directory_sample", False)
+            c_det, c_act = st.columns([2, 1])
             with c_det:
-                dist_tag = f" • **{s['distance_km']} km away**" if "distance_km" in s else ""
-                st.markdown(f"#### {s['name']}{dist_tag}")
-                st.markdown(
-                    f'<div class="contact-pill">📞 {s["phone"]} &nbsp;|&nbsp; ⭐ {s["rating_label"]}</div>',
-                    unsafe_allow_html=True,
-                )
-                st.markdown(
-                    f"**Location:** {s['city']} — {s['area']}  \n"
-                    f"**Mechanic:** {s['lead_mechanic']} • `{s['availability']}`  \n"
-                    f"**Services:** {', '.join(s['services'])}"
-                )
+                st.subheader(str(s["name"]))
+                dist = f"{s['distance_km']:.1f} km · " if "distance_km" in s else ""
+                st.caption(dist + ("Unverified directory listing" if sample else "OpenStreetMap listing"))
+                st.text(f"{s['city']} · {s['area']}")
+                st.text(", ".join(s["services"]))
             with c_act:
-                dir_url = build_google_maps_directions_url(
-                    s["lat"], s["lon"], st.session_state.user_gps, custom_spot
-                )
-                wa_url = build_whatsapp_sos_url(
-                    s.get("whatsapp", s["phone"]),
-                    s["name"],
-                    st.session_state.vehicle_type,
-                    last_issue,
-                    st.session_state.user_gps,
-                    custom_spot,
-                )
-                st.link_button(
-                    f"📞 Call {s['phone']}",
-                    url=f"tel:{s['phone'].replace('-', '')}",
-                    type="primary",
-                    use_container_width=True,
-                )
-                st.link_button("📲 WhatsApp Live Location", url=wa_url, use_container_width=True)
-                st.link_button("🧭 Shop Directions (Map)", url=dir_url, use_container_width=True)
+                if sample:
+                    st.caption("Contact and hours not verified.")
+                    continue
+                raw_phone = str(s.get("phone") or "")
+                phone = re.sub(r"[\s().-]", "", raw_phone)
+                if re.fullmatch(r"\+?\d{7,15}", phone):
+                    st.link_button("Call workshop", url=f"tel:{phone}", type="primary", use_container_width=True)
+                else:
+                    st.caption("Phone number not listed")
+                whatsapp = str(s.get("whatsapp") or "")
+                if re.fullmatch(r"(?:03\d{9}|923\d{9})", whatsapp):
+                    st.link_button("Draft WhatsApp SOS", url=build_whatsapp_sos_url(
+                        whatsapp, s["name"], st.session_state.vehicle_type,
+                        last_issue, st.session_state.user_gps, custom_spot,
+                    ), use_container_width=True)
+                    st.caption("WhatsApp opens a draft with your location and issue. Review before sending.")
+                st.link_button("Get directions", url=build_google_maps_directions_url(
+                    s["lat"], s["lon"], st.session_state.user_gps, custom_spot,
+                ), use_container_width=True)
 
 
 # ==============================================================================
 # 13. MAIN ENTRYPOINT
 # ==============================================================================
 
-def main() -> None:
+def main(*, demo_only: bool = False) -> None:
     st.set_page_config(
         page_title="Asaan Mechanic's — 100% Free Visual, Voice & GPS Vehicle Rescue",
         page_icon="🚗",
         layout="wide",
     )
     init_state()
+    if demo_only:
+        st.session_state.demo_mode = True
     inject_css()
 
-    if not st.session_state.is_authenticated:
+    if not (st.session_state.is_authenticated or st.session_state.demo_mode):
         render_signin_screen()
         return
 
-    render_sidebar()
+    if st.session_state.demo_mode:
+        st.markdown('<div class="demo-label"><strong>Demo mode:</strong> Sample data only. Not for real roadside emergencies.</div>', unsafe_allow_html=True)
+        if not demo_only and st.button("Exit demo", key="exit_demo"):
+            st.session_state.demo_mode = False
+            st.session_state.chat_history = []
+            st.session_state.page = "1. Home"
+            st.rerun()
+    else:
+        render_sidebar()
     render_top_nav()
 
     current_page = st.session_state.page
