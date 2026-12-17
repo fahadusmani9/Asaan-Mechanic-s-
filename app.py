@@ -6,6 +6,7 @@ Asaan Mechanic's — Object-Oriented Visual, Voice & Live GPS Vehicle Rescue App
 """
 
 import base64
+from html import escape
 import json
 import logging
 import math
@@ -31,6 +32,7 @@ import streamlit.components.v1 as components
 from groq import Groq
 
 from desktop_ui import hero, inject_desktop_styles, section_header, tag
+from pakistan_places import search_places
 
 logger = logging.getLogger(__name__)
 
@@ -1610,6 +1612,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
+    st.caption("Workshop finder: search Pakistani cities, villages and landmarks, or use GPS.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2128,6 +2131,52 @@ def render_live_gps_setup_box() -> None:
     components.html(gps_html, height=100)
 
 
+def select_workshop_origin(point: Tuple[float, float], label: str, radius: float) -> None:
+    st.session_state.user_gps = point
+    st.session_state.gps_label = label
+    st.session_state.nearby_radius_km = radius
+    # An old browser coordinate must not override a newly selected place.
+    for param in ("gps_lat", "gps_lon"):
+        if param in st.query_params:
+            del st.query_params[param]
+
+
+def render_pakistan_place_picker() -> None:
+    st.markdown("#### Search Pakistan")
+    st.caption("Enter a city, district, town, village or known landmark. Try Mithi, Astore or لاہور. No exact home address needed.")
+    options = (5.0, 10.0, 15.0, 25.0)
+    with st.form("pakistan_place_search"):
+        a, b = st.columns([3, 1])
+        query = a.text_input("Place name", placeholder="e.g., Mithi, Sindh", max_chars=90)
+        radius = b.selectbox("Search radius", options, index=options.index(float(st.session_state.nearby_radius_km)),
+                             format_func=lambda km: f"{km:g} km", key="country_search_radius")
+        submit = st.form_submit_button("Search places", type="primary")
+    if submit:
+        st.session_state.pk_place_matches = ()
+        st.session_state.pk_place_radius = radius
+        if len(query.strip()) < 2:
+            st.info("Enter at least two characters to search.")
+        else:
+            try:
+                with st.spinner("Searching place names…"):
+                    st.session_state.pk_place_matches = search_places(query)
+                if not st.session_state.pk_place_matches:
+                    st.info("No matching place found. Try another spelling, a nearby town, GPS, or coordinates.")
+            except OSError:
+                logger.warning("Pakistan place index is not available")
+                st.warning("Place search is unavailable. GPS and manual coordinates still work.")
+
+    matches = st.session_state.get("pk_place_matches", ())
+    if matches:
+        key = "pk_selected_" + "_".join(p.ident for p in matches)
+        selected = st.selectbox("Choose a matching place", matches, format_func=lambda place: place.label, key=key)
+        if st.button("Find workshops here", type="primary", key="confirm_pk_place"):
+            select_workshop_origin((selected.lat, selected.lon), selected.label.rsplit(" (", 1)[0],
+                                   st.session_state.pk_place_radius)
+            st.rerun()
+    st.caption("Place names: [GeoNames](https://www.geonames.org/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).")
+
+
 def render_mechanics_and_map() -> None:
     if st.session_state.demo_mode:
         st.title("Find a workshop")
@@ -2145,44 +2194,39 @@ def render_mechanics_and_map() -> None:
     with st.container(border=True):
         g_left, g_right = st.columns([1.85, 1.15])
         with g_left:
-            st.markdown("#### 🛰️ Location Setup")
-            render_live_gps_setup_box()
-
-            if st.button("🔄 Sync Detected GPS", type="primary", key="btn_sync_gps"):
-                try:
-                    qp = st.query_params
-                    if "gps_lat" in qp and "gps_lon" in qp:
-                        st.session_state.user_gps = parse_coordinates(qp["gps_lat"], qp["gps_lon"])
-                        st.session_state.gps_label = "Live Browser GPS"
-                        st.rerun()
-                    else:
-                        st.info("Click 'Detect Current GPS' first or choose your area below.")
-                except Exception as exc:
-                    st.warning(f"Could not sync GPS: {exc}")
-
-            with st.form("quick_location_form", clear_on_submit=False):
-                q_area = st.selectbox("Quick Area / City", list(QUICK_AREAS_PK.keys()), index=0)
-                mc1, mc2, mc3 = st.columns([1, 1, 1])
-                with mc1:
-                    m_lat = st.text_input("Latitude", value="31.4697", key="man_lat_v3")
-                with mc2:
-                    m_lon = st.text_input("Longitude", value="74.2728", key="man_lon_v3")
-                with mc3:
-                    rad_km = st.selectbox("Nearby Range", [5.0, 10.0, 15.0, 25.0], index=2, format_func=lambda x: f"Within {int(x)} km")
-                set_loc_btn = st.form_submit_button("✅ Update Nearby Shops", type="primary", use_container_width=True)
-
-            if set_loc_btn:
-                if q_area != "Select Quick Area...":
-                    qlat, qlon, qname = QUICK_AREAS_PK[q_area]
-                    st.session_state.nearby_radius_km = float(rad_km)
-                    st.session_state.user_gps = (qlat, qlon)
-                    st.session_state.gps_label = qname
-                    st.rerun()
-                else:
+            render_pakistan_place_picker()
+            with st.expander("Use GPS, suggested cities or coordinates"):
+                render_live_gps_setup_box()
+                if st.button("Sync detected GPS", key="btn_sync_gps"):
                     try:
-                        st.session_state.user_gps = parse_coordinates(m_lat, m_lon)
-                        st.session_state.nearby_radius_km = float(rad_km)
-                        st.session_state.gps_label = "Custom GPS Location"
+                        qp = st.query_params
+                        if "gps_lat" in qp and "gps_lon" in qp:
+                            point = parse_coordinates(qp["gps_lat"], qp["gps_lon"])
+                            select_workshop_origin(point, "Browser GPS", st.session_state.nearby_radius_km)
+                            st.rerun()
+                        else:
+                            st.info("Detect GPS above first, or choose a place or enter coordinates.")
+                    except ValueError:
+                        st.warning("The browser did not return valid coordinates.")
+
+                with st.form("quick_location_form", clear_on_submit=False):
+                    q_area = st.selectbox("Suggested cities (optional)", list(QUICK_AREAS_PK.keys()), index=0)
+                    mc1, mc2, mc3 = st.columns(3)
+                    m_lat = mc1.text_input("Latitude", key="man_lat_v3")
+                    m_lon = mc2.text_input("Longitude", key="man_lon_v3")
+                    ranges = [5.0, 10.0, 15.0, 25.0]
+                    rad_km = mc3.selectbox("Nearby range", ranges,
+                                          index=ranges.index(float(st.session_state.nearby_radius_km)),
+                                          format_func=lambda x: f"{x:g} km")
+                    set_loc_btn = st.form_submit_button("Update workshop search", use_container_width=True)
+
+                if set_loc_btn:
+                    try:
+                        if q_area != "Select Quick Area...":
+                            qlat, qlon, qname = QUICK_AREAS_PK[q_area]
+                            select_workshop_origin((qlat, qlon), qname, rad_km)
+                        else:
+                            select_workshop_origin(parse_coordinates(m_lat, m_lon), "Custom coordinates", rad_km)
                         st.rerun()
                     except ValueError:
                         st.error("Enter a latitude from −90 to 90 and longitude from −180 to 180.")
@@ -2195,7 +2239,7 @@ def render_mechanics_and_map() -> None:
                     f"""
                     <div class="loc-status-box">
                         <div style="font-weight: 800; color: #003d33; font-size: 0.98rem;">🟢 Location Active</div>
-                        <div style="color: #005a4c; font-weight: 700; margin-top: 2px;">{st.session_state.gps_label or 'GPS Coordinates'}</div>
+                        <div style="color: #005a4c; font-weight: 700; margin-top: 2px;">{escape(st.session_state.gps_label or 'GPS Coordinates')}</div>
                         <div style="color: #214541; font-size: 0.86rem; margin-top: 4px;"><code>{lat_u:.6f}, {lon_u:.6f}</code></div>
                         <div style="color: #004d40; font-size: 0.85rem; font-weight: 700; margin-top: 6px;">Showing shops within {int(st.session_state.nearby_radius_km)} km</div>
                     </div>
@@ -2217,7 +2261,7 @@ def render_mechanics_and_map() -> None:
                     <div class="loc-status-box" style="border-left-color: #f59e0b; background: #fffdf5;">
                         <div style="font-weight: 800; color: #7c2d12; font-size: 0.98rem;">⚪ Location Not Set</div>
                         <p class="obj-sub" style="margin-top: 4px; font-size: 0.88rem;">
-                            Select your area or detect GPS on the left so we only show workshops around your spot.
+                            Search any supported place in Pakistan, use GPS or enter coordinates to show nearby workshops.
                         </p>
                     </div>
                     """,
