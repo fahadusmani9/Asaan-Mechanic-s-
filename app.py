@@ -34,18 +34,7 @@ from groq import Groq
 # 1. TEAM CREDITS, QUICK AREAS & WORKSHOPS
 # ==============================================================================
 
-TEAM_CREDITS = [
-    {
-        "name": "Muhammad Rehan",
-        "roles": "Idea Generator, Professional Video Editor, Freelancer",
-        "contribution": "Provided the original idea/concept for the application.",
-    },
-    {
-        "name": "Muhammad Fahad Usmani",
-        "roles": "Prompt Engineer, Data Analytics, Application Builder & Tester",
-        "contribution": "Built the application and carried out its testing, prompt engineering, and data analytics.",
-    },
-]
+PROJECT_CREDIT = "Muhammad Fahad Usmani"
 
 QUICK_AREAS_PK: Dict[str, Tuple[float, float, str]] = {
     "Select Quick Area...": (0.0, 0.0, ""),
@@ -1568,6 +1557,12 @@ def inject_css() -> None:
 # 8. OBJECT-FORM SIGN-IN SCREEN
 # ==============================================================================
 
+def render_project_credit(title: str) -> None:
+    st.markdown(f"### {title}")
+    with st.container(border=True):
+        st.markdown(f"**{PROJECT_CREDIT}**")
+
+
 def render_signin_screen() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
@@ -1687,30 +1682,7 @@ def render_signin_screen() -> None:
                     st.rerun()
 
     st.divider()
-    st.markdown(f"### {t['team_title']}")
-    tc1, tc2 = st.columns(2)
-    with tc1:
-        st.markdown(
-            f"""
-            <div class="team-card">
-                <div class="team-name">{TEAM_CREDITS[0]["name"]}</div>
-                <div class="team-role">Roles: {TEAM_CREDITS[0]["roles"]}</div>
-                <p class="team-contrib"><strong>Contribution:</strong> {TEAM_CREDITS[0]["contribution"]}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with tc2:
-        st.markdown(
-            f"""
-            <div class="team-card">
-                <div class="team-name">{TEAM_CREDITS[1]["name"]}</div>
-                <div class="team-role">Roles: {TEAM_CREDITS[1]["roles"]}</div>
-                <p class="team-contrib"><strong>Contribution:</strong> {TEAM_CREDITS[1]["contribution"]}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    render_project_credit(t["team_title"])
 
 
 # ==============================================================================
@@ -1883,30 +1855,7 @@ def render_home() -> None:
                 st.rerun()
 
     st.divider()
-    st.markdown(f"### {t['team_title']}")
-    t1, t2 = st.columns(2)
-    with t1:
-        st.markdown(
-            f"""
-            <div class="team-card">
-                <div class="team-name">{TEAM_CREDITS[0]["name"]}</div>
-                <div class="team-role">Roles: {TEAM_CREDITS[0]["roles"]}</div>
-                <p class="team-contrib"><strong>Contribution:</strong> {TEAM_CREDITS[0]["contribution"]}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
-    with t2:
-        st.markdown(
-            f"""
-            <div class="team-card">
-                <div class="team-name">{TEAM_CREDITS[1]["name"]}</div>
-                <div class="team-role">Roles: {TEAM_CREDITS[1]["roles"]}</div>
-                <p class="team-contrib"><strong>Contribution:</strong> {TEAM_CREDITS[1]["contribution"]}</p>
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )
+    render_project_credit(t["team_title"])
 
 
 # ==============================================================================
