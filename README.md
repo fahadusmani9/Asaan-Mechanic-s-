@@ -2,6 +2,10 @@
 
 A mobile-first Streamlit app for breakdown guidance and workshop discovery in Pakistan. AI guidance is not a vehicle inspection or an emergency service. Use the hackathon demo for judging; it does not use live services or require credentials.
 
+## Laptop walkthrough (Windows)
+
+Extract the ZIP, then double-click `Start-Asaan-Mechanics.cmd` to open the local sample walkthrough. It creates a virtual environment and installs dependencies the first time. Python 3.11 or newer is required. For the real local app, run `Start-Asaan-Mechanics.cmd live` from Command Prompt. Your Streamlit Cloud Secrets stay in the cloud; they are not included in this ZIP and are not automatically available locally.
+
 ## Run the hackathon demo
 
 From the project directory, with Python 3.11 or newer:

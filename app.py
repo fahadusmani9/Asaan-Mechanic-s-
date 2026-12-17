@@ -30,6 +30,8 @@ import streamlit as st
 import streamlit.components.v1 as components
 from groq import Groq
 
+from desktop_ui import hero, inject_desktop_styles, section_header, tag
+
 logger = logging.getLogger(__name__)
 
 
@@ -1130,6 +1132,7 @@ def init_state() -> None:
     defaults: Dict[str, Any] = {
         "is_authenticated": False,
         "demo_mode": False,
+        "diagnosis_entry": "text",
         "google_chooser_open": False,
         "user_account": {"name": "", "email": "", "provider": "Google"},
         "memory_users": {},
@@ -1592,7 +1595,6 @@ def render_signin_screen() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
     is_urdu = lang == "اردو (Urdu)"
-    rtl_class = ' class="urdu-rtl"' if is_urdu else ""
 
     _, top_l2 = st.columns([3, 1.2])
     with top_l2:
@@ -1606,19 +1608,8 @@ def render_signin_screen() -> None:
             st.session_state.ui_language = chosen_lang
             st.rerun()
 
-    st.markdown(
-        f"""
-        <div class="brand-title-bar">
-            <h1>🚗 Asaan Mechanic's</h1>
-            <span class="brand-pill">{t['hero_badge']}</span>
-        </div>
-        <div class="obj-card"{rtl_class}>
-            <div class="obj-title">{t['signin_title']}</div>
-            <p class="obj-sub">{t['signin_sub']}</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
+    section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -1850,39 +1841,42 @@ def render_sidebar() -> None:
 # 10. PAGE 1: OBJECT-FORM HOME DASHBOARD
 # ==============================================================================
 
+HOME_ACTIONS = {
+    "English": [
+        ("01 / Guided check", "Check a breakdown", "Describe the issue and get easy next steps you can discuss with a mechanic.", "Start a breakdown check"),
+        ("02 / Photo & voice", "Photo & voice check", "Upload a photo or use your microphone instead of typing.", "Use photo or voice"),
+        ("03 / Nearby workshops", "Find a workshop", "Pick a city or use GPS, then narrow the search by distance.", "Find nearby workshops"),
+    ],
+    "Roman Urdu": [
+        ("01 / Masla check", "Gaari ka masla check karein", "Masla likhein aur asaan aglay qadam dekhein.", "Check shuru karein"),
+        ("02 / Photo aur awaaz", "Masla dikhayein ya batayein", "Photo upload karein ya mic mein bolein.", "Photo ya mic kholein"),
+        ("03 / Qareebi workshop", "Workshop dhoondein", "Shehar ya GPS chun kar faslay ke hisaab se dhoondein.", "Qareebi workshops"),
+    ],
+    "اردو (Urdu)": [
+        ("۰۱ / مسئلے کی جانچ", "گاڑی کا مسئلہ چیک کریں", "مسئلہ لکھیں اور اگلے آسان اقدامات دیکھیں۔", "جانچ شروع کریں"),
+        ("۰۲ / تصویر اور آواز", "مسئلہ دکھائیں یا بتائیں", "تصویر اپ لوڈ کریں یا مائیک میں بولیں۔", "تصویر یا مائیک کھولیں"),
+        ("۰۳ / قریبی ورکشاپ", "ورکشاپ تلاش کریں", "شہر یا جی پی ایس منتخب کریں اور فاصلے کے مطابق تلاش کریں۔", "قریبی ورکشاپس"),
+    ],
+}
+
+
 def render_home() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
-    is_urdu = lang == "اردو (Urdu)"
-    rtl_attr = ' class="urdu-rtl"' if is_urdu else ""
-
-    st.markdown(
-        f"""
-        <div class="brand-title-bar"><div dir="{'rtl' if is_urdu else 'ltr'}">
-            <span class="brand-pill">{t['hero_badge']}</span>
-            <h1>Asaan Mechanic's</h1>
-            <p class="hero-copy">{t['hero_desc']}</p>
-        </div></div>
-        """,
-        unsafe_allow_html=True,
-    )
-    o1, o2 = st.columns(2)
-    with o1:
-        with st.container(border=True):
-            st.markdown("#### :material/auto_awesome: Check a breakdown")
-            st.caption("Describe the problem, upload a photo, or record a voice note.")
-            if st.button("Start a breakdown check", type="primary", use_container_width=True, key="home_obj_photo"):
-                st.session_state.page = "2. AI Vehicle Diagnosis"
+    hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=lang == "اردو (Urdu)")
+    pages = ("2. AI Vehicle Diagnosis", "2. AI Vehicle Diagnosis", "3. Find Mechanics & Map")
+    keys = ("home_obj_photo", "home_obj_media", "home_obj_gps")
+    for idx, (column, data) in enumerate(zip(st.columns(3), HOME_ACTIONS[lang])):
+        label, title, description, button_label = data
+        with column, st.container(border=True, key=f"desktop_action_{idx}"):
+            tag(label)
+            st.markdown(f"### {title}")
+            st.caption(description)
+            if st.button(button_label, type="primary" if idx == 0 else "secondary",
+                         use_container_width=True, key=keys[idx]):
+                st.session_state.diagnosis_entry = "media" if idx == 1 else "text"
+                st.session_state.page = pages[idx]
                 st.rerun()
-    with o2:
-        with st.container(border=True):
-            st.markdown("#### :material/location_on: Find a workshop")
-            st.caption("Use your location or choose a city to search within your distance limit.")
-            if st.button("Find nearby workshops", use_container_width=True, key="home_obj_gps"):
-                st.session_state.page = "3. Find Mechanics & Map"
-                st.rerun()
-
-    st.divider()
     render_project_credit(t["team_title"])
 
 
@@ -1912,7 +1906,7 @@ def send_diagnosis_message(text_to_send: str) -> None:
 def render_diagnosis() -> None:
     lang = st.session_state.ui_language
 
-    st.markdown("## Check a breakdown")
+    section_header(TEXTS[lang]["nav_diag"], "01 / Driver workspace", "Describe the symptom or use a photo or voice note.", rtl=lang == "اردو (Urdu)")
     if st.session_state.demo_mode:
         st.caption("This walkthrough uses a sample symptom. No vehicle data is sent.")
         if st.button("Show example: engine overheating", type="primary", key="demo_check"):
@@ -2002,7 +1996,7 @@ def render_diagnosis() -> None:
                 st.rerun()
 
 
-    with st.expander("Check a photo"):
+    with st.expander("Check a photo", expanded=st.session_state.diagnosis_entry == "media"):
         with st.form("photo_diagnosis_form", clear_on_submit=False):
             pc1, pc2 = st.columns(2)
             with pc1:
@@ -2040,7 +2034,7 @@ def render_diagnosis() -> None:
                     st.session_state.escalate_needed = True
                 st.rerun()
 
-    with st.expander("Voice notes and common symptoms"):
+    with st.expander("Voice notes and common symptoms", expanded=st.session_state.diagnosis_entry == "media"):
         vc1, vc2 = st.columns([1.4, 1.6])
         with vc1:
             audio_val = st.audio_input("🎤 Tap Mic to Record Issue", key="voice_mic_input")
@@ -2146,15 +2140,7 @@ def render_mechanics_and_map() -> None:
                     st.caption(f"{km:g} km away · Demo listing · No contact or directions")
         return
 
-    st.markdown(
-        """
-        <div class="loc-header-banner">
-            <div class="loc-header-title">📍 Live Location & Nearby Mechanics</div>
-            <p class="loc-header-sub">Set your location once to view workshops close to your current spot, distance, contact number, and map directions.</p>
-        </div>
-        """,
-        unsafe_allow_html=True,
-    )
+    section_header("Find a workshop", "03 / Workshop finder", "Choose your location and distance. Results are sorted nearest first.")
 
     with st.container(border=True):
         g_left, g_right = st.columns([1.85, 1.15])
@@ -2326,7 +2312,7 @@ def render_mechanics_and_map() -> None:
 
 def main(*, demo_only: bool = False) -> None:
     st.set_page_config(
-        page_title="Asaan Mechanic's — 100% Free Visual, Voice & GPS Vehicle Rescue",
+        page_title="Asaan Mechanic's | Roadside help",
         page_icon="🚗",
         layout="wide",
     )
@@ -2334,6 +2320,7 @@ def main(*, demo_only: bool = False) -> None:
     if demo_only:
         st.session_state.demo_mode = True
     inject_css()
+    inject_desktop_styles()
 
     if not (st.session_state.is_authenticated or st.session_state.demo_mode):
         render_signin_screen()
