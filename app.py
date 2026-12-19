@@ -1787,9 +1787,13 @@ def inject_css() -> None:
             font-size:1rem;font-weight:800;letter-spacing:-.02em;
         }}
         .am-brand-lockup svg {{height:36px;width:36px;flex:none;display:block;}}
+        .stApp [data-testid="stSidebar"],
+        .stApp [data-testid="stSidebar"] [data-testid="stSidebarContent"] {{
+          background:#132735!important;color:#f3fbff;
+        }}
         .stApp [data-testid="stSidebar"] .am-driver-brand {{
-          padding:1rem;border:1px solid #4e7777;border-radius:16px;
-          background:linear-gradient(145deg,#194443,#152a3e);color:#f2fffc;
+          padding:1rem;border:1px solid #6fa99f;border-radius:16px;
+          background:#174b48!important;color:#f2fffc;
         }}
         .am-driver-brand .am-brand-lockup {{
           background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;
@@ -1802,12 +1806,12 @@ def inject_css() -> None:
           display:flex;flex-wrap:wrap;gap:.3rem;
         }}
         .am-driver-tools span {{
-          color:#edfdfa;background:#254d54;padding:.24rem .52rem;border-radius:20px;
+          color:#edfdfa;background:#102f35!important;border:1px solid #70a39d;padding:.24rem .52rem;border-radius:20px;
           font-size:.78rem;font-weight:700;
         }}
         .stApp [data-testid="stSidebar"] .am-driver-profile {{
-          display:grid;gap:.32rem;padding:.85rem .95rem;border:1px solid #58778b;
-          background:#1d344a;color:#f1f8ff;border-radius:14px;
+          display:grid;gap:.32rem;padding:.85rem .95rem;border:1px solid #7798b6;
+          background:#26415b!important;color:#f1f8ff;border-radius:14px;
         }}
         .am-driver-profile .am-profile-title {{
           font-size:.79rem;font-weight:750;color:#aed2ed;
@@ -1820,7 +1824,7 @@ def inject_css() -> None:
         }}
         .am-driver-profile .am-profile-status {{
           width:fit-content;padding:.22rem .45rem;border-radius:8px;
-          background:#284d50;color:#daf9ef;font-size:.77rem;
+          background:#123e3a!important;border:1px solid #6c9f99;color:#daf9ef;font-size:.77rem;
         }}
 
         .block-container {{
