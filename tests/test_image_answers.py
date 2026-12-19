@@ -62,3 +62,32 @@ class ImageAnswerTest(unittest.TestCase):
             self.assertEqual(ai.call_count, 1)
             self.assertTrue(any("Illustrated AI guidance" in c.value for c in driver.caption))
             self.assertTrue(any("picture alone cannot confirm" in t.value for t in driver.text))
+
+    def test_voice_input_and_result_actions(self):
+        from io import BytesIO
+        import wave
+        audio = BytesIO()
+        with wave.open(audio, "wb") as recording:
+            recording.setnchannels(1)
+            recording.setsampwidth(2)
+            recording.setframerate(16000)
+            recording.writeframes(b"\x00\x00" * 1000)
+        driver = AppTest.from_string("from app import main\nmain()", default_timeout=15)
+        driver.session_state.is_authenticated = True
+        driver.session_state.page = "2. AI Vehicle Diagnosis"
+        with patch("app.get_api_key", return_value="test-key"), patch(
+            "app.transcribe_voice_with_groq", return_value=("My vehicle clicks but will not start.", None)
+        ) as voice, patch(
+            "app.call_groq_assistant", return_value=("A low battery is possible, not confirmed.", False)
+        ) as reply:
+            driver.run()
+            driver.audio_input(key="voice_mic_input").upload("test.wav", audio.getvalue(), "audio/wav").run()
+            driver.button(key="send_voice_btn").click().run()
+            self.assertFalse(driver.exception)
+            self.assertEqual(voice.call_count, 1)
+            self.assertEqual(reply.call_count, 1)
+            self.assertEqual(driver.button(key="result_new_check").label, "Start a new check")
+            self.assertEqual(driver.button(key="result_find_workshop").label, "Find a nearby workshop")
+            self.assertTrue(any("not a confirmed fault" in m.value for m in driver.markdown))
+            driver.button(key="result_new_check").click().run()
+            self.assertFalse(driver.session_state.chat_history)

@@ -399,15 +399,15 @@ def render_visual_repair_diagram(category: str, lang_mode: str = "English") -> N
             "title_ru": "Visual Image: Battery & Start Check (Asan Guide)",
             "title_ur": "تصویری خاکہ: بیٹری اور سٹارٹ چیک",
             "theory_en": (
-                "Simple Theory: When you turn the key and hear a click or lights look dim, the battery does not have enough power to turn the starter motor. "
-                "Often the battery wires are loose or have white/green powder (corrosion), or the battery charge is low."
+                "A click or dim lights can point to low battery charge or a poor connection, but they do not confirm a battery fault. "
+                "A mechanic can check the battery, connections and starter circuit before replacing parts."
             ),
             "theory_ru": (
-                "Asan Theory: Jab aap key ghumate hain aur 'tik' ki awaz aaye ya lights kam hon, to iska matlab battery starter ko poora current nahi de pa rahi. "
-                "Aksar battery ke terminals dheele hotay hain, un par safed/hara mail (carbon) jam jata hai, ya battery weak hoti hai."
+                "Click ki awaaz ya dim lights weak battery ya connection ka ishara ho sakti hain, lekin fault confirm nahi hota. "
+                "Mechanic battery, connections aur starter test kar ke wajah check kar sakta hai."
             ),
             "theory_ur": (
-                "آسان تھیوری: جب چابی گھمانے پر 'ٹک' کی آواز آئے یا لائٹس مدھم ہوں تو بیٹری سٹارٹر کو پورا کرنٹ نہیں دے پا رہی ہوتی۔ اکثر بیٹری کے تار ڈھیلے ہوتے ہیں، ان پر کاربن جمی ہوتی ہے، یا بیٹری کمزور ہوتی ہے۔"
+                "چابی گھمانے پر آواز یا مدھم لائٹس کمزور بیٹری یا کنکشن کی طرف اشارہ کر سکتی ہیں، مگر خرابی کی تصدیق نہیں ہوتیں۔ مکینک بیٹری، کنکشن اور سٹارٹر ٹیسٹ کر سکتا ہے۔"
             ),
             "cost": "Est. Cost: PKR 0 (Self-Check) | Jumpstart/Terminal Fix: PKR 300 – 800",
             "svg": """
@@ -417,16 +417,16 @@ def render_visual_repair_diagram(category: str, lang_mode: str = "English") -> N
               <rect x="58" y="22" width="16" height="8" rx="2" fill="#d32f2f"/>
               <rect x="107" y="22" width="16" height="8" rx="2" fill="#1976d2"/>
               <text x="90" y="58" fill="#ffffff" font-size="13" font-weight="bold" text-anchor="middle">12V BATTERY</text>
-              <text x="90" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Check Loose Wires</text>
+              <text x="90" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">1. Check connections</text>
 
               <rect x="195" y="8" width="165" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
               <circle cx="277" cy="53" r="23" fill="#ffffff" stroke="#004d40" stroke-width="3"/>
               <text x="277" y="58" fill="#004d40" font-size="13" font-weight="bold" text-anchor="middle">HEADLIGHT</text>
-              <text x="277" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Dim Light = Weak Battery</text>
+              <text x="277" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">2. Dim lights are a clue</text>
 
               <rect x="382" y="8" width="170" height="114" rx="12" fill="#e0f2f1" stroke="#00695c" stroke-width="1.5"/>
               <path d="M442 63 L467 34 L462 53 L486 53 L458 81 L464 63 Z" fill="#f59e0b"/>
-              <text x="467" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Safe Jumpstart / Mechanic</text>
+              <text x="467" y="102" fill="#003d33" font-size="12" font-weight="bold" text-anchor="middle">3. Ask for a battery test</text>
             </svg>
             """,
         },
@@ -1625,6 +1625,22 @@ def inject_css() -> None:
         .stApp .st-key-am_feature_workshop_notices [data-testid="stButton"] button * {{
           color:#f6fbff!important;-webkit-text-fill-color:#f6fbff!important;
         }}
+
+        .stApp .st-key-result_new_check [data-testid="stButton"] > button {{
+          background:#294657!important;border:1px solid #85a5b6!important;min-height:2.85rem;
+        }}
+        .stApp .st-key-result_find_workshop [data-testid="stButton"] > button {{
+          background:#155941!important;border:1px solid #8dc9b3!important;min-height:2.85rem;
+        }}
+        .stApp .st-key-result_new_check [data-testid="stButton"] > button *,
+        .stApp .st-key-result_find_workshop [data-testid="stButton"] > button * {{
+          color:#f6fbff!important;-webkit-text-fill-color:#f6fbff!important;
+          opacity:1!important;
+        }}
+        .stApp .st-key-result_new_check [data-testid="stIconMaterial"],
+        .stApp .st-key-result_find_workshop [data-testid="stIconMaterial"] {{
+          font-size:1.38rem!important;
+        }}
         .am-brand-lockup {{
             display:flex;align-items:center;gap:.65rem;color:#f1faf8;
             font-size:1rem;font-weight:800;letter-spacing:-.02em;
@@ -1911,7 +1927,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Choose a text or illustrated answer in Breakdown Check. Workshop search stays inside the app.")
+    st.caption("Breakdown results show possible causes, with readable actions for a new check or finding a workshop.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2474,7 +2490,7 @@ def render_diagnosis() -> None:
         diag_lang_mode = detect_reply_language(lang, last_user_text)
 
         with st.container(key="am_feature_check_results"):
-            feature_heading("3", "Check results", "Review before taking action.")
+            feature_heading("3", "Check results", "Possible causes, not a confirmed fault. Get an inspection before replacing parts.")
             render_diagnosis_answer(st.session_state.chat_history, image_answer)
 
         if not image_answer and not st.session_state.escalate_needed:
@@ -2482,12 +2498,12 @@ def render_diagnosis() -> None:
                 render_visual_repair_diagram(st.session_state.last_visual_category, lang_mode=diag_lang_mode)
         b_c1, b_c2 = st.columns(2)
         with b_c1:
-            if st.button("🔄 New Check", use_container_width=True):
+            if st.button("Start a new check", icon=":material/restart_alt:", key="result_new_check", use_container_width=True):
                 st.session_state.chat_history = []
                 st.session_state.escalate_needed = False
                 st.rerun()
         with b_c2:
-            if st.button("Find a nearby workshop", type="primary", use_container_width=True):
+            if st.button("Find a nearby workshop", icon=":material/location_on:", key="result_find_workshop", type="primary", use_container_width=True):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
 
