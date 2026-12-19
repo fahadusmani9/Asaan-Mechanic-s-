@@ -36,6 +36,14 @@ from pakistan_places import search_places
 
 logger = logging.getLogger(__name__)
 
+# Wrench-and-pin identity.
+BRAND_MARK_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
+<rect x="1" y="1" width="46" height="46" rx="13" fill="#b8ebdf"/>
+<path fill="#146453" d="M24 7a12 12 0 0 0-12 12c0 8 8.9 16.9 12 21 3.1-4.1 12-13 12-21A12 12 0 0 0 24 7Z"/>
+<path fill="#fff" d="M29.9 14.1a5 5 0 0 0-6.2 6.1l-5.8 5.8a1.7 1.7 0 0 0 2.4 2.4l5.8-5.8a5 5 0 0 0 6.1-6.2l-2.8 2.8-2.3-2.3z"/>
+</svg>"""
+
+
 
 # ==============================================================================
 # 1. TEAM CREDITS, QUICK AREAS & WORKSHOPS
@@ -1280,6 +1288,12 @@ def inject_css() -> None:
             border-bottom: 1px solid #cde0dc;
         }}
 
+        .am-brand-lockup {{
+            display:flex;align-items:center;gap:.65rem;color:#f1faf8;
+            font-size:1rem;font-weight:800;letter-spacing:-.02em;
+        }}
+        .am-brand-lockup svg {{height:36px;width:36px;flex:none;display:block;}}
+
         .block-container {{
             max-width: 1100px;
             padding-top: 1.2rem;
@@ -1725,7 +1739,10 @@ def render_sidebar() -> None:
     acct = st.session_state.user_account
 
     with st.sidebar:
-        st.markdown("### 🚗 Asaan Mechanic's")
+        st.markdown(
+            f'<div class="am-brand-lockup">{BRAND_MARK_SVG}<span>Asaan Mechanic&#39;s</span></div>',
+            unsafe_allow_html=True,
+        )
         st.caption(t["tagline"])
 
         st.divider()
@@ -2320,7 +2337,7 @@ def render_mechanics_and_map() -> None:
 def main(*, demo_only: bool = False) -> None:
     st.set_page_config(
         page_title="Asaan Mechanic's | Roadside help",
-        page_icon="🚗",
+        page_icon=BRAND_MARK_SVG,
         layout="wide",
     )
     init_state()
