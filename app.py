@@ -31,7 +31,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from groq import Groq
 
-from desktop_ui import hero, inject_desktop_styles, section_header, tag
+from desktop_ui import action_badge, hero, inject_desktop_styles, section_header
 from pakistan_places import search_places
 
 logger = logging.getLogger(__name__)
@@ -1280,100 +1280,6 @@ def inject_css() -> None:
             border-bottom: 1px solid #cde0dc;
         }}
 
-        [data-testid="stSidebar"] {{
-            background-color: #004d40;
-        }}
-        [data-testid="stSidebar"] h1,
-        [data-testid="stSidebar"] h2,
-        [data-testid="stSidebar"] h3,
-        [data-testid="stSidebar"] p,
-        [data-testid="stSidebar"] label,
-        [data-testid="stSidebar"] span,
-        [data-testid="stSidebar"] .stCaption {{
-            color: #f2fbf9 !important;
-        }}
-        [data-testid="stSidebar"] input,
-        [data-testid="stSidebar"] textarea {{
-            background-color: #ffffff !important;
-            color: #0b2e2a !important;
-            -webkit-text-fill-color: #0b2e2a !important;
-            border: 1px solid #80cbc4 !important;
-            border-radius: 10px !important;
-        }}
-        [data-testid="stSidebar"] [data-baseweb="select"] > div {{
-            background-color: #ffffff !important;
-            color: #0b2e2a !important;
-            border: 1px solid #80cbc4 !important;
-            border-radius: 10px !important;
-        }}
-        [data-testid="stSidebar"] [data-baseweb="select"] span,
-        [data-testid="stSidebar"] [data-baseweb="select"] div {{
-            color: #0b2e2a !important;
-            -webkit-text-fill-color: #0b2e2a !important;
-        }}
-        [data-testid="stSidebar"] details {{
-            background-color: #00382e !important;
-            border: 1px solid #26a69a !important;
-            border-radius: 12px !important;
-            padding: 4px 8px !important;
-        }}
-        [data-testid="stSidebar"] .stButton button {{
-            background-color: #00695c !important;
-            color: #ffffff !important;
-            border: 1px solid #4db6ac !important;
-            border-radius: 10px !important;
-            font-weight: 600 !important;
-        }}
-        /* Sidebar controls: high-contrast surfaces and readable text */
-        [data-testid="stSidebar"] [data-testid="stWidgetLabel"],
-        [data-testid="stSidebar"] [data-testid="stWidgetLabel"] p,
-        [data-testid="stSidebar"] .stMarkdown p,
-        [data-testid="stSidebar"] .stCaption {{
-            color: #f4fffd !important;
-        }}
-        [data-testid="stSidebar"] input,
-        [data-testid="stSidebar"] textarea,
-        [data-testid="stSidebar"] [data-baseweb="select"] > div,
-        [data-testid="stSidebar"] [data-baseweb="input"] > div {{
-            background: #f8fffe !important;
-            color: #123b35 !important;
-            -webkit-text-fill-color: #123b35 !important;
-            border: 1px solid #a7d8d0 !important;
-            box-shadow: 0 1px 4px rgba(0,0,0,.10) !important;
-        }}
-        [data-testid="stSidebar"] input::placeholder,
-        [data-testid="stSidebar"] textarea::placeholder {{
-            color: #56736e !important;
-            -webkit-text-fill-color: #56736e !important;
-            opacity: 1 !important;
-        }}
-        [data-testid="stSidebar"] [data-baseweb="select"] *,
-        [data-testid="stSidebar"] [data-baseweb="input"] * {{
-            color: #123b35 !important;
-            -webkit-text-fill-color: #123b35 !important;
-        }}
-        /* Dropdown menu is rendered outside the sidebar in some Streamlit versions */
-        [data-baseweb="popover"], [data-baseweb="menu"],
-        [role="listbox"], [role="option"] {{
-            background-color: #f8fffe !important;
-            color: #123b35 !important;
-        }}
-        [role="option"] *, [role="listbox"] * {{
-            color: #123b35 !important;
-            -webkit-text-fill-color: #123b35 !important;
-        }}
-        [data-testid="stSidebar"] [data-testid="stForm"] {{
-            background: rgba(255,255,255,.10) !important;
-            border: 1px solid rgba(167,216,208,.55) !important;
-            border-radius: 14px !important;
-            padding: 12px !important;
-        }}
-        [data-testid="stSidebar"] [data-testid="stForm"] button {{
-            background: #f4fffd !important;
-            color: #064d42 !important;
-            border: 1px solid #a7d8d0 !important;
-        }}
-
         .block-container {{
             max-width: 1100px;
             padding-top: 1.2rem;
@@ -1650,7 +1556,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Workshop finder: view nearby OpenStreetMap listings below the map without leaving the app.")
+    st.caption("Roadside help with a refreshed dashboard and in-app OpenStreetMap workshop results.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -1823,10 +1729,14 @@ def render_sidebar() -> None:
         st.caption(t["tagline"])
 
         st.divider()
+        name = escape(str(acct.get("name") or "Driver"))
+        email = escape(str(acct.get("email") or ""))
+        sign_in = escape(str(acct.get("provider") or "Verified"))
         st.markdown(
-            f"👤 **{acct.get('name', 'Driver')}**  \n"
-            f"📧 {acct.get('email', '')}  \n"
-            f"🔐 `{acct.get('provider', 'Verified')}`"
+            f'<div class="am-account"><span class="am-account-name">{name}</span>'
+            f'<span class="am-account-email">{email}</span>'
+            f'<span class="am-account-method">Signed in: {sign_in}</span></div>',
+            unsafe_allow_html=True,
         )
         if st.button("🚪 Sign Out", use_container_width=True, key="sb_logout_btn"):
             reset_driver_session()
@@ -1839,6 +1749,8 @@ def render_sidebar() -> None:
 
         st.divider()
         st.markdown("**My Vehicles**")
+        if not st.session_state.saved_vehicles:
+            st.caption("No saved vehicles yet. Add one below.")
         for idx, veh in enumerate(st.session_state.saved_vehicles):
             if not isinstance(veh, dict):
                 continue
@@ -1864,7 +1776,7 @@ def render_sidebar() -> None:
                     st.rerun()
 
         with st.form("sb_add_vehicle_form", clear_on_submit=True):
-            st.markdown("**+ Add Vehicle**")
+            st.markdown("**Add Vehicle**")
             v_t = st.selectbox("Type", VEHICLE_TYPES, key="sb_vt")
             v_m = st.text_input("Model", placeholder="e.g., Honda CG 125", key="sb_vm")
             v_f = st.selectbox("Fuel", FUEL_TYPES, key="sb_vf")
@@ -1904,13 +1816,18 @@ HOME_ACTIONS = {
 def render_home() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
-    hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=lang == "اردو (Urdu)")
+    eyebrow = {
+        "English": "Driver dashboard · Pakistan",
+        "Roman Urdu": "Driver dashboard · Pakistan",
+        "اردو (Urdu)": "ڈرائیور ڈیش بورڈ · پاکستان",
+    }[lang]
+    hero("Asaan Mechanic's", eyebrow, t["hero_desc"], rtl=lang == "اردو (Urdu)", home=True)
     pages = ("2. AI Vehicle Diagnosis", "2. AI Vehicle Diagnosis", "3. Find Mechanics & Map")
     keys = ("home_obj_photo", "home_obj_media", "home_obj_gps")
     for idx, (column, data) in enumerate(zip(st.columns(3), HOME_ACTIONS[lang])):
         label, title, description, button_label = data
         with column, st.container(border=True, key=f"desktop_action_{idx}"):
-            tag(label)
+            action_badge(label, idx)
             st.markdown(f"### {title}")
             st.caption(description)
             if st.button(button_label, type="primary" if idx == 0 else "secondary",
