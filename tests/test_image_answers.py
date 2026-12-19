@@ -7,6 +7,7 @@ from xml.etree import ElementTree as ET
 from streamlit.testing.v1 import AppTest
 
 from visual_guide import illustrated_steps, representative_vehicle
+from app import clean_diagnosis_text
 
 
 class ImageAnswerTest(unittest.TestCase):
@@ -33,7 +34,7 @@ class ImageAnswerTest(unittest.TestCase):
         driver.session_state.is_authenticated = True
         driver.session_state.page = "2. AI Vehicle Diagnosis"
         with patch("app.get_api_key", return_value="test-key"), patch(
-            "app.call_groq_assistant", return_value=("Pull over safely. Do not open a hot radiator cap.", True)
+            "app.call_groq_assistant", return_value=("## **Safety**\n* Pull over safely. Do not open a hot radiator cap.", True)
         ) as ai:
             driver.run()
             driver.radio(key="diagnosis_answer_format").set_value("Image answer").run()
@@ -42,10 +43,10 @@ class ImageAnswerTest(unittest.TestCase):
             self.assertFalse(driver.exception)
             self.assertEqual(len(driver.get("image")), 3)
             self.assertTrue(any("Example vehicle" in c.value for c in driver.caption))
-            self.assertTrue(any("Do not open a hot radiator" in t.value for t in driver.text))
+            self.assertTrue(any("Do not open a hot radiator" in t.value and "*" not in t.value for t in driver.text))
             driver.radio(key="diagnosis_answer_format").set_value("Text answer").run()
             self.assertEqual(ai.call_count, 1)
-            self.assertTrue(any("Do not open a hot radiator" in t.value for t in driver.markdown))
+            self.assertTrue(any("Do not open a hot radiator" in t.value and "*" not in t.value for t in driver.markdown))
 
     def test_photo_upload_can_return_an_image_answer(self):
         photo = BytesIO()
@@ -96,3 +97,12 @@ class ImageAnswerTest(unittest.TestCase):
             self.assertTrue(any("not a confirmed fault" in m.value for m in driver.markdown))
             driver.button(key="result_new_check").click().run()
             self.assertFalse(driver.session_state.chat_history)
+
+    def test_answer_cleanup_keeps_plain_wording(self):
+        text = "### **Likely cause**\n* Weak battery\n- _Test first_\n**\n`Call a mechanic`"
+        result = clean_diagnosis_text(text)
+        self.assertIn("Likely cause\n• Weak battery\n• Test first", result)
+        self.assertTrue(result.endswith("Call a mechanic"))
+        self.assertNotIn("*", result)
+        self.assertNotIn("`", result)
+        self.assertEqual(clean_diagnosis_text("انجن کا درجہ حرارت"), "انجن کا درجہ حرارت")

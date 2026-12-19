@@ -1279,14 +1279,26 @@ def init_state() -> None:
         pass
 
 
+def clean_diagnosis_text(content: Any) -> str:
+    """Keep the wording, without raw Markdown marks in driver-facing answers."""
+    text = str(content or "").replace("\r\n", "\n")
+    text = re.sub(r"(?m)^[ \t]*(?:#{1,6}|>)[ \t]+", "", text)
+    text = re.sub(r"(?m)^[ \t]*[-+*][ \t]+", "• ", text)
+    text = re.sub(r"(?m)^[ \t]*(?:-{3,}|_{3,}|\*{3,})[ \t]*$", "", text)
+    text = re.sub(r"\[([^]\n]+)\]\(https?://[^\s)]+\)", r"\1", text)
+    text = re.sub(r"__([^_\n]+)__", r"\1", text)
+    text = re.sub(r"(?<!\w)_([^_\n]+)_(?!\w)", r"\1", text)
+    text = re.sub(r"\\(?=[*`])", "", text)
+    return text.replace("*", "").replace("`", "").strip()
+
+
 def render_whatsapp_chat_bubble(role: str, content: str) -> None:
     is_user = role == "user"
     urdu_text = has_urdu_script(content)
     dir_attr = ' dir="rtl"' if urdu_text else ' dir="ltr"'
     font_cls = " wa-urdu" if urdu_text else ""
 
-    formatted = re.sub(r"\*\*(.+?)\*\*", r"<strong>\1</strong>", content or "")
-    formatted = formatted.replace("\n", "<br>")
+    formatted = escape(clean_diagnosis_text(content)).replace("\n", "<br>")
 
     if is_user:
         st.markdown(
@@ -1927,7 +1939,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Breakdown Check now shows three step-by-step vehicle illustrations instead of text images.")
+    st.caption("Step-by-step vehicle pictures, with clean text in chat and the optional explanation.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2282,7 +2294,7 @@ def render_diagnosis_answer(history: List[Dict[str, Any]], image_answer: bool) -
             st.image(svg, use_container_width=True)
             feature_heading(str(idx + 1), title, description)
     with st.expander("Read the AI's explanation"):
-        st.text(str(answer))
+        st.text(clean_diagnosis_text(answer))
 
 
 def render_diagnosis() -> None:
