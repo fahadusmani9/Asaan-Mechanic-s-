@@ -1529,7 +1529,7 @@ def inject_css() -> None:
           padding:.1rem 0 .35rem;
         }}
         .stApp .st-key-am_nav [data-testid="stHorizontalBlock"] {{
-          display:flex;flex-wrap:wrap;align-items:center;gap:.55rem!important;
+          display:flex;flex-wrap:wrap;align-items:center;column-gap:clamp(.8rem,2vw,1.5rem)!important;row-gap:.75rem!important;
         }}
         .stApp .st-key-am_nav [data-testid="stColumn"] {{
           flex:0 1 auto!important;width:auto!important;min-width:0!important;
@@ -1554,6 +1554,13 @@ def inject_css() -> None:
           border:1px solid var(--nav-bg)!important;border-radius:999px!important;
           min-height:3rem;max-width:100%;padding:.48rem 1.05rem!important;
           font-weight:760;gap:.44rem;
+        }}
+        .stApp .st-key-am_nav [data-testid="stIconMaterial"] {{
+          font-size:1.3rem!important;line-height:1!important;flex-shrink:0;
+        }}
+        .stApp .st-key-am_nav .st-key-nav_home_btn [data-testid="stIconMaterial"],
+        .stApp .st-key-am_nav .st-key-nav_diag_btn [data-testid="stIconMaterial"] {{
+          font-size:1.55rem!important;
         }}
         .stApp .st-key-am_nav [data-testid="stButton"] > button p {{
           font-size:1.06rem!important;font-weight:760!important;line-height:1.3;
