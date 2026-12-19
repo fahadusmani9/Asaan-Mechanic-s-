@@ -30,7 +30,7 @@ class PasswordAccountsTest(unittest.TestCase):
         self.assertFalse(app.exception)
         self.assertTrue(any("Password accounts aren’t active yet" in c.value for c in app.caption))
         self.assertTrue(any("6-Digit" in w.label for w in app.text_input))
-        self.assertTrue(any("Sign in with Google" in w.label for w in app.button))
+        self.assertTrue(any("Continue with Google" == w.label for w in app.button))
 
     def test_verified_password_login_needs_no_code_and_sign_out(self):
         client = Mock()
