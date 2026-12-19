@@ -1509,6 +1509,61 @@ def inject_css() -> None:
         .stApp .st-key-am_feature_check_methods button[role="tab"][aria-selected="true"] * {{
           color:#fff!important;-webkit-text-fill-color:#fff!important;
         }}
+        /* Shared readability defaults; section titles, icons and photos keep their sizing. */
+        .stApp [data-testid="stWidgetLabel"] p,
+        .stApp [data-testid="stCheckbox"] p,
+        .stApp [data-testid="stRadioOption"] p,
+        .stApp [data-testid="stToggle"] p,
+        .stApp [data-testid="stExpander"] summary p,
+        .stApp [data-testid="stExpander"] summary [data-testid="stMarkdownContainer"],
+        .stApp [data-testid="stTabs"] button[role="tab"] p {{
+          font-size:1rem!important;line-height:1.42!important;
+        }}
+        .stApp [data-testid="stCaptionContainer"] p,
+        .stApp [data-testid="stCaptionContainer"] li,
+        .stApp [class*="st-key-am_feature_"] [data-testid="stCaptionContainer"] p {{
+          font-size:.97rem!important;line-height:1.5!important;
+        }}
+        .stApp [data-testid="stMain"] [data-testid="stCaptionContainer"] p {{
+          color:#e4edf5;
+        }}
+        .stApp [data-testid="stAlertContainer"] p,
+        .stApp [data-testid="stAlert"] p {{
+          font-size:1rem;line-height:1.5;
+          overflow-wrap:anywhere;
+        }}
+        .stApp [data-testid="stTextInput"] input,
+        .stApp [data-testid="stTextArea"] textarea,
+        .stApp [data-testid="stSelectbox"] [data-baseweb="select"],
+        .stApp [data-testid="stSelectbox"] [role="combobox"],
+        .stApp [data-baseweb="popover"] [role="option"],
+        .stApp [data-baseweb="popover"] [role="option"] p,
+        .stApp [data-testid="stButton"] button p,
+        .stApp [data-testid="stFormSubmitButton"] button p,
+        .stApp [data-testid="stLinkButton"] a p {{
+          font-size:1rem;
+        }}
+        .stApp [data-testid="stFileUploaderDropzone"] span,
+        .stApp [data-testid="stFileUploaderDropzone"] small {{
+          font-size:.96rem;line-height:1.4;
+        }}
+        .stApp .am-home-hero .am-hero-kicker,
+        .stApp .am-roadside-hero .am-hero-kicker,
+        .stApp .am-page-head .am-hero-kicker,
+        .stApp .am-credit-chip .am-credit-label,
+        .stApp .am-location-chip .am-chip-radius {{
+          font-size:.92rem;
+        }}
+        .stApp [data-testid="stSidebar"] .am-driver-region,
+        .stApp [data-testid="stSidebar"] .am-profile-email,
+        .stApp [data-testid="stSidebar"] .am-profile-title {{
+          font-size:.98rem;
+        }}
+        .stApp [data-testid="stSidebar"] .am-driver-tools span,
+        .stApp [data-testid="stSidebar"] .am-profile-status {{
+          font-size:.92rem;line-height:1.38;
+        }}
+
         /* Keep breakdown text easy to scan, even when the page needs scrolling. */
         .stApp .st-key-diagnosis_answer_format [data-testid="stWidgetLabel"] p {{
           font-size:clamp(1.12rem,1.45vw,1.23rem)!important;font-weight:800!important;
@@ -2794,12 +2849,12 @@ def render_live_gps_setup_box() -> None:
     gps_html = """
     <style>
       body { margin:0; background:#28354a; color:#eff6ff; }
-      .gps-note { color:#e6f4ff; font-size:13px; line-height:1.4; }
+      .gps-note { color:#e6f4ff; font-size:15px; line-height:1.4; }
     </style>
     <div style="font-family:system-ui,sans-serif;padding:4px;">
       <button id="gpsBtn" type="button" onclick="requestBrowserGPS()" style="
         background:#3c6175;color:#f7fbff;border:1px solid #8caebd;border-radius:10px;
-        padding: 10px 16px; font-weight: 700; font-size: 13.5px; cursor: pointer;
+        padding: 10px 16px; font-weight: 700; font-size: 15px; cursor: pointer;
         box-shadow: 0 2px 8px rgba(0,77,64,0.18);">
         📍 Detect Current GPS
       </button>
@@ -2850,7 +2905,7 @@ def render_live_gps_setup_box() -> None:
     }
     </script>
     """
-    components.html(gps_html, height=116)
+    components.html(gps_html, height=136)
 
 
 def select_workshop_origin(point: Tuple[float, float], label: str, radius: float) -> None:
