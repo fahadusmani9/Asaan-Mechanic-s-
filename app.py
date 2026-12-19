@@ -1444,6 +1444,81 @@ def inject_css() -> None:
           .am-object-note {{font-size:1rem;}}
         }}
 
+
+        /* Fine corner accents, not full-card artwork, keep content in focus. */
+        .stApp [class*="st-key-am_feature_"], .stApp [class*="st-key-desktop_action_"] {{
+          background-image:radial-gradient(ellipse at 100% 0%,rgba(69,113,102,.16),transparent 115px)!important;
+          background-size:auto!important;background-repeat:no-repeat!important;
+        }}
+        .stApp .st-key-am_nav {{
+          border:1px solid #80afa2;border-radius:15px;padding:.54rem .65rem;
+          background:#cae9dd;box-shadow:0 5px 16px rgba(21,60,51,.09);
+        }}
+        .stApp .st-key-nav_home_btn {{--nav-bg:#17614f;--nav-tint:#edfaf4;--nav-ink:#143d32;}}
+        .stApp .st-key-nav_diag_btn {{--nav-bg:#80500e;--nav-tint:#f7e5bc;--nav-ink:#422d14;}}
+        .stApp .st-key-nav_map_btn {{--nav-bg:#34568e;--nav-tint:#deeafa;--nav-ink:#1a365c;}}
+        .stApp .st-key-am_nav [data-testid="stButton"] > button {{
+          color:var(--nav-ink)!important;background:var(--nav-tint)!important;
+          border:1px solid var(--nav-bg)!important;border-radius:10px!important;
+          min-height:2.7rem;font-weight:760;
+        }}
+        .stApp .st-key-am_nav [data-testid="stButton"] > button * {{
+          color:var(--nav-ink)!important;-webkit-text-fill-color:var(--nav-ink)!important;
+          opacity:1!important;
+        }}
+        .stApp .st-key-am_nav [data-testid="stBaseButton-primary"],
+        .stApp .st-key-am_nav [data-testid="stButton"] > button[kind="primary"] {{
+          color:#fff!important;background:var(--nav-bg)!important;
+        }}
+        .stApp .st-key-am_nav [data-testid="stBaseButton-primary"] *,
+        .stApp .st-key-am_nav [data-testid="stButton"] > button[kind="primary"] * {{
+          color:#fff!important;-webkit-text-fill-color:#fff!important;
+        }}
+        .stApp .st-key-am_nav [data-testid="stButton"] > button:hover {{filter:brightness(.93);}}
+        .stApp .st-key-top_lang_switch [data-baseweb="select"] > div {{
+          background:#eae2f8!important;border-color:#927eb4!important;min-height:2.7rem;
+        }}
+        .stApp .st-key-top_lang_switch [data-baseweb="select"] * {{
+          color:#352459!important;-webkit-text-fill-color:#352459!important;
+        }}
+        .stApp .st-key-am_feature_location_status {{padding:.46rem .72rem!important;box-shadow:none;}}
+        .am-location-chip {{
+          display:flex;gap:.6rem;align-items:center;min-height:2.25rem;flex-wrap:wrap;
+          font-size:.97rem;color:#2c402c;
+        }}
+        .am-location-chip::after {{
+          content:"";display:inline-block;width:40px;height:17px;margin-left:auto;flex:none;
+          background-image:radial-gradient(#8d712f 1.25px,transparent 1.65px);
+          background-size:7px 7px;opacity:.43;
+        }}
+        .am-location-chip .am-chip-icon {{
+          display:inline-grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;
+          background:#c3e8d8;color:#135140;font-weight:800;
+        }}
+        .am-location-chip .am-chip-radius {{
+          background:#e7d6a5;color:#412e0c;font-size:.86rem;font-weight:750;
+          padding:.2rem .5rem;border-radius:7px;
+        }}
+        .am-credit-chip {{
+          display:flex;gap:.8rem;align-items:center;background:#e5def5;border:1px solid #ad9ac9;
+          padding:.82rem 1rem;border-radius:13px;color:#32204f;
+          background-image:radial-gradient(ellipse at 100% 0%,#cdb9e7,transparent 140px);
+        }}
+        .am-credit-chip .am-credit-monogram {{
+          display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;
+          background:#59417c;color:#fff;font-weight:800;flex:none;
+        }}
+        .am-credit-chip .am-credit-label {{font-size:.89rem;color:#4d396a;font-weight:700;}}
+        .am-credit-chip .am-credit-name {{
+          color:#32204f;font-size:1.24rem;font-weight:850;line-height:1.2;overflow-wrap:anywhere;
+        }}
+        .stApp .st-key-am_feature_signin_google {{
+          --tile-bg:#d9eaf8;--tile-ink:#203d5c;--tile-border:#94b5cf;
+        }}
+        .stApp .st-key-am_feature_signin_gmail {{
+          --tile-bg:#e9e0f5;--tile-ink:#3b2a5a;--tile-border:#b5a5ca;
+        }}
+
         .am-brand-lockup {{
             display:flex;align-items:center;gap:.65rem;color:#f1faf8;
             font-size:1rem;font-weight:800;letter-spacing:-.02em;
@@ -1702,9 +1777,13 @@ def inject_css() -> None:
 # ==============================================================================
 
 def render_project_credit(title: str) -> None:
-    st.markdown(f"### {title}")
-    with st.container(border=True):
-        st.markdown(f"**{PROJECT_CREDIT}**")
+    creator_label = title.split(" / ", 1)[0]
+    st.markdown(
+        '<div class="am-credit-chip"><span class="am-credit-monogram" aria-hidden="true">FU</span>'
+        f'<div><div class="am-credit-label">{escape(creator_label)}</div>'
+        f'<div class="am-credit-name">{escape(PROJECT_CREDIT)}</div></div></div>',
+        unsafe_allow_html=True,
+    )
 
 
 def render_signin_screen() -> None:
@@ -1726,7 +1805,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Choose a task from the dashboard. Each quick-action button has a clear, high-contrast label.")
+    st.caption("Refreshed navigation, clearer buttons, and compact location cards.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -1738,7 +1817,7 @@ def render_signin_screen() -> None:
     col_g, col_e = st.columns(2)
 
     with col_g:
-        with st.container(border=True):
+        with st.container(key="am_feature_signin_google"):
             st.markdown("#### 🔵 Sign in with Google")
             st.caption("Secure Google OpenID Connect sign-in.")
             if st.button("G   Sign in with Google", type="primary", use_container_width=True, key="btn_signin_google"):
@@ -1755,7 +1834,7 @@ def render_signin_screen() -> None:
                     st.error("Google sign-in could not start. Try again or use the email option.")
 
     with col_e:
-        with st.container(border=True):
+        with st.container(key="am_feature_signin_gmail"):
             st.markdown("#### ✉️ Sign in with Gmail")
             st.caption("We send a 6-digit verification code to your Gmail inbox.")
 
@@ -1838,48 +1917,49 @@ def render_top_nav() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
 
-    c1, c2, c3, c4 = st.columns([1.1, 1.5, 1.6, 1.1])
-    with c1:
-        if st.button(
-            t["nav_home"],
-            type="primary" if st.session_state.page == "1. Home" else "secondary",
-            icon=":material/home:",
-            use_container_width=True,
-            key="nav_home_btn",
-        ):
-            st.session_state.page = "1. Home"
-            st.rerun()
-    with c2:
-        if st.button(
-            t["nav_diag"],
-            type="primary" if st.session_state.page == "2. AI Vehicle Diagnosis" else "secondary",
-            icon=":material/auto_awesome:",
-            use_container_width=True,
-            key="nav_diag_btn",
-        ):
-            st.session_state.page = "2. AI Vehicle Diagnosis"
-            st.rerun()
-    with c3:
-        if st.button(
-            t["nav_map"],
-            type="primary" if st.session_state.page == "3. Find Mechanics & Map" else "secondary",
-            icon=":material/location_on:",
-            use_container_width=True,
-            key="nav_map_btn",
-        ):
-            st.session_state.page = "3. Find Mechanics & Map"
-            st.rerun()
-    with c4:
-        selected_l = st.selectbox(
-            "Lang",
-            UI_LANGUAGES,
-            index=UI_LANGUAGES.index(lang),
-            label_visibility="collapsed",
-            key="top_lang_switch",
-        )
-        if selected_l != lang:
-            st.session_state.ui_language = selected_l
-            st.rerun()
+    with st.container(key="am_nav"):
+        c1, c2, c3, c4 = st.columns([1.1, 1.5, 1.6, 1.1])
+        with c1:
+            if st.button(
+                t["nav_home"],
+                type="primary" if st.session_state.page == "1. Home" else "secondary",
+                icon=":material/home:",
+                use_container_width=True,
+                key="nav_home_btn",
+            ):
+                st.session_state.page = "1. Home"
+                st.rerun()
+        with c2:
+            if st.button(
+                t["nav_diag"],
+                type="primary" if st.session_state.page == "2. AI Vehicle Diagnosis" else "secondary",
+                icon=":material/auto_awesome:",
+                use_container_width=True,
+                key="nav_diag_btn",
+            ):
+                st.session_state.page = "2. AI Vehicle Diagnosis"
+                st.rerun()
+        with c3:
+            if st.button(
+                t["nav_map"],
+                type="primary" if st.session_state.page == "3. Find Mechanics & Map" else "secondary",
+                icon=":material/location_on:",
+                use_container_width=True,
+                key="nav_map_btn",
+            ):
+                st.session_state.page = "3. Find Mechanics & Map"
+                st.rerun()
+        with c4:
+            selected_l = st.selectbox(
+                "Lang",
+                UI_LANGUAGES,
+                index=UI_LANGUAGES.index(lang),
+                label_visibility="collapsed",
+                key="top_lang_switch",
+            )
+            if selected_l != lang:
+                st.session_state.ui_language = selected_l
+                st.rerun()
 
 
 def reset_driver_session() -> None:
@@ -2402,41 +2482,30 @@ def render_mechanics_and_map() -> None:
 
 
     with st.container(key="am_feature_location_status"):
-            st.markdown("#### 📌 Current Location Status")
-            if st.session_state.user_gps:
-                lat_u, lon_u = st.session_state.user_gps
+        if st.session_state.user_gps:
+            status_col, reset_col = st.columns([4, 1])
+            with status_col:
+                label = escape(st.session_state.gps_label or "Current location")
+                radius_copy = f"{float(st.session_state.nearby_radius_km):g} km"
                 st.markdown(
-                    f"""
-                    <div class="loc-status-box">
-                        <div style="font-weight: 800; color: #003d33; font-size: 0.98rem;">🟢 Location Active</div>
-                        <div style="color: #005a4c; font-weight: 700; margin-top: 2px;">{escape(st.session_state.gps_label or 'GPS Coordinates')}</div>
-                        <div style="color: #214541; font-size: 0.86rem; margin-top: 4px;"><code>{lat_u:.6f}, {lon_u:.6f}</code></div>
-                        <div style="color: #004d40; font-size: 0.85rem; font-weight: 700; margin-top: 6px;">Showing shops within {int(st.session_state.nearby_radius_km)} km</div>
-                    </div>
-                    """,
+                    f'<div class="am-location-chip"><span class="am-chip-icon" aria-hidden="true">⌖</span>'
+                    f'<strong>{label}</strong><span class="am-chip-radius">{radius_copy} radius</span></div>',
                     unsafe_allow_html=True,
                 )
-                st.write("")
-                if st.button("Reset Location", use_container_width=True, key="btn_clear_loc"):
+            with reset_col:
+                if st.button("Reset location", key="btn_clear_loc", use_container_width=True):
                     st.session_state.user_gps = None
                     st.session_state.gps_label = ""
-                    try:
-                        st.query_params.clear()
-                    except Exception:
-                        pass
+                    for param in ("gps_lat", "gps_lon"):
+                        if param in st.query_params:
+                            del st.query_params[param]
                     st.rerun()
-            else:
-                st.markdown(
-                    """
-                    <div class="loc-status-box" style="border-left-color: #f59e0b; background: #fffdf5;">
-                        <div style="font-weight: 800; color: #7c2d12; font-size: 0.98rem;">⚪ Location Not Set</div>
-                        <p class="obj-sub" style="margin-top: 4px; font-size: 0.88rem;">
-                            Search any supported place in Pakistan, use GPS or enter coordinates to show nearby workshops.
-                        </p>
-                    </div>
-                    """,
-                    unsafe_allow_html=True,
-                )
+        else:
+            st.markdown(
+                '<div class="am-location-chip"><span class="am-chip-icon" aria-hidden="true">⌖</span>'
+                '<strong>No location selected</strong></div>',
+                unsafe_allow_html=True,
+            )
 
     if not st.session_state.user_gps:
         st.info("Choose a place or share your location to see real workshop listings inside the app.")
