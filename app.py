@@ -1534,6 +1534,18 @@ def inject_css() -> None:
         .stApp .st-key-am_nav [data-testid="stColumn"] {{
           flex:0 1 auto!important;width:auto!important;min-width:0!important;
         }}
+        .stApp .st-key-am_nav [data-testid="stColumn"]:has(.st-key-top_lang_switch) {{
+          margin-left:auto!important;flex:0 0 auto!important;
+        }}
+        @media(max-width:540px) {{
+          .stApp .st-key-am_nav [data-testid="stColumn"]:has(.st-key-top_lang_switch) {{
+            margin-left:0!important;flex:1 1 100%!important;
+            display:flex;align-items:flex-end;
+          }}
+          .stApp .st-key-am_nav .st-key-top_lang_switch {{
+            margin-inline-start:auto;
+          }}
+        }}
         .stApp .st-key-nav_home_btn {{--nav-bg:#17614f;--nav-tint:#224d40;--nav-ink:#e4f9ef;}}
         .stApp .st-key-nav_diag_btn {{--nav-bg:#80500e;--nav-tint:#52341e;--nav-ink:#fff3d9;}}
         .stApp .st-key-nav_map_btn {{--nav-bg:#34568e;--nav-tint:#294063;--nav-ink:#eaf3ff;}}
@@ -1599,6 +1611,11 @@ def inject_css() -> None:
           background:#644526;color:#ffe6b9;font-size:.86rem;font-weight:750;
           padding:.2rem .5rem;border-radius:7px;
         }}
+        .am-project-footer {{
+          display:flex;justify-content:center;
+          margin-top:clamp(1.9rem,5vw,3.5rem);padding:1.15rem 0 .2rem;
+          border-top:1px solid #6b6c87;
+        }}
         .am-credit-chip {{
           display:inline-flex;width:fit-content;max-width:100%;box-sizing:border-box;
           align-items:center;gap:.48rem;background:#32234b;border:1px solid #8c71b0;
@@ -1613,7 +1630,7 @@ def inject_css() -> None:
         }}
         .am-credit-chip .am-credit-label {{font-size:.89rem;color:#e5d2f8;font-weight:700;}}
         .am-credit-chip .am-credit-name {{
-          color:#f7ecff;font-size:.98rem;font-weight:850;line-height:1.28;overflow-wrap:anywhere;
+          color:#f7ecff;font-size:1.15rem;font-weight:850;line-height:1.28;overflow-wrap:anywhere;
         }}
         .stApp .st-key-am_feature_signin_google {{
           --tile-bg:#1b3452;--tile-ink:#e8f6ff;--tile-border:#5f8db3;
@@ -2106,12 +2123,14 @@ def inject_css() -> None:
 # 8. OBJECT-FORM SIGN-IN SCREEN
 # ==============================================================================
 
-def render_project_credit(title: str) -> None:
+def render_project_footer() -> None:
+    title = TEXTS[st.session_state.ui_language]["team_title"]
     creator_label = title.split(" / ", 1)[0]
     st.markdown(
-        '<div class="am-credit-chip"><span class="am-credit-monogram" aria-hidden="true">FU</span>'
+        '<footer class="am-project-footer"><div class="am-credit-chip">'
+        '<span class="am-credit-monogram" aria-hidden="true">FU</span>'
         f'<span class="am-credit-copy"><span class="am-credit-label">{escape(creator_label)}</span>'
-        f'<strong class="am-credit-name">{escape(PROJECT_CREDIT)}</strong></span></div>',
+        f'<strong class="am-credit-name">{escape(PROJECT_CREDIT)}</strong></span></div></footer>',
         unsafe_allow_html=True,
     )
 
@@ -2153,8 +2172,6 @@ def render_signin_screen() -> None:
             render_legacy_email_access()
         render_google_alternative()
 
-    st.divider()
-    render_project_credit(t["team_title"])
 
 
 def render_google_alternative() -> None:
@@ -2466,7 +2483,6 @@ def render_home() -> None:
                 st.session_state.diagnosis_entry = "media" if idx == 1 else "text"
                 st.session_state.page = pages[idx]
                 st.rerun()
-    render_project_credit(t["team_title"])
 
 
 # ==============================================================================
@@ -3017,6 +3033,7 @@ def main(*, demo_only: bool = False) -> None:
 
     if not (st.session_state.is_authenticated or st.session_state.demo_mode):
         render_signin_screen()
+        render_project_footer()
         return
 
     if st.session_state.demo_mode:
@@ -3039,6 +3056,8 @@ def main(*, demo_only: bool = False) -> None:
         render_mechanics_and_map()
         if not st.session_state.demo_mode:
             render_map_data_credits()
+
+    render_project_footer()
 
 
 if __name__ == "__main__":
