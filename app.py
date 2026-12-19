@@ -1382,12 +1382,28 @@ def inject_css() -> None:
           border-bottom:1px solid var(--tile-border);padding-bottom:.45rem;margin-bottom:.45rem;
         }}
         .am-object-art svg {{display:block;width:min(100%,240px);height:100%;}}
-        [class*="st-key-desktop_action_"] button[kind] {{
-          color:#fff!important;background:var(--tile-accent)!important;border:1px solid var(--tile-accent)!important;
-          min-height:2.7rem;font-weight:750;
+        .stApp [class*="st-key-desktop_action_"] [data-testid="stButton"] > button {{
+          color:#fff!important;-webkit-text-fill-color:#fff!important;
+          background:var(--tile-accent,#175746)!important;
+          border:1px solid var(--tile-accent,#175746)!important;
+          min-height:2.85rem;padding:.5rem .65rem;
+          font-size:1rem!important;font-weight:750;opacity:1!important;
         }}
-        [class*="st-key-desktop_action_"] button[kind] p {{color:#fff!important;font-size:.96rem!important;}}
-        [class*="st-key-desktop_action_"] button[kind]:hover {{filter:brightness(.86);}}
+        .stApp [class*="st-key-desktop_action_"] [data-testid="stButton"] > button * {{
+          color:#fff!important;-webkit-text-fill-color:#fff!important;
+          font-size:1rem!important;font-weight:750!important;opacity:1!important;
+        }}
+        .stApp [class*="st-key-desktop_action_"] [data-testid="stButton"] > button:hover {{filter:brightness(.86);}}
+        .stApp .st-key-am_feature_check_methods [data-testid="stButton"] > button {{
+          background:#d7e5fa!important;color:#17335f!important;border-color:#7694c3!important;
+          font-size:1rem!important;opacity:1;
+        }}
+        .stApp .st-key-am_feature_check_methods [data-testid="stButton"] > button * {{
+          color:#17335f!important;-webkit-text-fill-color:#17335f!important;opacity:1;
+        }}
+        .stApp .st-key-am_feature_check_methods [data-testid="stButton"] > button:disabled {{
+          background:#e7effb!important;border-style:dashed!important;cursor:not-allowed;
+        }}
         .am-feature-heading {{display:flex;gap:.75rem;align-items:flex-start;margin:0 0 .4rem;}}
         .am-feature-step {{display:grid;place-items:center;flex:none;min-width:36px;height:36px;
           background:var(--tile-accent);color:#fff;border-radius:10px;font-size:.86rem;font-weight:800;}}
@@ -1405,8 +1421,19 @@ def inject_css() -> None:
         [class*="st-key-am_feature_"] [data-testid="stForm"], [class*="st-key-am_feature_"] [data-testid="stExpander"] {{
           background:rgba(255,255,255,.32)!important;border:1px solid var(--tile-border)!important;border-radius:12px!important;
         }}
-        [class*="st-key-am_feature_"] button[role="tab"] {{color:var(--tile-ink);font-weight:750;font-size:.97rem;}}
-        [class*="st-key-am_feature_"] button[role="tab"][aria-selected="true"] {{color:var(--tile-accent);}}
+        .stApp .st-key-am_feature_check_methods button[role="tab"] {{
+          background:#eaf1fb!important;color:#193962!important;min-height:2.7rem;
+          padding:.4rem .7rem;border-radius:8px;font-size:1rem!important;font-weight:750;
+        }}
+        .stApp .st-key-am_feature_check_methods button[role="tab"] * {{
+          color:#193962!important;-webkit-text-fill-color:#193962!important;
+        }}
+        .stApp .st-key-am_feature_check_methods button[role="tab"][aria-selected="true"] {{
+          background:#34568e!important;color:#fff!important;
+        }}
+        .stApp .st-key-am_feature_check_methods button[role="tab"][aria-selected="true"] * {{
+          color:#fff!important;-webkit-text-fill-color:#fff!important;
+        }}
         .am-home-section {{
           background:#dceee6;border:1px solid #a8cbbc;border-radius:12px;
           padding:.75rem 1rem;color:#14382d;font-size:1.06rem;font-weight:800;
@@ -1699,7 +1726,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Pick a task from the new colour-coded dashboard. The workshop directory works with saved listings when needed.")
+    st.caption("Choose a task from the dashboard. Each quick-action button has a clear, high-contrast label.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2002,7 +2029,7 @@ def render_home() -> None:
             render_feature_art(idx)
             st.markdown(f"### {title}")
             st.markdown(f'<p class="am-object-note">{escape(description)}</p>', unsafe_allow_html=True)
-            if st.button(button_label, type="primary" if idx == 0 else "secondary",
+            if st.button(button_label, type="primary",
                          use_container_width=True, key=keys[idx]):
                 st.session_state.diagnosis_entry = "media" if idx == 1 else "text"
                 st.session_state.page = pages[idx]
