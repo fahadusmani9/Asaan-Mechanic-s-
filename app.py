@@ -23,7 +23,7 @@ from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.error import HTTPError
-from urllib.parse import quote_plus
+from urllib.parse import quote, quote_plus
 from urllib.request import Request, urlopen
 
 import pandas as pd
@@ -40,11 +40,62 @@ logger = logging.getLogger(__name__)
 
 # Wrench-and-pin identity.
 BRAND_MARK_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="48" height="48" aria-hidden="true">
-<rect x="1" y="1" width="46" height="46" rx="13" fill="#b8ebdf"/>
-<path fill="#146453" d="M24 7a12 12 0 0 0-12 12c0 8 8.9 16.9 12 21 3.1-4.1 12-13 12-21A12 12 0 0 0 24 7Z"/>
-<path fill="#fff" d="M29.9 14.1a5 5 0 0 0-6.2 6.1l-5.8 5.8a1.7 1.7 0 0 0 2.4 2.4l5.8-5.8a5 5 0 0 0 6.1-6.2l-2.8 2.8-2.3-2.3z"/>
+<rect x="1" y="1" width="46" height="46" rx="13" fill="#132b3c" stroke="#426577"/>
+<path fill="#4ee0c2" d="M24 7a12 12 0 0 0-12 12c0 8 8.9 16.9 12 21 3.1-4.1 12-13 12-21A12 12 0 0 0 24 7Z"/>
+<path fill="#172d3b" d="M29.9 14.1a5 5 0 0 0-6.2 6.1l-5.8 5.8a1.7 1.7 0 0 0 2.4 2.4l5.8-5.8a5 5 0 0 0 6.1-6.2l-2.8 2.8-2.3-2.3z"/>
+<circle cx="37" cy="35" r="4" fill="#ffba65" stroke="#132b3c" stroke-width="2"/>
 </svg>"""
 
+# One decorative scene for account access and the signed-in dashboard.
+ROADSIDE_SCENE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 300" aria-hidden="true" focusable="false">
+<defs>
+<linearGradient id="road-hills" x2="0" y2="1"><stop stop-color="#214855"/><stop offset="1" stop-color="#152f42"/></linearGradient>
+<linearGradient id="road-car" x2="1" y2="1"><stop stop-color="#69e3ca"/><stop offset="1" stop-color="#208575"/></linearGradient>
+</defs>
+<circle cx="420" cy="86" r="66" fill="#f4b966" opacity=".13"/>
+<path d="M0 204 105 126 157 164 254 74 332 151 418 103 570 189V287H0Z" fill="url(#road-hills)"/>
+<path d="m78 189 35-25 44 20 97-73 62 55 102-35 113 58" fill="none" stroke="#49727d" stroke-opacity=".55" stroke-width="2"/>
+<path d="M0 243C162 227 267 211 365 191c69-14 128-9 205-22v70c-79 17-135 12-204 22C237 280 142 290 0 300Z" fill="#0c1e2a"/>
+<path d="M0 270c157-14 263-41 365-59 65-12 138-8 205-24" fill="none" stroke="#83a2ab" stroke-opacity=".45" stroke-width="3" stroke-dasharray="17 15"/>
+<path d="M291 210c42-17 34-56 78-70 25-8 40 0 73-26" fill="none" stroke="#ffbf75" stroke-width="3" stroke-linecap="round" stroke-dasharray="3 7"/>
+<g transform="translate(93 148)">
+<path d="M14 48l12-14 13-23c4-6 10-10 17-10h62c8 0 14 4 18 10l15 22 19 8c7 3 10 7 10 13v17H4V57c0-5 4-8 10-9Z" fill="url(#road-car)" stroke="#9af2e1" stroke-width="2" stroke-linejoin="round"/>
+<path d="m36 34 12-19q3-5 10-5h28v24Zm58 0V10h23q6 0 9 5l13 19Z" fill="#153444" stroke="#b4e6e3" stroke-width="1.7"/>
+<path d="M10 51h19m130 0h15" stroke="#ffe1a2" stroke-width="4" stroke-linecap="round"/>
+<path d="M81 45h11" stroke="#c1fff3" stroke-width="2" stroke-linecap="round"/>
+<circle cx="40" cy="71" r="15" fill="#101e29" stroke="#7794a0" stroke-width="2"/><circle cx="40" cy="71" r="5" fill="#8eacb5"/>
+<circle cx="144" cy="71" r="15" fill="#101e29" stroke="#7794a0" stroke-width="2"/><circle cx="144" cy="71" r="5" fill="#8eacb5"/>
+</g>
+<g transform="translate(51 206)">
+<path d="M18 1 35 30H1Z" fill="#ffc77d" stroke="#ffe4b6" stroke-width="1.5" stroke-linejoin="round"/>
+<path d="M18 11v8m0 5v1" stroke="#3e2a21" stroke-width="2.7" stroke-linecap="round"/>
+</g>
+<g transform="translate(455 139)">
+<path d="M0 12 14 1h58l13 11v42H0Z" fill="#28515a" stroke="#80b9ba" stroke-width="2"/>
+<path d="M14 54V24h56v30M17 31h49m-49 8h49m-49 8h49" stroke="#94b9b7" stroke-width="2" fill="none"/>
+</g>
+<g transform="translate(413 29)">
+<path d="M37 1a33 33 0 0 0-33 33c0 19 17 37 33 55 16-18 33-36 33-55A33 33 0 0 0 37 1Z" fill="#ffbf75" stroke="#ffe1b0" stroke-width="2"/>
+<circle cx="37" cy="34" r="20" fill="#172f40"/>
+<path d="M44 23a8 8 0 0 0-10 10l-9 9a3 3 0 0 0 4 4l9-9a8 8 0 0 0 10-10l-4 4-4-4Z" fill="#76e8cf"/>
+</g>
+</svg>"""
+ROADSIDE_WALLPAPER = quote("""<svg xmlns="http://www.w3.org/2000/svg" width="470" height="290" viewBox="0 0 470 290">
+<g fill="none" stroke="#75caba" stroke-opacity=".19" stroke-width="1.2">
+<path d="M0 65 115 90l100-59 135 43 120-21M0 230l100-54 130 26 106-83 134 36M86 0l28 90-14 86 52 114M280 0l-65 31 15 171 64 88M419 0l-69 74-14 45 18 171"/>
+</g><path d="M115 90c40-2 64 44 112 46 48 3 58-35 109-17" fill="none" stroke="#ffbd74" stroke-opacity=".32" stroke-width="2" stroke-dasharray="4 8"/>
+<circle cx="115" cy="90" r="4" fill="#84dccd" fill-opacity=".45"/><circle cx="336" cy="119" r="4" fill="#ffbd74" fill-opacity=".5"/>
+</svg>""", safe="")
+
+
+def render_roadside_hero(kicker: str, body: str, *, rtl: bool = False) -> None:
+    st.markdown(
+        f'<section class="am-hero am-roadside-hero" dir="{"rtl" if rtl else "ltr"}">'
+        f'<div class="am-hero-copy"><span class="am-hero-kicker">{escape(kicker)}</span>'
+        f'<h1>Asaan Mechanic&#39;s</h1><p>{escape(body)}</p></div>'
+        f'<div class="am-roadside-art" aria-hidden="true">{ROADSIDE_SCENE}</div></section>',
+        unsafe_allow_html=True,
+    )
 
 
 # ==============================================================================
@@ -1551,13 +1602,63 @@ def inject_css() -> None:
         }}
 
 
-        /* Dark foreground surrounds the retained road photograph. */
+        .stApp .am-roadside-hero {{
+          display:grid;grid-template-columns:minmax(0,1.02fr) minmax(0,1fr);
+          border:1px solid #436977;background:linear-gradient(115deg,#112b38,#1a394c);
+          min-height:280px;
+        }}
+        .stApp .am-roadside-hero .am-hero-copy {{width:auto;max-width:none;padding:2rem 2.25rem;}}
+        .stApp .am-roadside-hero .am-hero-kicker {{color:#a6f5e4;letter-spacing:.09em;}}
+        .stApp .am-roadside-hero .am-hero-copy p {{color:#e8f4fa;font-size:1.07rem;}}
+        .am-roadside-art {{align-self:end;display:grid;place-items:end;min-width:0;}}
+        .am-roadside-art svg {{display:block;width:100%;height:auto;}}
+        @media(max-width:700px) {{
+          .stApp .am-roadside-hero {{grid-template-columns:1fr;min-height:0;}}
+          .stApp .am-roadside-hero .am-hero-copy {{padding:1.35rem 1.4rem .25rem;}}
+          .am-roadside-art svg {{max-height:196px;}}
+        }}
+        .stApp [data-testid="stSidebar"] .am-brand-lockup span,
+        .stApp [data-testid="stSidebar"] .am-profile-name {{
+          color:#f9fdff!important;-webkit-text-fill-color:#f9fdff!important;
+          font-size:1.07rem;line-height:1.38;
+        }}
+        .stApp [data-testid="stSidebar"] .am-profile-email,
+        .stApp [data-testid="stSidebar"] .am-profile-title,
+        .stApp [data-testid="stSidebar"] .am-driver-region {{
+          color:#e2f3ff!important;-webkit-text-fill-color:#e2f3ff!important;
+          font-size:.91rem;line-height:1.45;
+        }}
+        .stApp [data-testid="stSidebar"] .am-profile-status,
+        .stApp [data-testid="stSidebar"] .am-driver-tools span {{
+          color:#f3fff9!important;-webkit-text-fill-color:#f3fff9!important;
+          font-size:.83rem;
+        }}
+        .stApp [data-testid="stSidebar"] [data-testid="stWidgetLabel"] *,
+        .stApp [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] > p > strong,
+        .stApp [data-testid="stSidebar"] [data-testid="stCaptionContainer"] p {{
+          color:#f1f8ff!important;-webkit-text-fill-color:#f1f8ff!important;
+        }}
+        .stApp [data-testid="stSidebar"] [data-testid="stButton"] button,
+        .stApp [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button {{
+          background:#253f55!important;border-color:#7293a7!important;
+          color:#f6fcff!important;-webkit-text-fill-color:#f6fcff!important;
+        }}
+        .stApp [data-testid="stSidebar"] [data-testid="stButton"] button *,
+        .stApp [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button * {{
+          color:#f6fcff!important;-webkit-text-fill-color:#f6fcff!important;background:transparent!important;
+        }}
+        .stApp [data-testid="stSidebar"] [data-testid="stButton"] button:hover,
+        .stApp [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button:hover {{
+          background:#315675!important;
+        }}
+
+        /* Road-network motif over the retained road photograph, behind content. */
         .stApp [data-testid="stAppViewContainer"], .stApp[data-testid="stAppViewContainer"] {{
           color:#eaf6f5;
           background-color:#0b1925!important;
-          background-image:linear-gradient(90deg,rgba(9,24,34,.60),rgba(10,23,38,.90) 36%,rgba(11,24,38,.76) 66%,rgba(9,24,34,.52)),var(--am-road)!important;
-          background-size:cover,cover!important;background-position:center,center 43%!important;
-          background-attachment:fixed,fixed!important;
+          background-image:linear-gradient(120deg,rgba(9,24,34,.55),rgba(10,23,38,.87) 43%,rgba(11,24,38,.75)),url("data:image/svg+xml,{ROADSIDE_WALLPAPER}"),var(--am-road)!important;
+          background-size:cover,470px 290px,cover!important;background-position:center,right bottom,center 43%!important;
+          background-attachment:fixed,fixed,fixed!important;background-repeat:no-repeat,repeat,no-repeat!important;
         }}
         .stApp [data-testid="stHeader"] {{
           background-color:rgba(11,25,39,.92)!important;border-color:#324b5a!important;
@@ -1987,7 +2088,7 @@ def render_signin_screen() -> None:
             st.session_state.ui_language = chosen_lang
             st.rerun()
 
-    hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
+    render_roadside_hero(t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", "", rtl=is_urdu)
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2304,7 +2405,7 @@ def render_home() -> None:
         "Roman Urdu": "Driver dashboard · Pakistan",
         "اردو (Urdu)": "ڈرائیور ڈیش بورڈ · پاکستان",
     }[lang]
-    hero("Asaan Mechanic's", eyebrow, t["hero_desc"], rtl=lang == "اردو (Urdu)", home=True)
+    render_roadside_hero(eyebrow, t["hero_desc"], rtl=lang == "اردو (Urdu)")
     heading = {"English": "What do you need today?", "Roman Urdu": "Aaj kis cheez mein madad chahiye?", "اردو (Urdu)": "آج کس چیز میں مدد چاہیے؟"}[lang]
     st.markdown(f'<div class="am-home-section">{escape(heading)}</div>', unsafe_allow_html=True)
     pages = ("2. AI Vehicle Diagnosis", "2. AI Vehicle Diagnosis", "3. Find Mechanics & Map")
