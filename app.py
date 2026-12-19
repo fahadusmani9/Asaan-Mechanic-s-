@@ -18,7 +18,6 @@ import smtplib
 import sqlite3
 import secrets
 import time
-from textwrap import wrap
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -34,6 +33,7 @@ from groq import Groq
 
 from desktop_ui import hero, inject_desktop_styles, section_header
 from pakistan_places import search_places
+from visual_guide import illustrated_steps, representative_vehicle
 
 logger = logging.getLogger(__name__)
 
@@ -1927,7 +1927,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Breakdown results show possible causes, with readable actions for a new check or finding a workshop.")
+    st.caption("Breakdown Check now shows three step-by-step vehicle illustrations instead of text images.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2262,58 +2262,6 @@ def send_diagnosis_message(text_to_send: str) -> None:
         st.session_state.escalate_needed = True
 
 
-def build_diagnosis_card_images(answer: str, category: str, urgent: bool = False) -> List[str]:
-    """Render the actual diagnosis as offline SVG cards without calling an image provider."""
-    answer = re.sub(r"[\x00-\x08\x0b-\x0c\x0e-\x1f]", "", answer)
-    answer = re.sub(r"\[([^\]]+)\]\([^\s]+\)", r"\1", answer)
-    answer = answer.replace("**", "").replace("`", "")
-    rtl = has_urdu_script(answer)
-    max_width = 42 if rtl else 53
-    rows: List[str] = []
-    for paragraph in answer.splitlines():
-        paragraph = paragraph.strip()
-        if paragraph:
-            rows.extend(wrap(paragraph.removeprefix("### ").removeprefix("## ").removeprefix("- "),
-                             width=max_width, break_long_words=True, break_on_hyphens=False))
-    if not rows:
-        return []
-    paths = {
-        "battery": '<rect x="9" y="19" width="46" height="28" rx="5"/><path d="M19 13v6m25-6v6M20 33h9m-4.5-4.5v9M38 33h8"/>',
-        "overheating": '<path d="M27 13a5 5 0 0 1 10 0v22a11 11 0 1 1-10 0zM32 20v23m10-25h10m-10 8h8"/><circle cx="32" cy="44" r="3" fill="currentColor"/>',
-        "tyre": '<circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="11"/><path d="M32 9v11m0 24v11M9 32h11m24 0h11"/>',
-        "brakes": '<circle cx="32" cy="32" r="20"/><path d="M32 21v13m0 7v1M9 15l-5 5v24l5 5m46-34 5 5v24l-5 5"/>',
-        "dashboard": '<path d="M10 46a22 22 0 0 1 44 0H10Zm8-11 5 3m9-14v7m14 3-5 4m-9 7 11-12"/><circle cx="32" cy="46" r="2"/>',
-    }
-    art = paths.get(category, paths["dashboard"])
-    accent = "#ffad9a" if urgent else "#99e2c8"
-    # Separate pages keep both long answers and safety details readable on narrow screens.
-    page_size = 9
-    pages: List[str] = []
-    for start in range(0, len(rows), page_size):
-        chunk = rows[start:start + page_size]
-        h = 145 + 32 * len(chunk)
-        x, anchor, direction = (690, "start", "rtl") if rtl else (34, "start", "ltr")
-        body = "".join(
-            f'<text x="{x}" y="{120 + i * 32}" text-anchor="{anchor}" direction="{direction}"'
-            f' unicode-bidi="plaintext">{escape(line)}</text>'
-            for i, line in enumerate(chunk)
-        )
-        kicker = "SAFETY FIRST" if urgent else "ILLUSTRATED AI CHECK"
-        page = 1 + start // page_size
-        total = (len(rows) + page_size - 1) // page_size
-        pages.append(
-            f'<svg xmlns="http://www.w3.org/2000/svg" width="724" height="{h}" viewBox="0 0 724 {h}">'
-            f'<rect width="724" height="{h}" rx="20" fill="#172e3c"/>'
-            f'<g transform="translate(27,19) scale(.85)" color="{accent}" fill="none"'
-            f' stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{art}</g>'
-            f'<g font-family="system-ui,Noto Sans Arabic,Noto Nastaliq Urdu,sans-serif" fill="#f4faff">'
-            f'<text x="93" y="48" font-size="22" font-weight="750" fill="{accent}">{kicker}</text>'
-            f'<text x="687" y="48" font-size="16" text-anchor="end">{page}/{total}</text>'
-            f'<path d="M32 78h660" stroke="#5d7c88"/><g font-size="22">{body}</g></g></svg>'
-        )
-    return pages
-
-
 def render_diagnosis_answer(history: List[Dict[str, Any]], image_answer: bool) -> None:
     if not image_answer:
         for turn in history:
@@ -2323,11 +2271,17 @@ def render_diagnosis_answer(history: List[Dict[str, Any]], image_answer: bool) -
     if not answer:
         return
     category = st.session_state.get("last_visual_category", "dashboard")
+    symptom = next((turn.get("content", "") for turn in reversed(history) if turn.get("role") == "user"), "")
+    vehicle = representative_vehicle(st.session_state.get("vehicle_type", "Car"), str(symptom))
+    language = st.session_state.get("ui_language", "English")
     urgent = bool(st.session_state.get("escalate_needed"))
-    for svg in build_diagnosis_card_images(str(answer), category, urgent):
-        st.image(svg, use_container_width=True)
-    st.caption("Illustrated AI guidance, not a verified diagnosis or repair procedure.")
-    with st.expander("Read the same answer as text"):
+    st.markdown("#### Step-by-step pictures")
+    st.caption("Example vehicle, not your exact model. These pictures show safe next steps, not a confirmed fault or repair procedure.")
+    for idx, (column, (svg, title, description)) in enumerate(zip(st.columns(3), illustrated_steps(vehicle, category, language, urgent))):
+        with column, st.container(key=f"am_feature_visual_step_{idx}"):
+            st.image(svg, use_container_width=True)
+            feature_heading(str(idx + 1), title, description)
+    with st.expander("Read the AI's explanation"):
         st.text(str(answer))
 
 
@@ -2337,7 +2291,7 @@ def render_diagnosis() -> None:
     section_header(TEXTS[lang]["nav_diag"], "01 / Driver workspace", "Describe the symptom or use a photo or voice note.", rtl=lang == "اردو (Urdu)")
     answer_format = st.radio(
         "Answer format", ["Text answer", "Image answer"], horizontal=True, key="diagnosis_answer_format",
-        help="Image answer draws illustrated cards from the AI response. No extra image service is needed.",
+        help="Image answer shows three illustrated next steps for a sample vehicle, with the full explanation optional.",
     )
     image_answer = answer_format == "Image answer"
     if st.session_state.demo_mode:
