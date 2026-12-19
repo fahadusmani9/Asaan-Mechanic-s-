@@ -989,15 +989,14 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
     overpass_query = f"""
     [out:json][timeout:12];
     (
-      node["shop"~"^(car_repair|motorcycle_repair|tyres)$"](around:{radius_m},{lat},{lon});
-      way["shop"~"^(car_repair|motorcycle_repair|tyres)$"](around:{radius_m},{lat},{lon});
-      node["craft"="car_repair"](around:{radius_m},{lat},{lon});
+      nwr["shop"~"^(car_repair|motorcycle_repair|tyres)$"](around:{radius_m},{lat},{lon});
+      nwr["craft"="car_repair"](around:{radius_m},{lat},{lon});
     );
-    out center 15;
+    out center;
     """
     endpoints = [
         "https://overpass-api.de/api/interpreter",
-        "https://overpass.kumi.systems/api/interpreter",
+        "https://overpass.private.coffee/api/interpreter",
     ]
     for ep in endpoints:
         try:
@@ -1008,11 +1007,14 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                 headers={"User-Agent": "AsaanMechanicsFreeApp/1.0"},
             )
             with urlopen(req, timeout=10) as resp:
-                payload = json.loads(resp.read().decode("utf-8"))
+                payload = json.loads(resp.read(2_000_001).decode("utf-8"))
 
-            elements = payload.get("elements", [])
+            elements = payload.get("elements")
+            # Timeout/partial results are not the same as a successful empty lookup.
+            if not isinstance(elements, list) or payload.get("remark"):
+                continue
             shops: List[Dict[str, Any]] = []
-            seen_names = set()
+            seen_places = set()
 
             for idx, el in enumerate(elements):
                 tags = el.get("tags", {})
@@ -1022,16 +1024,19 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                     or tags.get("operator")
                     or f"Unnamed map listing #{idx + 1}"
                 )
-                if name.lower() in seen_names:
+                center = el.get("center") or {}
+                try:
+                    s_lat_f = float(el.get("lat", center.get("lat")))
+                    s_lon_f = float(el.get("lon", center.get("lon")))
+                except (TypeError, ValueError):
                     continue
-                seen_names.add(name.lower())
-
-                s_lat = el.get("lat") or el.get("center", {}).get("lat")
-                s_lon = el.get("lon") or el.get("center", {}).get("lon")
-                if s_lat is None or s_lon is None:
+                if not (-90 <= s_lat_f <= 90 and -180 <= s_lon_f <= 180):
                     continue
-
-                s_lat_f, s_lon_f = float(s_lat), float(s_lon)
+                # Keep similarly named branches at different locations.
+                identity = (name.casefold(), round(s_lat_f, 4), round(s_lon_f, 4))
+                if identity in seen_places:
+                    continue
+                seen_places.add(identity)
                 phone_raw = (
                     tags.get("phone")
                     or tags.get("contact:phone")
@@ -1645,7 +1650,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Workshop finder: search Pakistani cities, villages and landmarks, or use GPS. Preview what you share before opening WhatsApp.")
+    st.caption("Workshop finder: view nearby OpenStreetMap listings below the map without leaving the app.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2301,49 +2306,47 @@ def render_mechanics_and_map() -> None:
                     unsafe_allow_html=True,
                 )
 
-    with st.container(border=True):
-        custom_spot = st.text_input(
-            "Landmark or road for Google Maps",
-            value=st.session_state.gps_label,
-            placeholder="e.g., Johar Town Main Boulevard",
-        )
+    if not st.session_state.user_gps:
+        st.info("Choose a place or share your location to see real workshop listings inside the app.")
+        return
 
-        st.link_button(
-            "🗺️ Open Nearby Workshops on Google Maps",
-            url=build_google_maps_free_nearby_search(st.session_state.user_gps, custom_spot),
-            type="primary",
-            use_container_width=True,
-        )
-
-    shops_to_show: List[Dict[str, Any]] = []
+    lat_u, lon_u = st.session_state.user_gps
+    place_label = st.session_state.gps_label or "Selected location"
     max_km = float(st.session_state.nearby_radius_km)
+    radius_m = int(max_km * 1000)
 
-    if st.session_state.user_gps:
-        lat_u, lon_u = st.session_state.user_gps
-        radius_m = int(max_km * 1000)
-        with st.spinner(f"Finding mechanics within {int(max_km)} km..."):
-            live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=radius_m)
-        if live_osm_shops is None:
-            st.warning("The workshop data service is unavailable. Try again later or open Google Maps.")
-        else:
-            shops_to_show = sorted(
-                (shop for shop in live_osm_shops if shop.get("distance_km", float("inf")) <= max_km),
-                key=lambda shop: shop["distance_km"],
-            )
-            if not shops_to_show:
-                st.info(f"No mapped workshops found within {int(max_km)} km. Try a larger search radius.")
+    with st.spinner(f"Finding mapped workshops within {max_km:g} km…"):
+        live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=radius_m)
+    shops_to_show = sorted(
+        (shop for shop in (live_osm_shops or []) if shop.get("distance_km", float("inf")) <= max_km),
+        key=lambda shop: shop["distance_km"],
+    )
+
+    st.markdown("### Search area map")
+    st.text(place_label)
+    map_rows = [{"lat": lat_u, "lon": lon_u, "color": "#2463a6"}]
+    map_rows.extend({"lat": shop["lat"], "lon": shop["lon"], "color": "#0c806d"} for shop in shops_to_show)
+    st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", color="color",
+           zoom=12 if max_km <= 5 else 11 if max_km <= 10 else 10, height=340)
+    st.caption("Blue: search location · Green: mapped workshops and tyre shops")
+
+    st.markdown("### Nearby workshops")
+    if live_osm_shops is None:
+        st.warning("The OpenStreetMap data service is unavailable right now. The map shows your search location only.")
+    elif not shops_to_show:
+        st.info(f"No workshops are mapped within {max_km:g} km of this point. Try a larger search radius.")
     else:
-        st.info("Choose a city or share your location to see real workshop listings.")
+        count = len(shops_to_show)
+        st.caption(f"{count} mapped {'result' if count == 1 else 'results'} within {max_km:g} km · nearest first · straight-line distances")
+        st.markdown(
+            "Source: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). "
+            "Listings are not verified. Confirm services and availability before travelling."
+        )
 
-    map_rows = [{"lat": s["lat"], "lon": s["lon"], "name": s["name"]} for s in shops_to_show]
-    if st.session_state.user_gps:
-        map_rows.insert(0, {"lat": st.session_state.user_gps[0], "lon": st.session_state.user_gps[1], "name": "Search location"})
-    if map_rows:
-        st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", zoom=12 if st.session_state.user_gps else 5)
-
-    if shops_to_show:
-        st.markdown("### Nearby workshops")
-        st.caption("Map listings are unverified. Confirm services, hours and availability directly.")
+    total = len(shops_to_show)
+    if total > 15 and not st.checkbox(f"Show all {total} results", key="workshop_show_all"):
+        shops_to_show = shops_to_show[:15]
+        st.caption(f"Showing the closest 15 of {total}. Use the checkbox to see the rest.")
 
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
@@ -2363,6 +2366,9 @@ def render_mechanics_and_map() -> None:
                 if area_parts:
                     st.text(" · ".join(area_parts))
                 st.text(", ".join(s["services"]))
+                listed_hours = s.get("availability")
+                st.caption(f"Listed hours: {listed_hours}" if listed_hours and listed_hours != "Hours not listed"
+                           else "Hours not listed")
             with c_act:
                 if sample:
                     st.caption("Contact and hours not verified.")
@@ -2381,8 +2387,13 @@ def render_mechanics_and_map() -> None:
                         key_prefix=f"contact_{idx}_{s.get('id', 'mapped')}",
                     )
                 st.link_button("Get directions", url=build_google_maps_directions_url(
-                    s["lat"], s["lon"], st.session_state.user_gps, custom_spot,
+                    s["lat"], s["lon"], st.session_state.user_gps, place_label,
                 ), use_container_width=True)
+
+    if not shops_to_show:
+        with st.expander("Optional: try an external map"):
+            st.link_button("Search on Google Maps",
+                           url=build_google_maps_free_nearby_search((lat_u, lon_u), place_label))
 
 
 # ==============================================================================
