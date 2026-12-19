@@ -12,6 +12,21 @@ class FrontendNavigationTest(unittest.TestCase):
         app.session_state.page = "1. Home"
         return app.run()
 
+    def test_sidebar_profile_and_sign_in_spacing(self):
+        driver = self.driver()
+        driver.session_state.user_account = {"name": "<Driver>", "email": "x@example.com", "provider": "Gmail code"}
+        driver.run()
+        markup = "\n".join(el.value for el in driver.sidebar.markdown)
+        self.assertIn("am-driver-brand", markup)
+        self.assertIn("Driver profile", markup)
+        self.assertIn("&lt;Driver&gt;", markup)
+        self.assertIn("x@example.com", markup)
+        self.assertFalse(any("100% Free Visual" in el.value for el in driver.sidebar.caption))
+        signed_out = AppTest.from_string("from app import main\nmain()", default_timeout=15).run()
+        self.assertFalse(signed_out.exception)
+        self.assertFalse(any("Step-by-step vehicle pictures" in el.value for el in signed_out.caption))
+        self.assertTrue(any(b.label == "Continue with Google" for b in signed_out.button))
+
     def test_home_routes_into_expected_feature(self):
         driver = self.driver()
         self.assertTrue(any("Check symptoms. See what to do next." in part.value for part in driver.markdown))
@@ -32,9 +47,12 @@ class FrontendNavigationTest(unittest.TestCase):
         driver = self.driver()
         driver.button(key="home_obj_gps").click().run()
         self.assertFalse(driver.exception)
-        self.assertTrue(any("turn on Location" in obj.value for obj in driver.markdown))
-        self.assertTrue(any(obj.label == "Place name" for obj in driver.text_input))
+        self.assertTrue(any("Turn on Location" in obj.value for obj in driver.markdown))
+        self.assertTrue(any(obj.label == "City, town or landmark" for obj in driver.text_input))
         self.assertTrue(any(obj.label == "Latitude" for obj in driver.text_input))
+        self.assertFalse(any("GeoNames" in el.value for el in driver.caption))
+        credits = next(el for el in driver.expander if el.label == "Map data credits")
+        self.assertTrue(any("GeoNames" in el.value for el in credits.markdown))
         driver.button(key="btn_sync_gps").click().run()
         self.assertTrue(any("First detect GPS" in note.value for note in driver.info))
 

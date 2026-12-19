@@ -42,7 +42,7 @@ class ImageAnswerTest(unittest.TestCase):
             next(b for b in driver.button if b.label == "Check symptoms").click().run()
             self.assertFalse(driver.exception)
             self.assertEqual(len(driver.get("image")), 3)
-            self.assertTrue(any("Example vehicle" in c.value for c in driver.caption))
+            self.assertTrue(any("Example vehicle" in c.value for c in driver.info))
             self.assertTrue(any("Do not open a hot radiator" in t.value and "*" not in t.value for t in driver.text))
             driver.radio(key="diagnosis_answer_format").set_value("Text answer").run()
             self.assertEqual(ai.call_count, 1)
@@ -65,7 +65,7 @@ class ImageAnswerTest(unittest.TestCase):
             next(b for b in driver.button if b.label == "Check photo").click().run()
             self.assertFalse(driver.exception)
             self.assertEqual(ai.call_count, 1)
-            self.assertTrue(any("Example vehicle" in c.value for c in driver.caption))
+            self.assertTrue(any("Example vehicle" in c.value for c in driver.info))
             self.assertTrue(any("picture alone cannot confirm" in t.value for t in driver.text))
             self.assertGreaterEqual(len(driver.get("image")), 3)
 

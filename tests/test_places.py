@@ -25,7 +25,7 @@ class CountrywideLookupTest(unittest.TestCase):
         app.session_state.page = "3. Find Mechanics & Map"
         app.run()
         self.assertFalse(app.exception)
-        next(w for w in app.text_input if w.label == "Place name").set_value("Mithi")
+        next(w for w in app.text_input if w.label == "City, town or landmark").set_value("Mithi")
         app.selectbox(key="country_search_radius").set_value(5.0)
         next(b for b in app.button if b.label == "Search places").click().run()
         self.assertIsNone(app.session_state.user_gps)

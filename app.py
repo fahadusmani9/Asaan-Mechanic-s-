@@ -1673,6 +1673,41 @@ def inject_css() -> None:
             font-size:1rem;font-weight:800;letter-spacing:-.02em;
         }}
         .am-brand-lockup svg {{height:36px;width:36px;flex:none;display:block;}}
+        .stApp [data-testid="stSidebar"] .am-driver-brand {{
+          padding:1rem;border:1px solid #4e7777;border-radius:16px;
+          background:linear-gradient(145deg,#194443,#152a3e);color:#f2fffc;
+        }}
+        .am-driver-brand .am-brand-lockup {{
+          background:transparent!important;border:0!important;padding:0!important;box-shadow:none!important;
+          color:#f2fffc!important;margin:0 0 .65rem!important;
+        }}
+        .am-driver-brand .am-driver-region {{
+          color:#bbede4;font-size:.82rem;font-weight:700;margin:.2rem 0 .65rem;
+        }}
+        .am-driver-brand .am-driver-tools {{
+          display:flex;flex-wrap:wrap;gap:.3rem;
+        }}
+        .am-driver-tools span {{
+          color:#edfdfa;background:#254d54;padding:.24rem .52rem;border-radius:20px;
+          font-size:.78rem;font-weight:700;
+        }}
+        .stApp [data-testid="stSidebar"] .am-driver-profile {{
+          display:grid;gap:.32rem;padding:.85rem .95rem;border:1px solid #58778b;
+          background:#1d344a;color:#f1f8ff;border-radius:14px;
+        }}
+        .am-driver-profile .am-profile-title {{
+          font-size:.79rem;font-weight:750;color:#aed2ed;
+        }}
+        .am-driver-profile .am-profile-name {{
+          font-size:1.03rem;font-weight:800;overflow-wrap:anywhere;
+        }}
+        .am-driver-profile .am-profile-email {{
+          color:#d8e7f3;font-size:.86rem;overflow-wrap:anywhere;
+        }}
+        .am-driver-profile .am-profile-status {{
+          width:fit-content;padding:.22rem .45rem;border-radius:8px;
+          background:#284d50;color:#daf9ef;font-size:.77rem;
+        }}
 
         .block-container {{
             max-width: 1100px;
@@ -1953,9 +1988,7 @@ def render_signin_screen() -> None:
             st.rerun()
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
-    section_header(t["signin_title"], "Account access", "Use email access first, or choose Google below.", rtl=is_urdu)
-    st.caption("Step-by-step vehicle pictures, with clean text in chat and the optional explanation.")
-
+    section_header(t["signin_title"], "Account access", "", rtl=is_urdu)
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
     ):
@@ -1981,7 +2014,6 @@ def render_signin_screen() -> None:
 def render_google_alternative() -> None:
     with st.container(key="am_feature_signin_google"):
         st.markdown("#### Or use your Google account")
-        st.caption("Secure Google OpenID Connect sign-in.")
         if st.button("Continue with Google", type="secondary", use_container_width=True, key="btn_signin_google"):
             try:
                 cfg = st.secrets.get("auth", {})
@@ -2134,24 +2166,32 @@ def reset_driver_session() -> None:
 
 def render_sidebar() -> None:
     lang = st.session_state.ui_language
-    t = TEXTS[lang]
     acct = st.session_state.user_account
 
     with st.sidebar:
+        region, profile, signed_in, tools = {
+            "English": ("Roadside help in Pakistan", "Driver profile", "Signed in", ("Visual checks", "Voice", "Live GPS", "Free to use")),
+            "Roman Urdu": ("Pakistan mein roadside madad", "Driver profile", "Signed in", ("Tasveer", "Awaaz", "Live GPS", "Muft")),
+            "اردو (Urdu)": ("پاکستان میں روڈ سائیڈ مدد", "ڈرائیور پروفائل", "سائن اِن", ("تصویر", "آواز", "لائیو مقام", "مفت")),
+        }[lang]
+        badges = "".join(f"<span>{escape(label)}</span>" for label in tools)
+        rtl = ' dir="rtl"' if lang == "اردو (Urdu)" else ""
         st.markdown(
-            f'<div class="am-brand-lockup">{BRAND_MARK_SVG}<span>Asaan Mechanic&#39;s</span></div>',
+            f'<div class="am-driver-brand"{rtl}>'
+            f'<div class="am-brand-lockup">{BRAND_MARK_SVG}<span>Asaan Mechanic&#39;s</span></div>'
+            f'<div class="am-driver-region">{escape(region)}</div>'
+            f'<div class="am-driver-tools">{badges}</div></div>',
             unsafe_allow_html=True,
         )
-        st.caption(t["tagline"])
-
-        st.divider()
         name = escape(str(acct.get("name") or "Driver"))
         email = escape(str(acct.get("email") or ""))
-        sign_in = escape(str(acct.get("provider") or "Verified"))
+        provider = escape(str(acct.get("provider") or ""))
+        email_line = f'<span class="am-profile-email" dir="ltr">{email}</span>' if email else ""
+        method = f" · {provider}" if provider else ""
         st.markdown(
-            f'<div class="am-account"><span class="am-account-name">{name}</span>'
-            f'<span class="am-account-email">{email}</span>'
-            f'<span class="am-account-method">Signed in: {sign_in}</span></div>',
+            f'<div class="am-driver-profile"{rtl}><span class="am-profile-title">{escape(profile)}</span>'
+            f'<span class="am-profile-name">{name}</span>{email_line}'
+            f'<span class="am-profile-status">{escape(signed_in)}{method}</span></div>',
             unsafe_allow_html=True,
         )
         if st.button("🚪 Sign Out", use_container_width=True, key="sb_logout_btn"):
@@ -2319,8 +2359,9 @@ def render_diagnosis_answer(history: List[Dict[str, Any]], image_answer: bool) -
     vehicle = representative_vehicle(st.session_state.get("vehicle_type", "Car"), str(symptom))
     language = st.session_state.get("ui_language", "English")
     urgent = bool(st.session_state.get("escalate_needed"))
-    st.markdown("#### Step-by-step pictures")
-    st.caption("Example vehicle, not your exact model. These pictures show safe next steps, not a confirmed fault or repair procedure.")
+    with st.container(key="am_feature_guide_intro"):
+        st.markdown("#### Visual guide")
+        st.info("Example vehicle. These are safe next steps, not a confirmed diagnosis or a repair procedure.")
     for idx, (column, (svg, title, description)) in enumerate(zip(st.columns(3), illustrated_steps(vehicle, category, language, urgent))):
         with column, st.container(key=f"am_feature_visual_step_{idx}"):
             st.image(svg, use_container_width=True)
@@ -2352,12 +2393,12 @@ def render_diagnosis() -> None:
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
         return
-    st.caption("Describe what happened. You can type, upload a photo, or record a voice note.")
     st.warning("If you notice brake failure, smoke, a fuel leak or overheating, stop safely and get professional help. Never open a hot radiator cap.")
     if get_api_key() is None:
         st.info("AI checks are not available in this deployment. Workshop search still works.")
     else:
-        st.caption("Submitted text, photos and audio are sent to our AI provider. Leave out license plates, faces and contact details.")
+        with st.expander("Privacy note"):
+            st.markdown("Submitted text, photos and audio are sent to our AI provider. Leave out license plates, faces and contact details.")
 
     with st.container(key="am_feature_vehicle"):
         feature_heading("1", "Your vehicle", "Model is optional.")
@@ -2586,11 +2627,11 @@ def select_workshop_origin(point: Tuple[float, float], label: str, radius: float
 
 def render_pakistan_place_picker() -> None:
     st.markdown("#### Search Pakistan")
-    st.caption("Enter a city, district, town, village or known landmark. Try Mithi, Astore or لاہور. No exact home address needed.")
     options = (5.0, 10.0, 15.0, 25.0)
     with st.form("pakistan_place_search"):
         a, b = st.columns([3, 1])
-        query = a.text_input("Place name", placeholder="e.g., Mithi, Sindh", max_chars=90)
+        query = a.text_input("City, town or landmark", placeholder="e.g., Abbottabad or Mithi", max_chars=90,
+                             help="A district or village also works. An exact home address is not needed.")
         radius = b.selectbox("Search radius", options, index=options.index(float(st.session_state.nearby_radius_km)),
                              format_func=lambda km: f"{km:g} km", key="country_search_radius")
         submit = st.form_submit_button("Search places", type="primary")
@@ -2617,7 +2658,14 @@ def render_pakistan_place_picker() -> None:
             select_workshop_origin((selected.lat, selected.lon), selected.label.rsplit(" (", 1)[0],
                                    st.session_state.pk_place_radius)
             st.rerun()
-    st.caption("Place names: [GeoNames](https://www.geonames.org/) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).")
+
+def render_map_data_credits() -> None:
+    with st.expander("Map data credits"):
+        st.markdown(
+            "Place-search index: [GeoNames](https://www.geonames.org/) "
+            "([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), "
+            "adapted into a searchable Pakistan index."
+        )
 
 
 def render_mechanics_and_map() -> None:
@@ -2638,9 +2686,8 @@ def render_mechanics_and_map() -> None:
     with g_left, st.container(key="am_feature_place"):
         render_pakistan_place_picker()
     with g_right, st.container(key="am_feature_gps"):
-        feature_heading("GPS", "Use current location", "On your phone, turn on Location, tap Detect Current GPS and allow access in your browser.")
+        feature_heading("GPS", "Use current location", "Turn on Location, tap Detect Current GPS, then allow access. When coordinates appear, tap Sync detected GPS.")
         render_live_gps_setup_box()
-        st.caption("After your phone shows the coordinates, tap Sync detected GPS to search nearby.")
         if st.button("Sync detected GPS", key="btn_sync_gps", use_container_width=True):
             try:
                 qp = st.query_params
@@ -2755,7 +2802,7 @@ def render_mechanics_and_map() -> None:
     total = len(shops_to_show)
     if total > 15 and not st.checkbox(f"Show all {total} results", key="workshop_show_all"):
         shops_to_show = shops_to_show[:15]
-        st.caption(f"Showing the closest 15 of {total}. Use the checkbox to see the rest.")
+        # The checkbox already shows the full result count; keep the cards uncluttered.
 
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
@@ -2844,6 +2891,8 @@ def main(*, demo_only: bool = False) -> None:
         render_diagnosis()
     else:
         render_mechanics_and_map()
+        if not st.session_state.demo_mode:
+            render_map_data_credits()
 
 
 if __name__ == "__main__":

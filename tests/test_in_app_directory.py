@@ -29,7 +29,7 @@ class DirectoryTest(unittest.TestCase):
         app.session_state.is_authenticated = True
         app.session_state.page = "3. Find Mechanics & Map"
         app.run()
-        next(w for w in app.text_input if w.label == "Place name").set_value("Abbottabad")
+        next(w for w in app.text_input if w.label == "City, town or landmark").set_value("Abbottabad")
         next(b for b in app.button if b.label == "Search places").click().run()
         matches = next(w for w in app.selectbox if w.label == "Choose a matching place")
         self.assertIn("Abbottabad", matches.value.label)
