@@ -993,9 +993,9 @@ def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
 
 
 @st.cache_data(ttl=600, show_spinner=False)
-def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 12000) -> Optional[List[Dict[str, Any]]]:
+def _fetch_live_osm_workshops(lat: float, lon: float, radius_m: int = 12000) -> List[Dict[str, Any]]:
     overpass_query = f"""
-    [out:json][timeout:12];
+    [out:json][timeout:6];
     (
       nwr["shop"~"^(car_repair|motorcycle_repair|tyres)$"](around:{radius_m},{lat},{lon});
       nwr["craft"="car_repair"](around:{radius_m},{lat},{lon});
@@ -1006,20 +1006,21 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
         "https://overpass-api.de/api/interpreter",
         "https://overpass.private.coffee/api/interpreter",
     ]
-    for ep in endpoints:
+    for i, ep in enumerate(endpoints):
         try:
             data_bytes = f"data={quote_plus(overpass_query)}".encode("utf-8")
             req = Request(
-                ep,
-                data=data_bytes,
+                ep if i == 0 else f"{ep}?{data_bytes.decode('ascii')}",
+                data=data_bytes if i == 0 else None,
                 headers={"User-Agent": "AsaanMechanicsFreeApp/1.0"},
             )
-            with urlopen(req, timeout=10) as resp:
+            with urlopen(req, timeout=4) as resp:
                 payload = json.loads(resp.read(2_000_001).decode("utf-8"))
 
             elements = payload.get("elements")
             # Timeout/partial results are not the same as a successful empty lookup.
             if not isinstance(elements, list) or payload.get("remark"):
+                logger.info("OpenStreetMap returned incomplete data from %s", ep)
                 continue
             shops: List[Dict[str, Any]] = []
             seen_places = set()
@@ -1074,10 +1075,54 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                 })
 
             return sorted(shops, key=lambda x: x["distance_km"])
-        except Exception:
+        except Exception as exc:
+            logger.info("OpenStreetMap request failed at %s (%s)", ep, type(exc).__name__)
             continue
 
-    return None
+    raise LookupError("The live workshop data service did not return complete results.")
+
+
+
+def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 12000) -> Optional[List[Dict[str, Any]]]:
+    try:
+        return _fetch_live_osm_workshops(lat, lon, radius_m)
+    except LookupError:
+        # Do not cache failed lookups; the next explicit retry can query live data.
+        return None
+
+
+@st.cache_data(show_spinner=False)
+def load_workshop_snapshot() -> Dict[str, Any]:
+    path = Path(__file__).with_name("data") / "pakistan_workshops.json"
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data.get("listings"), list) and data.get("date") else {}
+    except (OSError, ValueError, AttributeError):
+        return {}
+
+
+def saved_workshops_near(lat: float, lon: float, radius_km: float) -> Tuple[str, List[Dict[str, Any]]]:
+    snapshot = load_workshop_snapshot()
+    categories = {"car_repair": "Car repair workshop", "motorcycle_repair": "Motorcycle repair workshop", "tyres": "Tyre shop"}
+    results = []
+    seen = set()
+    for ident, name, kind, shop_lat, shop_lon, area in snapshot.get("listings", []):
+        if abs(shop_lat - lat) > radius_km / 109 + 0.01:
+            continue
+        distance_km = haversine_km(lat, lon, shop_lat, shop_lon)
+        if distance_km > radius_km:
+            continue
+        identity = (name.casefold() or kind, round(shop_lat, 4), round(shop_lon, 4))
+        if identity in seen:
+            continue
+        seen.add(identity)
+        category = categories[kind]
+        results.append({
+            "id": ident, "name": name or f"Unnamed {category.lower()}",
+            "area": area, "lat": shop_lat, "lon": shop_lon,
+            "distance_km": distance_km, "services": [category], "offline_osm": True,
+        })
+    return snapshot.get("date", ""), sorted(results, key=lambda item: item["distance_km"])
 
 
 def build_google_maps_directions_url(
@@ -1570,7 +1615,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Roadside help with a refreshed dashboard and in-app OpenStreetMap workshop results.")
+    st.caption("Workshop directory: saved Pakistan-wide map listings are available when live search is down.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2251,8 +2296,12 @@ def render_mechanics_and_map() -> None:
 
     with st.spinner(f"Finding mapped workshops within {max_km:g} km…"):
         live_osm_shops = fetch_free_osm_nearby_mechanics(lat_u, lon_u, radius_m=radius_m)
+    snapshot_date, saved_shops = ("", [])
+    if live_osm_shops is None:
+        snapshot_date, saved_shops = saved_workshops_near(lat_u, lon_u, max_km)
+    result_source = live_osm_shops if live_osm_shops is not None else saved_shops
     shops_to_show = sorted(
-        (shop for shop in (live_osm_shops or []) if shop.get("distance_km", float("inf")) <= max_km),
+        (shop for shop in result_source if shop.get("distance_km", float("inf")) <= max_km),
         key=lambda shop: shop["distance_km"],
     )
 
@@ -2266,10 +2315,16 @@ def render_mechanics_and_map() -> None:
 
     st.markdown("### Nearby workshops")
     if live_osm_shops is None:
-        st.warning("The OpenStreetMap data service is unavailable right now. The map shows your search location only.")
+        if shops_to_show:
+            st.warning(f"The live OpenStreetMap data service is unavailable. Showing saved map listings from {snapshot_date}; contact details are not shown.")
+        elif snapshot_date:
+            st.warning(f"The live OpenStreetMap data service is unavailable. No saved listings within {max_km:g} km (snapshot: {snapshot_date}). Try a larger radius.")
+        else:
+            st.warning("The OpenStreetMap data service is unavailable right now. The map shows your search location only.")
+        st.button("Retry live search", key="retry_workshop_data")
     elif not shops_to_show:
         st.info(f"No workshops are mapped within {max_km:g} km of this point. Try a larger search radius.")
-    else:
+    if shops_to_show:
         count = len(shops_to_show)
         st.caption(f"{count} mapped {'result' if count == 1 else 'results'} within {max_km:g} km · nearest first · straight-line distances")
         st.markdown(
@@ -2295,7 +2350,7 @@ def render_mechanics_and_map() -> None:
             with c_det:
                 st.subheader(str(s["name"]))
                 dist = f"{s['distance_km']:.1f} km · " if "distance_km" in s else ""
-                st.caption(dist + ("Unverified directory listing" if sample else "OpenStreetMap listing"))
+                st.caption(dist + ("Unverified directory listing" if sample else "Saved OpenStreetMap listing" if s.get("offline_osm") else "OpenStreetMap listing"))
                 area_parts = dict.fromkeys(value for value in (s.get("city"), s.get("area")) if value)
                 if area_parts:
                     st.text(" · ".join(area_parts))
@@ -2312,7 +2367,7 @@ def render_mechanics_and_map() -> None:
                 if re.fullmatch(r"\+?\d{7,15}", phone):
                     st.link_button("Call workshop", url=f"tel:{phone}", type="primary", use_container_width=True)
                 else:
-                    st.caption("Phone number not listed")
+                    st.caption("Phone not included in saved listing" if s.get("offline_osm") else "Phone number not listed")
                 whatsapp = str(s.get("whatsapp") or "")
                 if re.fullmatch(r"(?:03\d{9}|923\d{9})", whatsapp):
                     render_whatsapp_contact(
