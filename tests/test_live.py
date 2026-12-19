@@ -55,7 +55,9 @@ class LiveFlowTest(unittest.TestCase):
         self.assertEqual(len(app.subheader), 0)
 
     def test_live_map_displays_service_outage_not_empty_results(self):
-        with patch("app.fetch_free_osm_nearby_mechanics", return_value=None):
+        with patch("app.fetch_free_osm_nearby_mechanics", return_value=None), patch(
+            "app.load_workshop_snapshot", return_value={}
+        ):
             app = self.app_as_test_driver("3. Find Mechanics & Map")
             app.session_state.user_gps = (31.47, 74.27)
             app.run()

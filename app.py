@@ -1333,6 +1333,37 @@ def inject_css() -> None:
             border-bottom: 1px solid #cde0dc;
         }}
 
+
+        .am-feature-heading {{display:flex;gap:.75rem;align-items:flex-start;margin:0 0 .4rem;}}
+        .am-feature-step {{display:grid;place-items:center;flex:none;min-width:35px;height:35px;
+            background:#d9f2e9;color:#104c40;border-radius:10px;font-size:.76rem;font-weight:800;}}
+        .am-feature-heading h3 {{font-size:1.14rem!important;line-height:1.2!important;padding:0!important;margin:0!important;color:#102c33!important;}}
+        .am-feature-heading p {{font-size:.86rem;line-height:1.42;color:#405b5c;margin:.28rem 0 0;}}
+        [class*="st-key-am_feature_"],[class*="st-key-desktop_action_"] {{
+            background:#fff!important;border:1px solid #cbdfda!important;border-radius:16px!important;
+            padding:1rem!important;box-shadow:0 7px 23px rgba(12,47,42,.09);
+        }}
+        [class*="st-key-desktop_action_"] h3 {{color:#102c33!important;}}
+        [class*="st-key-desktop_action_"] [data-testid="stCaptionContainer"] p {{
+            color:#334d50!important;font-size:.9rem!important;line-height:1.5!important;
+        }}
+        [class*="st-key-am_feature_"] [data-testid="stCaptionContainer"] p {{color:#40585d!important;}}
+        [class*="st-key-am_feature_"] [data-testid="stWidgetLabel"] p {{color:#132f34!important;font-weight:650;}}
+        [class*="st-key-am_feature_"] [data-testid="stForm"] {{
+           background:#f5fbf9;border-color:#d2e5dd;border-radius:12px;
+        }}
+        [class*="st-key-am_feature_"] [data-testid="stExpander"] {{
+          background:#f3faf7;border-radius:12px;
+        }}
+        [class*="st-key-am_feature_"] button[role="tab"] {{color:#173b3b;font-weight:700;}}
+        [class*="st-key-am_feature_"] button[role="tab"][aria-selected="true"] {{color:#0d5c49;}}
+        .am-home-section {{background:#e7f4ef;border:1px solid #c6e0d5;border-radius:12px;padding:.7rem 1rem;color:#15382f;font-weight:800;}}
+        @media(max-width:640px) {{
+          [class*="st-key-am_feature_"],[class*="st-key-desktop_action_"] {{padding:.7rem!important;}}
+          .am-feature-heading h3 {{font-size:1.04rem!important;}}
+          .am-feature-heading p {{font-size:.82rem;}}
+        }}
+
         .am-brand-lockup {{
             display:flex;align-items:center;gap:.65rem;color:#f1faf8;
             font-size:1rem;font-weight:800;letter-spacing:-.02em;
@@ -1615,7 +1646,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Workshop directory: saved Pakistan-wide map listings are available when live search is down.")
+    st.caption("Refreshed vehicle check, photo and voice, and workshop screens. The saved workshop directory remains available.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -1858,9 +1889,9 @@ def render_sidebar() -> None:
 
 HOME_ACTIONS = {
     "English": [
-        ("01 / Guided check", "Check a breakdown", "Describe the issue and get easy next steps you can discuss with a mechanic.", "Start a breakdown check"),
-        ("02 / Photo & voice", "Photo & voice check", "Upload a photo or use your microphone instead of typing.", "Use photo or voice"),
-        ("03 / Nearby workshops", "Find a workshop", "Pick a city or use GPS, then narrow the search by distance.", "Find nearby workshops"),
+        ("01 / Guided check", "Check a breakdown", "Car won’t start or a warning light came on? Tell us what happened and see what to do next.", "Start a breakdown check"),
+        ("02 / Photo & voice", "Photo & voice check", "Show a dashboard light or record a short voice note when typing is inconvenient.", "Use photo or voice"),
+        ("03 / Nearby workshops", "Find a workshop", "Search by town or GPS. See nearby mapped workshops without leaving the app.", "Find nearby workshops"),
     ],
     "Roman Urdu": [
         ("01 / Masla check", "Gaari ka masla check karein", "Masla likhein aur asaan aglay qadam dekhein.", "Check shuru karein"),
@@ -1875,6 +1906,14 @@ HOME_ACTIONS = {
 }
 
 
+def feature_heading(number: str, title: str, body: str = "") -> None:
+    st.markdown(
+        f'<div class="am-feature-heading"><span class="am-feature-step" aria-hidden="true">{escape(number)}</span>'
+        f'<div><h3>{escape(title)}</h3><p>{escape(body)}</p></div></div>',
+        unsafe_allow_html=True,
+    )
+
+
 def render_home() -> None:
     lang = st.session_state.ui_language
     t = TEXTS[lang]
@@ -1884,6 +1923,8 @@ def render_home() -> None:
         "اردو (Urdu)": "ڈرائیور ڈیش بورڈ · پاکستان",
     }[lang]
     hero("Asaan Mechanic's", eyebrow, t["hero_desc"], rtl=lang == "اردو (Urdu)", home=True)
+    heading = {"English": "What do you need today?", "Roman Urdu": "Aaj kis cheez mein madad chahiye?", "اردو (Urdu)": "آج کس چیز میں مدد چاہیے؟"}[lang]
+    st.markdown(f'<div class="am-home-section">{escape(heading)}</div>', unsafe_allow_html=True)
     pages = ("2. AI Vehicle Diagnosis", "2. AI Vehicle Diagnosis", "3. Find Mechanics & Map")
     keys = ("home_obj_photo", "home_obj_media", "home_obj_gps")
     for idx, (column, data) in enumerate(zip(st.columns(3), HOME_ACTIONS[lang])):
@@ -1949,8 +1990,8 @@ def render_diagnosis() -> None:
     else:
         st.caption("Submitted text, photos and audio are sent to our AI provider. Leave out license plates, faces and contact details.")
 
-    with st.container(border=True):
-        st.markdown("#### Your vehicle")
+    with st.container(key="am_feature_vehicle"):
+        feature_heading("1", "Your vehicle", "Choose the vehicle you want to check. Model is optional.")
         v1, v2, v3 = st.columns([1.2, 1.4, 1.1])
         with v1:
             st.session_state.vehicle_type = st.selectbox(
@@ -1971,22 +2012,103 @@ def render_diagnosis() -> None:
                 index=FUEL_TYPES.index(st.session_state.fuel_type),
             )
 
-    with st.form("text_chat_form", clear_on_submit=True):
-        tc_in, tc_btn = st.columns([4.2, 1.1])
-        with tc_in:
-            typed_msg = st.text_input(
-                "Ask AI",
-                label_visibility="collapsed",
-                max_chars=1000,
-                placeholder="Type in Easy English, Roman Urdu, or Urdu (e.g., gari garam ho rahi hai / brake soft hai)...",
-            )
-        with tc_btn:
-            send_txt_btn = st.form_submit_button("Check symptoms", type="primary", use_container_width=True, disabled=get_api_key() is None)
+    with st.container(key="am_feature_check_methods"):
+        labels = ["Type symptoms", "Photo", "Voice & shortcuts"]
+        if st.session_state.diagnosis_entry == "media":
+            photo_tab, voice_tab, text_tab = st.tabs([labels[1], labels[2], labels[0]])
+        else:
+            text_tab, photo_tab, voice_tab = st.tabs(labels)
+        with text_tab:
+            feature_heading("2A", "Describe the symptom", "For example: the engine turns over, but it won’t start.")
+            with st.form("text_chat_form", clear_on_submit=True):
+                tc_in, tc_btn = st.columns([4.2, 1.1])
+                with tc_in:
+                    typed_msg = st.text_input(
+                        "Ask AI",
+                        label_visibility="collapsed",
+                        max_chars=1000,
+                        placeholder="Type in Easy English, Roman Urdu, or Urdu (e.g., gari garam ho rahi hai / brake soft hai)...",
+                    )
+                with tc_btn:
+                    send_txt_btn = st.form_submit_button("Check symptoms", type="primary", use_container_width=True, disabled=get_api_key() is None)
 
-    if send_txt_btn and typed_msg and typed_msg.strip():
-        with st.spinner("Analyzing..."):
-            send_diagnosis_message(typed_msg.strip())
-        st.rerun()
+            if send_txt_btn and typed_msg and typed_msg.strip():
+                with st.spinner("Analyzing..."):
+                    send_diagnosis_message(typed_msg.strip())
+                st.rerun()
+
+        with photo_tab:
+            feature_heading("2B", "Photo check", "Upload a picture or use your camera. Keep faces and number plates out of frame.")
+            with st.form("photo_diagnosis_form", clear_on_submit=False):
+                pc1, pc2 = st.columns(2)
+                with pc1:
+                    up_img = st.file_uploader("Upload Photo", type=["jpg", "jpeg", "png", "webp"], key="vis_up")
+                with pc2:
+                    cam_img = st.camera_input("Camera Photo", key="vis_cam")
+                p_note = st.text_input("Short Note (Optional)", placeholder="e.g., gari garam ho rahi / tyre cut", key="vis_note")
+                analyze_sub = st.form_submit_button("Check photo", type="primary", use_container_width=True, disabled=get_api_key() is None)
+
+            active_img = cam_img if cam_img is not None else up_img
+            if active_img is not None:
+                st.image(active_img, width=220)
+
+            if analyze_sub:
+                if active_img is None:
+                    st.warning("Please upload or capture a photo first.")
+                else:
+                    st.session_state.last_visual_category = detect_visual_category(p_note or "dashboard")
+                    mime_g = getattr(active_img, "type", None) or (
+                        mimetypes.guess_type(getattr(active_img, "name", "photo.jpg"))[0] or "image/jpeg"
+                    )
+                    st.session_state.chat_history.append({"role": "user", "content": f"📸 [Photo] {p_note or 'Visual Check'}"})
+                    with st.spinner("Scanning photo..."):
+                        vis_reply, vis_esc = analyze_vehicle_photo_with_groq(
+                            image_bytes=active_img.getvalue(),
+                            mime_type=mime_g,
+                            user_note=p_note,
+                            vehicle_type=st.session_state.vehicle_type,
+                            make_model_year=st.session_state.make_model,
+                            fuel_type=st.session_state.fuel_type,
+                            language=st.session_state.ui_language,
+                        )
+                    st.session_state.chat_history.append({"role": "assistant", "content": vis_reply})
+                    if vis_esc:
+                        st.session_state.escalate_needed = True
+                    st.rerun()
+
+        with voice_tab:
+            feature_heading("2C", "Voice and common issues", "Record a short symptom note, or choose a common issue to check.")
+            vc1, vc2 = st.columns([1.4, 1.6])
+            with vc1:
+                audio_val = st.audio_input("🎤 Tap Mic to Record Issue", key="voice_mic_input")
+                if audio_val is not None:
+                    if st.button("🗣️ Send Voice to AI", type="primary", use_container_width=True, key="send_voice_btn", disabled=get_api_key() is None):
+                        with st.spinner("Listening & transcribing voice..."):
+                            spoken_text, v_err = transcribe_voice_with_groq(
+                                audio_val.getvalue(),
+                                getattr(audio_val, "name", "voice.wav"),
+                            )
+                        if v_err:
+                            st.error(v_err)
+                        elif spoken_text:
+                            send_diagnosis_message(f"🎤 {spoken_text}")
+                            st.rerun()
+            with vc2:
+                if lang == "اردو (Urdu)":
+                    chips = QUICK_CHIPS_UR
+                elif lang == "Roman Urdu":
+                    chips = QUICK_CHIPS_ROMAN
+                else:
+                    chips = QUICK_CHIPS_EN
+                st.caption("Tap a quick issue card:")
+                cc1, cc2 = st.columns(2)
+                for idx, ch in enumerate(chips):
+                    target_col = cc1 if idx % 2 == 0 else cc2
+                    with target_col:
+                        if st.button(ch["label"], key=f"chip_{idx}", use_container_width=True, disabled=get_api_key() is None):
+                            with st.spinner("Checking..."):
+                                send_diagnosis_message(ch["prompt"])
+                            st.rerun()
 
     if st.session_state.chat_history:
         last_user_text = ""
@@ -1996,8 +2118,8 @@ def render_diagnosis() -> None:
                 break
         diag_lang_mode = detect_reply_language(lang, last_user_text)
 
-        with st.container(border=True):
-            st.markdown("#### Check results")
+        with st.container(key="am_feature_check_results"):
+            feature_heading("3", "Check results", "Review the guidance before deciding what to do next.")
             for turn in st.session_state.chat_history:
                 render_whatsapp_chat_bubble(turn.get("role", "assistant"), turn.get("content", ""))
 
@@ -2016,76 +2138,6 @@ def render_diagnosis() -> None:
                 st.rerun()
 
 
-    with st.expander("Check a photo", expanded=st.session_state.diagnosis_entry == "media"):
-        with st.form("photo_diagnosis_form", clear_on_submit=False):
-            pc1, pc2 = st.columns(2)
-            with pc1:
-                up_img = st.file_uploader("Upload Photo", type=["jpg", "jpeg", "png", "webp"], key="vis_up")
-            with pc2:
-                cam_img = st.camera_input("Camera Photo", key="vis_cam")
-            p_note = st.text_input("Short Note (Optional)", placeholder="e.g., gari garam ho rahi / tyre cut", key="vis_note")
-            analyze_sub = st.form_submit_button("Check photo", type="primary", use_container_width=True, disabled=get_api_key() is None)
-
-        active_img = cam_img if cam_img is not None else up_img
-        if active_img is not None:
-            st.image(active_img, width=220)
-
-        if analyze_sub:
-            if active_img is None:
-                st.warning("Please upload or capture a photo first.")
-            else:
-                st.session_state.last_visual_category = detect_visual_category(p_note or "dashboard")
-                mime_g = getattr(active_img, "type", None) or (
-                    mimetypes.guess_type(getattr(active_img, "name", "photo.jpg"))[0] or "image/jpeg"
-                )
-                st.session_state.chat_history.append({"role": "user", "content": f"📸 [Photo] {p_note or 'Visual Check'}"})
-                with st.spinner("Scanning photo..."):
-                    vis_reply, vis_esc = analyze_vehicle_photo_with_groq(
-                        image_bytes=active_img.getvalue(),
-                        mime_type=mime_g,
-                        user_note=p_note,
-                        vehicle_type=st.session_state.vehicle_type,
-                        make_model_year=st.session_state.make_model,
-                        fuel_type=st.session_state.fuel_type,
-                        language=st.session_state.ui_language,
-                    )
-                st.session_state.chat_history.append({"role": "assistant", "content": vis_reply})
-                if vis_esc:
-                    st.session_state.escalate_needed = True
-                st.rerun()
-
-    with st.expander("Voice notes and common symptoms", expanded=st.session_state.diagnosis_entry == "media"):
-        vc1, vc2 = st.columns([1.4, 1.6])
-        with vc1:
-            audio_val = st.audio_input("🎤 Tap Mic to Record Issue", key="voice_mic_input")
-            if audio_val is not None:
-                if st.button("🗣️ Send Voice to AI", type="primary", use_container_width=True, key="send_voice_btn", disabled=get_api_key() is None):
-                    with st.spinner("Listening & transcribing voice..."):
-                        spoken_text, v_err = transcribe_voice_with_groq(
-                            audio_val.getvalue(),
-                            getattr(audio_val, "name", "voice.wav"),
-                        )
-                    if v_err:
-                        st.error(v_err)
-                    elif spoken_text:
-                        send_diagnosis_message(f"🎤 {spoken_text}")
-                        st.rerun()
-        with vc2:
-            if lang == "اردو (Urdu)":
-                chips = QUICK_CHIPS_UR
-            elif lang == "Roman Urdu":
-                chips = QUICK_CHIPS_ROMAN
-            else:
-                chips = QUICK_CHIPS_EN
-            st.caption("Tap a quick issue card:")
-            cc1, cc2 = st.columns(2)
-            for idx, ch in enumerate(chips):
-                target_col = cc1 if idx % 2 == 0 else cc2
-                with target_col:
-                    if st.button(ch["label"], key=f"chip_{idx}", use_container_width=True, disabled=get_api_key() is None):
-                        with st.spinner("Checking..."):
-                            send_diagnosis_message(ch["prompt"])
-                        st.rerun()
 
 # ==============================================================================
 # 12. PAGE 3: PROFESSIONAL LOCATION SETUP + STRICT NEARBY SHOPS ONLY
@@ -2138,14 +2190,16 @@ def render_live_gps_setup_box() -> None:
           setUrlCoords(lat, lon);
         },
         function(err) {
-          status.innerText = "GPS permission unavailable (" + err.message + "). Choose an area below.";
+          status.innerText = err.code === 1
+            ? "Location access was blocked. Allow location in your browser, or search by place."
+            : "Could not get your location. Turn on phone Location or search by place.";
         },
         { enableHighAccuracy: false, timeout: 15000, maximumAge: 60000 }
       );
     }
     </script>
     """
-    components.html(gps_html, height=100)
+    components.html(gps_html, height=116)
 
 
 def select_workshop_origin(point: Tuple[float, float], label: str, radius: float) -> None:
@@ -2206,49 +2260,52 @@ def render_mechanics_and_map() -> None:
                     st.caption(f"{km:g} km away · Demo listing · No contact or directions")
         return
 
-    section_header("Find a workshop", "03 / Workshop finder", "Choose your location and distance. Results are sorted nearest first.")
+    section_header("Find a workshop", "03 / Workshop finder", "Search by place or use your current GPS. Nearby results appear under the map.")
 
-    with st.container(border=True):
-        g_left, g_right = st.columns([1.85, 1.15])
-        with g_left:
-            render_pakistan_place_picker()
-            with st.expander("Use GPS, suggested cities or coordinates"):
-                render_live_gps_setup_box()
-                if st.button("Sync detected GPS", key="btn_sync_gps"):
-                    try:
-                        qp = st.query_params
-                        if "gps_lat" in qp and "gps_lon" in qp:
-                            point = parse_coordinates(qp["gps_lat"], qp["gps_lon"])
-                            select_workshop_origin(point, "Browser GPS", st.session_state.nearby_radius_km)
-                            st.rerun()
-                        else:
-                            st.info("Detect GPS above first, or choose a place or enter coordinates.")
-                    except ValueError:
-                        st.warning("The browser did not return valid coordinates.")
+    g_left, g_right = st.columns([1.65, 1.35])
+    with g_left, st.container(key="am_feature_place"):
+        render_pakistan_place_picker()
+    with g_right, st.container(key="am_feature_gps"):
+        feature_heading("GPS", "Use current location", "On your phone, turn on Location, tap Detect Current GPS and allow access in your browser.")
+        render_live_gps_setup_box()
+        st.caption("After your phone shows the coordinates, tap Sync detected GPS to search nearby.")
+        if st.button("Sync detected GPS", key="btn_sync_gps", use_container_width=True):
+            try:
+                qp = st.query_params
+                if "gps_lat" in qp and "gps_lon" in qp:
+                    point = parse_coordinates(qp["gps_lat"], qp["gps_lon"])
+                    select_workshop_origin(point, "Browser GPS", st.session_state.nearby_radius_km)
+                    st.rerun()
+                else:
+                    st.info("First detect GPS. If it does not appear here, search by town or enter coordinates.")
+            except ValueError:
+                st.warning("The browser did not return valid coordinates.")
+    with st.container(key="am_feature_manual"):
+        with st.expander("Other options: suggested cities or manual coordinates"):
+            with st.form("quick_location_form", clear_on_submit=False):
+                q_area = st.selectbox("Suggested cities (optional)", list(QUICK_AREAS_PK.keys()), index=0)
+                mc1, mc2, mc3 = st.columns(3)
+                m_lat = mc1.text_input("Latitude", key="man_lat_v3")
+                m_lon = mc2.text_input("Longitude", key="man_lon_v3")
+                ranges = [5.0, 10.0, 15.0, 25.0]
+                rad_km = mc3.selectbox("Nearby range", ranges,
+                                      index=ranges.index(float(st.session_state.nearby_radius_km)),
+                                      format_func=lambda x: f"{x:g} km")
+                set_loc_btn = st.form_submit_button("Update workshop search", use_container_width=True)
 
-                with st.form("quick_location_form", clear_on_submit=False):
-                    q_area = st.selectbox("Suggested cities (optional)", list(QUICK_AREAS_PK.keys()), index=0)
-                    mc1, mc2, mc3 = st.columns(3)
-                    m_lat = mc1.text_input("Latitude", key="man_lat_v3")
-                    m_lon = mc2.text_input("Longitude", key="man_lon_v3")
-                    ranges = [5.0, 10.0, 15.0, 25.0]
-                    rad_km = mc3.selectbox("Nearby range", ranges,
-                                          index=ranges.index(float(st.session_state.nearby_radius_km)),
-                                          format_func=lambda x: f"{x:g} km")
-                    set_loc_btn = st.form_submit_button("Update workshop search", use_container_width=True)
+            if set_loc_btn:
+                try:
+                    if q_area != "Select Quick Area...":
+                        qlat, qlon, qname = QUICK_AREAS_PK[q_area]
+                        select_workshop_origin((qlat, qlon), qname, rad_km)
+                    else:
+                        select_workshop_origin(parse_coordinates(m_lat, m_lon), "Custom coordinates", rad_km)
+                    st.rerun()
+                except ValueError:
+                    st.error("Enter a latitude from −90 to 90 and longitude from −180 to 180.")
 
-                if set_loc_btn:
-                    try:
-                        if q_area != "Select Quick Area...":
-                            qlat, qlon, qname = QUICK_AREAS_PK[q_area]
-                            select_workshop_origin((qlat, qlon), qname, rad_km)
-                        else:
-                            select_workshop_origin(parse_coordinates(m_lat, m_lon), "Custom coordinates", rad_km)
-                        st.rerun()
-                    except ValueError:
-                        st.error("Enter a latitude from −90 to 90 and longitude from −180 to 180.")
 
-        with g_right:
+    with st.container(key="am_feature_location_status"):
             st.markdown("#### 📌 Current Location Status")
             if st.session_state.user_gps:
                 lat_u, lon_u = st.session_state.user_gps
@@ -2305,13 +2362,14 @@ def render_mechanics_and_map() -> None:
         key=lambda shop: shop["distance_km"],
     )
 
-    st.markdown("### Search area map")
-    st.text(place_label)
-    map_rows = [{"lat": lat_u, "lon": lon_u, "color": "#2463a6"}]
-    map_rows.extend({"lat": shop["lat"], "lon": shop["lon"], "color": "#0c806d"} for shop in shops_to_show)
-    st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", color="color",
-           zoom=12 if max_km <= 5 else 11 if max_km <= 10 else 10, height=340)
-    st.caption("Blue: search location · Green: mapped workshops and tyre shops")
+    with st.container(key="am_feature_map"):
+        st.markdown("### Search area map")
+        st.text(place_label)
+        map_rows = [{"lat": lat_u, "lon": lon_u, "color": "#2463a6"}]
+        map_rows.extend({"lat": shop["lat"], "lon": shop["lon"], "color": "#0c806d"} for shop in shops_to_show)
+        st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", color="color",
+               zoom=12 if max_km <= 5 else 11 if max_km <= 10 else 10, height=340)
+        st.caption("Blue: search location · Green: mapped workshops and tyre shops")
 
     st.markdown("### Nearby workshops")
     if live_osm_shops is None:
@@ -2344,7 +2402,7 @@ def render_mechanics_and_map() -> None:
             break
 
     for idx, s in enumerate(shops_to_show):
-        with st.container(border=True):
+        with st.container(key=f"am_feature_workshop_{idx}"):
             sample = s.get("directory_sample", False)
             c_det, c_act = st.columns([2, 1])
             with c_det:
