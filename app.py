@@ -31,7 +31,7 @@ import streamlit as st
 import streamlit.components.v1 as components
 from groq import Groq
 
-from desktop_ui import action_badge, hero, inject_desktop_styles, section_header
+from desktop_ui import hero, inject_desktop_styles, section_header
 from pakistan_places import search_places
 
 logger = logging.getLogger(__name__)
@@ -1334,34 +1334,87 @@ def inject_css() -> None:
         }}
 
 
+
+        .stApp [class*="st-key-am_feature_"], .stApp [class*="st-key-desktop_action_"] {{
+          --tile-bg:#e7f4ec; --tile-ink:#18382f; --tile-accent:#17624f; --tile-border:#a9cbbe;
+          background:var(--tile-bg)!important; color:var(--tile-ink)!important;
+          border:1px solid var(--tile-border)!important; border-radius:18px!important;
+          padding:1.05rem!important; box-shadow:0 7px 21px rgba(12,47,42,.08);
+        }}
+        .stApp .st-key-desktop_action_0 {{
+          --tile-bg:#f8e4bd; --tile-ink:#412c14; --tile-accent:#804706; --tile-border:#cfaa62;
+          border-top:6px solid var(--tile-accent)!important;
+        }}
+        .stApp .st-key-desktop_action_1 {{
+          --tile-bg:#e0eafa; --tile-ink:#192f58; --tile-accent:#34568e; --tile-border:#94add9;
+          border-left:6px solid var(--tile-accent)!important;
+        }}
+        .stApp .st-key-desktop_action_2 {{
+          --tile-bg:#cfece0; --tile-ink:#133b30; --tile-accent:#12614e; --tile-border:#85bfab;
+          border-bottom:6px solid var(--tile-accent)!important;
+        }}
+        .stApp .st-key-am_feature_vehicle,.stApp .st-key-am_feature_manual {{
+          --tile-bg:#e7edf1; --tile-ink:#243b49; --tile-accent:#36596b; --tile-border:#aabfc9;
+        }}
+        .stApp .st-key-am_feature_check_methods {{
+          --tile-bg:#e1eafa; --tile-ink:#192f58; --tile-accent:#34568e; --tile-border:#94add9;
+        }}
+        .stApp .st-key-am_feature_check_results {{
+          --tile-bg:#f8e4bd; --tile-ink:#412c14; --tile-accent:#804706; --tile-border:#cfaa62;
+        }}
+        .stApp .st-key-am_feature_gps {{
+          --tile-bg:#e7e2f5; --tile-ink:#372955; --tile-accent:#62458b; --tile-border:#b9a9d8;
+        }}
+        .stApp .st-key-am_feature_location_status {{
+          --tile-bg:#f5ead1; --tile-ink:#413317; --tile-accent:#6f5017; --tile-border:#cabb8c;
+        }}
+        .stApp .st-key-am_feature_map {{
+          --tile-bg:#d6ebe9; --tile-ink:#123b3f; --tile-accent:#18606a; --tile-border:#90bfbd;
+        }}
+        [class*="st-key-desktop_action_"] h3 {{
+          color:var(--tile-ink)!important;font-size:1.45rem!important;line-height:1.2!important;
+        }}
+        .am-object-note {{
+          color:var(--tile-ink);font-size:1.03rem;font-weight:650;margin:.25rem 0 .6rem;line-height:1.45;
+        }}
+        .am-object-art {{
+          height:82px;display:flex;align-items:center;color:var(--tile-accent);
+          border-bottom:1px solid var(--tile-border);padding-bottom:.45rem;margin-bottom:.45rem;
+        }}
+        .am-object-art svg {{display:block;width:min(100%,240px);height:100%;}}
+        [class*="st-key-desktop_action_"] button[kind] {{
+          color:#fff!important;background:var(--tile-accent)!important;border:1px solid var(--tile-accent)!important;
+          min-height:2.7rem;font-weight:750;
+        }}
+        [class*="st-key-desktop_action_"] button[kind] p {{color:#fff!important;font-size:.96rem!important;}}
+        [class*="st-key-desktop_action_"] button[kind]:hover {{filter:brightness(.86);}}
         .am-feature-heading {{display:flex;gap:.75rem;align-items:flex-start;margin:0 0 .4rem;}}
-        .am-feature-step {{display:grid;place-items:center;flex:none;min-width:35px;height:35px;
-            background:#d9f2e9;color:#104c40;border-radius:10px;font-size:.76rem;font-weight:800;}}
-        .am-feature-heading h3 {{font-size:1.14rem!important;line-height:1.2!important;padding:0!important;margin:0!important;color:#102c33!important;}}
-        .am-feature-heading p {{font-size:.86rem;line-height:1.42;color:#405b5c;margin:.28rem 0 0;}}
-        [class*="st-key-am_feature_"],[class*="st-key-desktop_action_"] {{
-            background:#fff!important;border:1px solid #cbdfda!important;border-radius:16px!important;
-            padding:1rem!important;box-shadow:0 7px 23px rgba(12,47,42,.09);
+        .am-feature-step {{display:grid;place-items:center;flex:none;min-width:36px;height:36px;
+          background:var(--tile-accent);color:#fff;border-radius:10px;font-size:.86rem;font-weight:800;}}
+        .am-feature-heading h3 {{
+          font-size:1.3rem!important;line-height:1.25!important;padding:0!important;margin:0!important;
+          color:var(--tile-ink)!important;
         }}
-        [class*="st-key-desktop_action_"] h3 {{color:#102c33!important;}}
-        [class*="st-key-desktop_action_"] [data-testid="stCaptionContainer"] p {{
-            color:#334d50!important;font-size:.9rem!important;line-height:1.5!important;
+        .am-feature-heading p {{font-size:1rem;line-height:1.4;color:var(--tile-ink);margin:.27rem 0 0;}}
+        [class*="st-key-am_feature_"] [data-testid="stCaptionContainer"] p {{
+          color:var(--tile-ink)!important;font-size:.97rem!important;line-height:1.45!important;
         }}
-        [class*="st-key-am_feature_"] [data-testid="stCaptionContainer"] p {{color:#40585d!important;}}
-        [class*="st-key-am_feature_"] [data-testid="stWidgetLabel"] p {{color:#132f34!important;font-weight:650;}}
-        [class*="st-key-am_feature_"] [data-testid="stForm"] {{
-           background:#f5fbf9;border-color:#d2e5dd;border-radius:12px;
+        [class*="st-key-am_feature_"] [data-testid="stWidgetLabel"] p {{
+          color:var(--tile-ink)!important;font-size:.96rem!important;font-weight:650;
         }}
-        [class*="st-key-am_feature_"] [data-testid="stExpander"] {{
-          background:#f3faf7;border-radius:12px;
+        [class*="st-key-am_feature_"] [data-testid="stForm"], [class*="st-key-am_feature_"] [data-testid="stExpander"] {{
+          background:rgba(255,255,255,.32)!important;border:1px solid var(--tile-border)!important;border-radius:12px!important;
         }}
-        [class*="st-key-am_feature_"] button[role="tab"] {{color:#173b3b;font-weight:700;}}
-        [class*="st-key-am_feature_"] button[role="tab"][aria-selected="true"] {{color:#0d5c49;}}
-        .am-home-section {{background:#e7f4ef;border:1px solid #c6e0d5;border-radius:12px;padding:.7rem 1rem;color:#15382f;font-weight:800;}}
+        [class*="st-key-am_feature_"] button[role="tab"] {{color:var(--tile-ink);font-weight:750;font-size:.97rem;}}
+        [class*="st-key-am_feature_"] button[role="tab"][aria-selected="true"] {{color:var(--tile-accent);}}
+        .am-home-section {{
+          background:#dceee6;border:1px solid #a8cbbc;border-radius:12px;
+          padding:.75rem 1rem;color:#14382d;font-size:1.06rem;font-weight:800;
+        }}
         @media(max-width:640px) {{
-          [class*="st-key-am_feature_"],[class*="st-key-desktop_action_"] {{padding:.7rem!important;}}
-          .am-feature-heading h3 {{font-size:1.04rem!important;}}
-          .am-feature-heading p {{font-size:.82rem;}}
+          .stApp [class*="st-key-am_feature_"],.stApp [class*="st-key-desktop_action_"] {{padding:.8rem!important;}}
+          .am-object-art {{height:67px;}}
+          .am-object-note {{font-size:1rem;}}
         }}
 
         .am-brand-lockup {{
@@ -1646,7 +1699,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Refreshed vehicle check, photo and voice, and workshop screens. The saved workshop directory remains available.")
+    st.caption("Pick a task from the new colour-coded dashboard. The workshop directory works with saved listings when needed.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -1889,19 +1942,19 @@ def render_sidebar() -> None:
 
 HOME_ACTIONS = {
     "English": [
-        ("01 / Guided check", "Check a breakdown", "Car won’t start or a warning light came on? Tell us what happened and see what to do next.", "Start a breakdown check"),
-        ("02 / Photo & voice", "Photo & voice check", "Show a dashboard light or record a short voice note when typing is inconvenient.", "Use photo or voice"),
-        ("03 / Nearby workshops", "Find a workshop", "Search by town or GPS. See nearby mapped workshops without leaving the app.", "Find nearby workshops"),
+        ("Check a breakdown", "Check symptoms. See what to do next.", "Start a breakdown check"),
+        ("Photo & voice", "Show the problem or record it.", "Use photo or voice"),
+        ("Find a workshop", "See nearby shops on the map.", "Find nearby workshops"),
     ],
     "Roman Urdu": [
-        ("01 / Masla check", "Gaari ka masla check karein", "Masla likhein aur asaan aglay qadam dekhein.", "Check shuru karein"),
-        ("02 / Photo aur awaaz", "Masla dikhayein ya batayein", "Photo upload karein ya mic mein bolein.", "Photo ya mic kholein"),
-        ("03 / Qareebi workshop", "Workshop dhoondein", "Shehar ya GPS chun kar faslay ke hisaab se dhoondein.", "Qareebi workshops"),
+        ("Gaari ka masla check karein", "Masla likhein. Agla qadam dekhein.", "Check shuru karein"),
+        ("Photo aur awaaz", "Photo bhejein ya mic mein bolein.", "Photo ya mic kholein"),
+        ("Workshop dhoondein", "Map par qareebi shops dekhein.", "Qareebi workshops"),
     ],
     "اردو (Urdu)": [
-        ("۰۱ / مسئلے کی جانچ", "گاڑی کا مسئلہ چیک کریں", "مسئلہ لکھیں اور اگلے آسان اقدامات دیکھیں۔", "جانچ شروع کریں"),
-        ("۰۲ / تصویر اور آواز", "مسئلہ دکھائیں یا بتائیں", "تصویر اپ لوڈ کریں یا مائیک میں بولیں۔", "تصویر یا مائیک کھولیں"),
-        ("۰۳ / قریبی ورکشاپ", "ورکشاپ تلاش کریں", "شہر یا جی پی ایس منتخب کریں اور فاصلے کے مطابق تلاش کریں۔", "قریبی ورکشاپس"),
+        ("گاڑی کا مسئلہ چیک کریں", "مسئلہ لکھیں۔ اگلا قدم دیکھیں۔", "جانچ شروع کریں"),
+        ("تصویر اور آواز", "تصویر بھیجیں یا مائیک میں بولیں۔", "تصویر یا مائیک کھولیں"),
+        ("ورکشاپ تلاش کریں", "نقشے پر قریبی ورکشاپ دیکھیں۔", "قریبی ورکشاپس"),
     ],
 }
 
@@ -1910,6 +1963,22 @@ def feature_heading(number: str, title: str, body: str = "") -> None:
     st.markdown(
         f'<div class="am-feature-heading"><span class="am-feature-step" aria-hidden="true">{escape(number)}</span>'
         f'<div><h3>{escape(title)}</h3><p>{escape(body)}</p></div></div>',
+        unsafe_allow_html=True,
+    )
+
+
+FEATURE_ART = (
+    '<path d="M38 60a44 44 0 0 1 88 0H38Z"/><path d="M52 47l6 4m11-18 3 7m12-11v7m16 1-4 7m17 3-6 4M83 57l17-19"/><circle cx="82" cy="58" r="4" fill="currentColor"/><path d="M151 33l14 24h-28l14-24Zm0 8v6m0 5v1"/>',
+    '<rect x="26" y="20" width="74" height="52" rx="9"/><circle cx="78" cy="36" r="5"/><path d="m34 64 18-18 17 15 9-8 13 11m22-20v6m10-13v20m10-31v42m10-34v26m10-20v14m10-10v6"/>',
+    '<path opacity=".45" d="M18 57l32-36 40 18 55-20 31 34M21 37l39 27 32-15 32 14 42-29M50 21l10 43m30-25 2 10m53-30-21 44"/><path d="M28 63c28 0 26-22 49-22 14 0 21 12 36 12h32" stroke-dasharray="4 6"/><circle cx="28" cy="63" r="5"/><path fill="currentColor" d="M146 31a10 10 0 0 0-10 10c0 6 7 14 10 18 3-4 10-12 10-18a10 10 0 0 0-10-10Z"/><circle cx="146" cy="41" r="3.5" fill="#cfece0" stroke="none"/>',
+)
+
+
+def render_feature_art(index: int) -> None:
+    st.markdown(
+        f'<div class="am-object-art" aria-hidden="true"><svg viewBox="0 0 200 92" '
+        f'fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" '
+        f'stroke-linejoin="round">{FEATURE_ART[index]}</svg></div>',
         unsafe_allow_html=True,
     )
 
@@ -1928,11 +1997,11 @@ def render_home() -> None:
     pages = ("2. AI Vehicle Diagnosis", "2. AI Vehicle Diagnosis", "3. Find Mechanics & Map")
     keys = ("home_obj_photo", "home_obj_media", "home_obj_gps")
     for idx, (column, data) in enumerate(zip(st.columns(3), HOME_ACTIONS[lang])):
-        label, title, description, button_label = data
-        with column, st.container(border=True, key=f"desktop_action_{idx}"):
-            action_badge(label, idx)
+        title, description, button_label = data
+        with column, st.container(key=f"desktop_action_{idx}"):
+            render_feature_art(idx)
             st.markdown(f"### {title}")
-            st.caption(description)
+            st.markdown(f'<p class="am-object-note">{escape(description)}</p>', unsafe_allow_html=True)
             if st.button(button_label, type="primary" if idx == 0 else "secondary",
                          use_container_width=True, key=keys[idx]):
                 st.session_state.diagnosis_entry = "media" if idx == 1 else "text"
@@ -1991,7 +2060,7 @@ def render_diagnosis() -> None:
         st.caption("Submitted text, photos and audio are sent to our AI provider. Leave out license plates, faces and contact details.")
 
     with st.container(key="am_feature_vehicle"):
-        feature_heading("1", "Your vehicle", "Choose the vehicle you want to check. Model is optional.")
+        feature_heading("1", "Your vehicle", "Model is optional.")
         v1, v2, v3 = st.columns([1.2, 1.4, 1.1])
         with v1:
             st.session_state.vehicle_type = st.selectbox(
@@ -2019,7 +2088,7 @@ def render_diagnosis() -> None:
         else:
             text_tab, photo_tab, voice_tab = st.tabs(labels)
         with text_tab:
-            feature_heading("2A", "Describe the symptom", "For example: the engine turns over, but it won’t start.")
+            feature_heading("2A", "Describe the symptom", "Example: engine turns but won’t start.")
             with st.form("text_chat_form", clear_on_submit=True):
                 tc_in, tc_btn = st.columns([4.2, 1.1])
                 with tc_in:
@@ -2038,7 +2107,7 @@ def render_diagnosis() -> None:
                 st.rerun()
 
         with photo_tab:
-            feature_heading("2B", "Photo check", "Upload a picture or use your camera. Keep faces and number plates out of frame.")
+            feature_heading("2B", "Photo check", "Upload or take a photo. Hide faces and plates.")
             with st.form("photo_diagnosis_form", clear_on_submit=False):
                 pc1, pc2 = st.columns(2)
                 with pc1:
@@ -2077,7 +2146,7 @@ def render_diagnosis() -> None:
                     st.rerun()
 
         with voice_tab:
-            feature_heading("2C", "Voice and common issues", "Record a short symptom note, or choose a common issue to check.")
+            feature_heading("2C", "Voice and common issues", "Record a note or pick a symptom.")
             vc1, vc2 = st.columns([1.4, 1.6])
             with vc1:
                 audio_val = st.audio_input("🎤 Tap Mic to Record Issue", key="voice_mic_input")
@@ -2119,7 +2188,7 @@ def render_diagnosis() -> None:
         diag_lang_mode = detect_reply_language(lang, last_user_text)
 
         with st.container(key="am_feature_check_results"):
-            feature_heading("3", "Check results", "Review the guidance before deciding what to do next.")
+            feature_heading("3", "Check results", "Review before taking action.")
             for turn in st.session_state.chat_history:
                 render_whatsapp_chat_bubble(turn.get("role", "assistant"), turn.get("content", ""))
 
