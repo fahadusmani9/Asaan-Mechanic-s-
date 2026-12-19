@@ -74,7 +74,19 @@ DESKTOP_CSS = """
 
 /* Vehicle and account controls share deliberate, high-contrast surfaces. */
 [data-testid="stAppViewContainer"] {
-  background:linear-gradient(180deg,rgba(246,250,248,.93),rgba(246,250,248,.985) 62%),var(--am-road) center 35% / cover fixed;
+  background-color:#e3eeea;
+  background-image:linear-gradient(90deg,rgba(215,236,230,.46) 0%,rgba(239,249,244,.79) 19%,rgba(246,251,248,.88) 50%,rgba(239,249,244,.79) 81%,rgba(215,236,230,.46) 100%),var(--am-road);
+  background-position:center,center 43%;
+  background-size:cover,cover;
+  background-attachment:fixed,fixed;
+  background-repeat:no-repeat;
+}
+[data-testid="stAppViewContainer"] [data-testid="stMain"] {background:transparent;}
+@media(max-width:680px) {
+  [data-testid="stAppViewContainer"] {
+    background-image:linear-gradient(rgba(240,249,245,.81),rgba(244,250,247,.88)),var(--am-road);
+    background-position:center,68% center;
+  }
 }
 [data-testid="stSidebar"] {background:#112e34;color:#f1faf8;}
 [data-testid="stSidebar"] h3, [data-testid="stSidebar"] p,
