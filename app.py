@@ -1526,16 +1526,29 @@ def inject_css() -> None:
           background-size:auto!important;background-repeat:no-repeat!important;
         }}
         .stApp .st-key-am_nav {{
-          border:1px solid #5c8b82;border-radius:15px;padding:.54rem .65rem;
-          background:#143632;box-shadow:0 5px 16px rgba(21,60,51,.09);
+          padding:.1rem 0 .35rem;
+        }}
+        .stApp .st-key-am_nav [data-testid="stHorizontalBlock"] {{
+          display:flex;flex-wrap:wrap;align-items:center;gap:.55rem!important;
+        }}
+        .stApp .st-key-am_nav [data-testid="stColumn"] {{
+          flex:0 1 auto!important;width:auto!important;min-width:0!important;
         }}
         .stApp .st-key-nav_home_btn {{--nav-bg:#17614f;--nav-tint:#224d40;--nav-ink:#e4f9ef;}}
         .stApp .st-key-nav_diag_btn {{--nav-bg:#80500e;--nav-tint:#52341e;--nav-ink:#fff3d9;}}
         .stApp .st-key-nav_map_btn {{--nav-bg:#34568e;--nav-tint:#294063;--nav-ink:#eaf3ff;}}
         .stApp .st-key-am_nav [data-testid="stButton"] > button {{
           color:var(--nav-ink)!important;background:var(--nav-tint)!important;
-          border:1px solid var(--nav-bg)!important;border-radius:10px!important;
-          min-height:2.7rem;font-weight:760;
+          border:1px solid var(--nav-bg)!important;border-radius:999px!important;
+          min-height:3rem;max-width:100%;padding:.48rem 1.05rem!important;
+          font-weight:760;gap:.44rem;
+        }}
+        .stApp .st-key-am_nav [data-testid="stButton"] > button p {{
+          font-size:1.06rem!important;font-weight:760!important;line-height:1.3;
+          white-space:normal;overflow-wrap:anywhere;
+        }}
+        .stApp .st-key-am_nav [data-testid="stButton"] > button:focus-visible {{
+          outline:2px solid #baf4e4!important;outline-offset:2px;
         }}
         .stApp .st-key-am_nav [data-testid="stButton"] > button * {{
           color:var(--nav-ink)!important;-webkit-text-fill-color:var(--nav-ink)!important;
@@ -1550,10 +1563,22 @@ def inject_css() -> None:
           color:#fff!important;-webkit-text-fill-color:#fff!important;
         }}
         .stApp .st-key-am_nav [data-testid="stButton"] > button:hover {{filter:brightness(.93);}}
-        .stApp .st-key-top_lang_switch [data-baseweb="select"] > div {{
-          background:#433462!important;border-color:#8875b1!important;min-height:2.7rem;
+        .stApp .st-key-top_lang_switch [data-baseweb="select"] > div,
+        .stApp .st-key-login_lang_select [data-baseweb="select"] > div {{
+          background:#433462!important;border-color:#a18ec6!important;
+          border-radius:999px!important;min-height:3rem;padding-inline:.32rem;
         }}
-        .stApp .st-key-top_lang_switch [data-baseweb="select"] * {{
+        .stApp .st-key-top_lang_switch {{
+          width:9.1rem;max-width:100%;
+        }}
+        .stApp .st-key-login_lang_select {{
+          width:fit-content;max-width:100%;margin-inline-start:auto;
+        }}
+        .stApp .st-key-login_lang_select [data-baseweb="select"] {{
+          width:9.1rem;max-width:100%;
+        }}
+        .stApp .st-key-top_lang_switch [data-baseweb="select"] *,
+        .stApp .st-key-login_lang_select [data-baseweb="select"] * {{
           color:#f6edff!important;-webkit-text-fill-color:#f6edff!important;
         }}
         .stApp .st-key-am_feature_location_status {{padding:.46rem .72rem!important;box-shadow:none;}}
@@ -1575,17 +1600,20 @@ def inject_css() -> None:
           padding:.2rem .5rem;border-radius:7px;
         }}
         .am-credit-chip {{
-          display:flex;gap:.8rem;align-items:center;background:#32234b;border:1px solid #8c71b0;
-          padding:.82rem 1rem;border-radius:13px;color:#f7ecff;
-          background-image:radial-gradient(ellipse at 100% 0%,#5c4482,transparent 140px);
+          display:inline-flex;width:fit-content;max-width:100%;box-sizing:border-box;
+          align-items:center;gap:.48rem;background:#32234b;border:1px solid #8c71b0;
+          padding:.25rem .76rem .25rem .28rem;border-radius:999px;color:#f7ecff;
+        }}
+        .am-credit-chip .am-credit-copy {{
+          display:flex;gap:.4rem;align-items:baseline;flex-wrap:wrap;min-width:0;
         }}
         .am-credit-chip .am-credit-monogram {{
-          display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;
-          background:#59417c;color:#fff;font-weight:800;flex:none;
+          display:inline-grid;place-items:center;width:29px;height:29px;border-radius:50%;
+          background:#59417c;color:#fff;font-size:.71rem;font-weight:800;flex:none;
         }}
         .am-credit-chip .am-credit-label {{font-size:.89rem;color:#e5d2f8;font-weight:700;}}
         .am-credit-chip .am-credit-name {{
-          color:#f7ecff;font-size:1.24rem;font-weight:850;line-height:1.2;overflow-wrap:anywhere;
+          color:#f7ecff;font-size:.98rem;font-weight:850;line-height:1.28;overflow-wrap:anywhere;
         }}
         .stApp .st-key-am_feature_signin_google {{
           --tile-bg:#1b3452;--tile-ink:#e8f6ff;--tile-border:#5f8db3;
@@ -2082,8 +2110,8 @@ def render_project_credit(title: str) -> None:
     creator_label = title.split(" / ", 1)[0]
     st.markdown(
         '<div class="am-credit-chip"><span class="am-credit-monogram" aria-hidden="true">FU</span>'
-        f'<div><div class="am-credit-label">{escape(creator_label)}</div>'
-        f'<div class="am-credit-name">{escape(PROJECT_CREDIT)}</div></div></div>',
+        f'<span class="am-credit-copy"><span class="am-credit-label">{escape(creator_label)}</span>'
+        f'<strong class="am-credit-name">{escape(PROJECT_CREDIT)}</strong></span></div>',
         unsafe_allow_html=True,
     )
 
@@ -2236,7 +2264,7 @@ def render_top_nav() -> None:
                 t["nav_home"],
                 type="primary" if st.session_state.page == "1. Home" else "secondary",
                 icon=":material/home:",
-                use_container_width=True,
+                use_container_width=False,
                 key="nav_home_btn",
             ):
                 st.session_state.page = "1. Home"
@@ -2246,7 +2274,7 @@ def render_top_nav() -> None:
                 t["nav_diag"],
                 type="primary" if st.session_state.page == "2. AI Vehicle Diagnosis" else "secondary",
                 icon=":material/auto_awesome:",
-                use_container_width=True,
+                use_container_width=False,
                 key="nav_diag_btn",
             ):
                 st.session_state.page = "2. AI Vehicle Diagnosis"
@@ -2256,7 +2284,7 @@ def render_top_nav() -> None:
                 t["nav_map"],
                 type="primary" if st.session_state.page == "3. Find Mechanics & Map" else "secondary",
                 icon=":material/location_on:",
-                use_container_width=True,
+                use_container_width=False,
                 key="nav_map_btn",
             ):
                 st.session_state.page = "3. Find Mechanics & Map"
