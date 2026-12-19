@@ -1372,7 +1372,20 @@ def render_whatsapp_chat_bubble(role: str, content: str) -> None:
         )
 
 
+@st.cache_data(show_spinner=False)
+def workshop_wallpaper_layer() -> str:
+    # Artem Podrez, Pexels: https://www.pexels.com/photo/8985667/
+    # Source asset is bundled with the app, so browser requests stay first-party.
+    path = Path(__file__).resolve().parent / "assets" / "workshop-background.webp"
+    try:
+        encoded = base64.b64encode(path.read_bytes()).decode("ascii")
+    except OSError:
+        return "linear-gradient(#101d2c, #101d2c)"
+    return f'url("data:image/webp;base64,{encoded}")'
+
+
 def inject_css() -> None:
+    wallpaper_layer = workshop_wallpaper_layer()
     st.markdown(
         f"""
         <style>
@@ -1646,16 +1659,19 @@ def inject_css() -> None:
           background:#315675!important;
         }}
 
-        /* Clean slate canvas: illustrations belong in the banners, not behind controls. */
+        /* Full-screen workshop photo; the darker center keeps labels easy to read. */
         .stApp [data-testid="stAppViewContainer"], .stApp[data-testid="stAppViewContainer"] {{
           color:#eef6fa;
           background-color:#101d2c!important;
-          background-image:
-            radial-gradient(ellipse at 0% 5%,#1c3644 0%,transparent 43%),
-            radial-gradient(ellipse at 100% 90%,#23374c 0%,transparent 46%),
-            linear-gradient(155deg,#172736 0%,#101d2c 55%,#13263a 100%)!important;
-          background-size:cover!important;background-position:center!important;
-          background-attachment:fixed!important;background-repeat:no-repeat!important;
+          background-image:linear-gradient(105deg,rgba(10,23,35,.68) 0%,rgba(10,23,35,.84) 42%,
+                           rgba(10,23,35,.79) 67%,rgba(12,25,38,.66) 100%),{wallpaper_layer}!important;
+          background-size:cover,cover!important;background-position:center,55% 50%!important;
+          background-attachment:fixed,fixed!important;background-repeat:no-repeat,no-repeat!important;
+        }}
+        @media(max-width:700px) {{
+          .stApp [data-testid="stAppViewContainer"], .stApp[data-testid="stAppViewContainer"] {{
+            background-position:center,58% center!important;
+          }}
         }}
         .stApp [data-testid="stHeader"] {{
           background-color:rgba(11,25,39,.92)!important;border-color:#324b5a!important;
