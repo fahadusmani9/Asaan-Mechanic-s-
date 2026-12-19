@@ -34,6 +34,7 @@ from groq import Groq
 from desktop_ui import hero, inject_desktop_styles, section_header
 from pakistan_places import search_places
 from visual_guide import illustrated_steps, representative_vehicle
+from account_auth import account_settings, close_managed_session, render_accounts, restore_managed_session, save_managed_vehicles
 
 logger = logging.getLogger(__name__)
 
@@ -1938,7 +1939,7 @@ def render_signin_screen() -> None:
             st.rerun()
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
-    section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
+    section_header(t["signin_title"], "Account access", "Use email access first, or choose Google below.", rtl=is_urdu)
     st.caption("Step-by-step vehicle pictures, with clean text in chat and the optional explanation.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
@@ -1948,99 +1949,112 @@ def render_signin_screen() -> None:
         st.session_state.page = "1. Home"
         st.rerun()
 
-    col_g, col_e = st.columns(2)
-
-    with col_g:
-        with st.container(key="am_feature_signin_google"):
-            st.markdown("#### 🔵 Sign in with Google")
-            st.caption("Secure Google OpenID Connect sign-in.")
-            if st.button("G   Sign in with Google", type="primary", use_container_width=True, key="btn_signin_google"):
-                try:
-                    cfg = st.secrets.get("auth", {})
-                    if cfg.get("google", {}).get("client_id"):
-                        st.login("google")
-                    elif cfg.get("client_id"):
-                        st.login()
-                    else:
-                        st.error("Google sign-in is not configured. Try the email option.")
-                except Exception as exc:
-                    logger.warning("Google sign-in unavailable: %s", type(exc).__name__)
-                    st.error("Google sign-in could not start. Try again or use the email option.")
-
-    with col_e:
-        with st.container(key="am_feature_signin_gmail"):
-            st.markdown("#### ✉️ Sign in with Gmail")
-            st.caption("We send a 6-digit verification code to your Gmail inbox.")
-
-            with st.form("email_signin_form", clear_on_submit=False):
-                email_in = st.text_input("Your Gmail Address", placeholder="e.g., name@gmail.com")
-                code_in = st.text_input("6-Digit Code From Gmail", max_chars=6, type="password", placeholder="Enter code received in Gmail")
-                b1, b2 = st.columns(2)
-                with b1:
-                    send_code_btn = st.form_submit_button("📧 Send Code to Gmail", use_container_width=True)
-                with b2:
-                    verify_btn = st.form_submit_button("✅ Verify & Sign In", type="primary", use_container_width=True)
-
-            email_valid = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
-
-            if send_code_btn:
-                target = email_in.strip().lower()
-                if not email_valid or not target.endswith("@gmail.com"):
-                    st.error("Please enter a valid @gmail.com address.")
-                elif time.time() - float(st.session_state.email_otp_last_sent_at or 0) < 60:
-                    st.warning("Please wait 60 seconds before requesting another code.")
-                else:
-                    code = f"{secrets.randbelow(900000) + 100000:06d}"
-                    sent, detail = send_verification_email(target, code)
-                    st.session_state.email_sent_real = sent
-                    st.session_state.email_feedback = "" if sent else "We could not send a verification code right now. Try again later."
-                    if not sent:
-                        logger.warning("Email verification delivery did not succeed")
-                    st.session_state.email_otp_last_sent_at = time.time()
-                    if sent:
-                        st.session_state.email_otp = code
-                        st.session_state.email_otp_target = target
-                        st.session_state.email_otp_expires_at = time.time() + 300
-                        st.session_state.email_otp_attempts = 0
-                    else:
-                        st.session_state.email_otp = ""
-                        st.session_state.email_otp_target = ""
-                        st.session_state.email_otp_expires_at = 0.0
-
-            if st.session_state.email_feedback:
-                if st.session_state.email_sent_real:
-                    st.success(f"Code sent to {st.session_state.email_otp_target}. It expires in 5 minutes; check Inbox and Spam.")
-                else:
-                    st.error(st.session_state.email_feedback)
-
-            if verify_btn:
-                target = email_in.strip().lower()
-                if not email_valid or not target.endswith("@gmail.com"):
-                    st.error("Please enter a valid @gmail.com address.")
-                elif not st.session_state.email_otp or target != st.session_state.email_otp_target:
-                    st.error("Request a new code for this Gmail address first.")
-                elif time.time() > float(st.session_state.email_otp_expires_at or 0):
-                    st.session_state.email_otp = ""
-                    st.error("The code expired. Request a new one.")
-                elif int(st.session_state.email_otp_attempts) >= 5:
-                    st.session_state.email_otp = ""
-                    st.error("Too many incorrect attempts. Request a new code.")
-                elif not re.fullmatch(r"\d{6}", code_in.strip()) or not secrets.compare_digest(code_in.strip(), st.session_state.email_otp):
-                    st.session_state.email_otp_attempts += 1
-                    st.error("Invalid verification code.")
-                else:
-                    display_n = target.split("@")[0].replace(".", " ").title()
-                    profile = {"name": display_n, "email": target, "provider": "Gmail OTP"}
-                    save_registered_user(target, profile)
-                    st.session_state.user_account = profile
-                    st.session_state.is_authenticated = True
-                    st.session_state.email_otp = ""
-                    st.session_state.email_otp_target = ""
-                    st.session_state.email_feedback = ""
-                    st.rerun()
+    settings = account_settings(_get_secret_or_env)
+    _, auth_column, _ = st.columns([.55, 2.25, .55])
+    with auth_column:
+        if settings:
+            with st.container(key="am_feature_signin_password"):
+                render_accounts(settings)
+        else:
+            st.caption("Password accounts aren’t active yet. You can still use your existing Gmail code or Google sign-in.")
+            render_legacy_email_access()
+        render_google_alternative()
 
     st.divider()
     render_project_credit(t["team_title"])
+
+
+def render_google_alternative() -> None:
+    with st.container(key="am_feature_signin_google"):
+        st.markdown("#### Or continue with Google")
+        st.caption("Secure Google OpenID Connect sign-in.")
+        if st.button("G   Sign in with Google", type="secondary", use_container_width=True, key="btn_signin_google"):
+            try:
+                cfg = st.secrets.get("auth", {})
+                if cfg.get("google", {}).get("client_id"):
+                    st.login("google")
+                elif cfg.get("client_id"):
+                    st.login()
+                else:
+                    st.error("Google sign-in is not configured. Try the email option.")
+            except Exception as exc:
+                logger.warning("Google sign-in unavailable: %s", type(exc).__name__)
+                st.error("Google sign-in could not start. Try again or use the email option.")
+
+
+
+def render_legacy_email_access() -> None:
+    with st.container(key="am_feature_signin_gmail"):
+        st.markdown("#### ✉️ Sign in with Gmail")
+        st.caption("We send a 6-digit verification code to your Gmail inbox.")
+
+        with st.form("email_signin_form", clear_on_submit=False):
+            email_in = st.text_input("Your Gmail Address", placeholder="e.g., name@gmail.com")
+            code_in = st.text_input("6-Digit Code From Gmail", max_chars=6, type="password", placeholder="Enter code received in Gmail")
+            b1, b2 = st.columns(2)
+            with b1:
+                send_code_btn = st.form_submit_button("📧 Send Code to Gmail", use_container_width=True)
+            with b2:
+                verify_btn = st.form_submit_button("✅ Verify & Sign In", type="primary", use_container_width=True)
+
+        email_valid = bool(re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email_in.strip()))
+
+        if send_code_btn:
+            target = email_in.strip().lower()
+            if not email_valid or not target.endswith("@gmail.com"):
+                st.error("Please enter a valid @gmail.com address.")
+            elif time.time() - float(st.session_state.email_otp_last_sent_at or 0) < 60:
+                st.warning("Please wait 60 seconds before requesting another code.")
+            else:
+                code = f"{secrets.randbelow(900000) + 100000:06d}"
+                sent, detail = send_verification_email(target, code)
+                st.session_state.email_sent_real = sent
+                st.session_state.email_feedback = "" if sent else "We could not send a verification code right now. Try again later."
+                if not sent:
+                    logger.warning("Email verification delivery did not succeed")
+                st.session_state.email_otp_last_sent_at = time.time()
+                if sent:
+                    st.session_state.email_otp = code
+                    st.session_state.email_otp_target = target
+                    st.session_state.email_otp_expires_at = time.time() + 300
+                    st.session_state.email_otp_attempts = 0
+                else:
+                    st.session_state.email_otp = ""
+                    st.session_state.email_otp_target = ""
+                    st.session_state.email_otp_expires_at = 0.0
+
+        if st.session_state.email_feedback:
+            if st.session_state.email_sent_real:
+                st.success(f"Code sent to {st.session_state.email_otp_target}. It expires in 5 minutes; check Inbox and Spam.")
+            else:
+                st.error(st.session_state.email_feedback)
+
+        if verify_btn:
+            target = email_in.strip().lower()
+            if not email_valid or not target.endswith("@gmail.com"):
+                st.error("Please enter a valid @gmail.com address.")
+            elif not st.session_state.email_otp or target != st.session_state.email_otp_target:
+                st.error("Request a new code for this Gmail address first.")
+            elif time.time() > float(st.session_state.email_otp_expires_at or 0):
+                st.session_state.email_otp = ""
+                st.error("The code expired. Request a new one.")
+            elif int(st.session_state.email_otp_attempts) >= 5:
+                st.session_state.email_otp = ""
+                st.error("Too many incorrect attempts. Request a new code.")
+            elif not re.fullmatch(r"\d{6}", code_in.strip()) or not secrets.compare_digest(code_in.strip(), st.session_state.email_otp):
+                st.session_state.email_otp_attempts += 1
+                st.error("Invalid verification code.")
+            else:
+                display_n = target.split("@")[0].replace(".", " ").title()
+                profile = {"name": display_n, "email": target, "provider": "Gmail OTP"}
+                save_registered_user(target, profile)
+                st.session_state.user_account = profile
+                st.session_state.is_authenticated = True
+                st.session_state.email_otp = ""
+                st.session_state.email_otp_target = ""
+                st.session_state.email_feedback = ""
+                st.rerun()
+
 
 
 # ==============================================================================
@@ -2097,6 +2111,7 @@ def render_top_nav() -> None:
 
 
 def reset_driver_session() -> None:
+    close_managed_session()
     language = st.session_state.get("ui_language", "English")
     st.session_state.clear()
     st.session_state.ui_language = language
@@ -2159,8 +2174,10 @@ def render_sidebar() -> None:
                     st.rerun()
             with col_v2:
                 if st.button("✕", key=f"del_veh_{idx}"):
-                    st.session_state.saved_vehicles.pop(idx)
-                    st.rerun()
+                    remaining = [v for i, v in enumerate(st.session_state.saved_vehicles) if i != idx]
+                    if save_managed_vehicles(remaining):
+                        st.session_state.saved_vehicles = remaining
+                        st.rerun()
 
         with st.form("sb_add_vehicle_form", clear_on_submit=True):
             st.markdown("**Add Vehicle**")
@@ -2168,13 +2185,14 @@ def render_sidebar() -> None:
             v_m = st.text_input("Model", placeholder="e.g., Honda CG 125", key="sb_vm")
             v_f = st.selectbox("Fuel", FUEL_TYPES, key="sb_vf")
             if st.form_submit_button("Save Vehicle", use_container_width=True) and v_m.strip():
-                st.session_state.saved_vehicles.append({
-                    "name": v_m.strip(),
-                    "type": v_t,
-                    "model": v_m.strip(),
-                    "fuel": v_f,
-                })
-                st.rerun()
+                candidate = st.session_state.saved_vehicles + [{
+                    "name": v_m.strip(), "type": v_t, "model": v_m.strip()[:70], "fuel": v_f,
+                }]
+                if len(candidate) > 10:
+                    st.warning("You can save up to 10 vehicles.")
+                elif save_managed_vehicles(candidate):
+                    st.session_state.saved_vehicles = candidate
+                    st.rerun()
 
 
 # ==============================================================================
@@ -2784,6 +2802,7 @@ def main(*, demo_only: bool = False) -> None:
         layout="wide",
     )
     init_state()
+    restore_managed_session()
     if demo_only:
         st.session_state.demo_mode = True
     inject_css()
