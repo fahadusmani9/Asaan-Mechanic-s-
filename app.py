@@ -1509,6 +1509,71 @@ def inject_css() -> None:
         .stApp .st-key-am_feature_check_methods button[role="tab"][aria-selected="true"] * {{
           color:#fff!important;-webkit-text-fill-color:#fff!important;
         }}
+        /* Keep breakdown text easy to scan, even when the page needs scrolling. */
+        .stApp .st-key-diagnosis_answer_format [data-testid="stWidgetLabel"] p {{
+          font-size:clamp(1.12rem,1.45vw,1.23rem)!important;font-weight:800!important;
+          line-height:1.28;color:#f4fbff!important;
+        }}
+        .stApp .st-key-diagnosis_answer_format [role="radiogroup"] {{
+          gap:.6rem!important;flex-wrap:wrap;
+        }}
+        .stApp .st-key-diagnosis_answer_format [data-testid="stRadioOption"],
+        .stApp .st-key-diagnosis_answer_format [data-baseweb="radio"] {{
+          min-height:2.85rem;padding:.4rem .65rem;border:1px solid #68869a;
+          border-radius:12px;background:#183246;color:#f4fbff;
+        }}
+        .stApp .st-key-diagnosis_answer_format [data-testid="stRadioOption"]:has(input:checked),
+        .stApp .st-key-diagnosis_answer_format [data-testid="stRadioOption"][data-selected],
+        .stApp .st-key-diagnosis_answer_format [data-baseweb="radio"]:has(input:checked) {{
+          border-color:#87d8c5;background:#205049;
+        }}
+        .stApp .st-key-diagnosis_answer_format [data-testid="stRadioOption"] p,
+        .stApp .st-key-diagnosis_answer_format [data-baseweb="radio"] p {{
+          font-size:1.06rem!important;line-height:1.4;font-weight:700;color:#f4fbff!important;
+        }}
+        .stApp .st-key-am_breakdown_notice [data-testid="stAlertContainer"] p,
+        .stApp .st-key-am_breakdown_notice [data-testid="stAlert"] p,
+        .stApp .st-key-am_feature_guide_intro [data-testid="stAlert"] p {{
+          font-size:1.06rem!important;line-height:1.56!important;
+        }}
+        .stApp .st-key-am_breakdown_notice [data-testid="stAlertContainer"],
+        .stApp .st-key-am_breakdown_notice [data-testid="stAlert"] {{
+          background:#493623!important;color:#fff4df!important;border:1px solid #b18a56;
+          border-radius:12px;
+        }}
+        .stApp .st-key-am_breakdown_notice [data-testid="stAlert"] p {{
+          color:#fff4df!important;
+        }}
+        .stApp .st-key-am_breakdown_privacy [data-testid="stExpander"] p {{
+          font-size:1.05rem!important;line-height:1.5!important;
+        }}
+        .stApp [class*="st-key-am_feature_visual_step_"] .am-feature-heading h3 {{
+          font-size:1.34rem!important;
+        }}
+        .stApp [class*="st-key-am_feature_visual_step_"] .am-feature-heading p {{
+          font-size:1.06rem!important;line-height:1.55!important;
+          overflow-wrap:anywhere;
+        }}
+        .stApp .st-key-am_guide_steps [data-testid="stHorizontalBlock"] {{
+          align-items:flex-start;
+        }}
+        @media(max-width:680px) {{
+          .stApp .st-key-am_guide_steps [data-testid="stHorizontalBlock"] {{
+            flex-wrap:wrap!important;
+          }}
+          .stApp .st-key-am_guide_steps [data-testid="stColumn"] {{
+            width:100%!important;flex:1 1 100%!important;min-width:0!important;
+          }}
+        }}
+        .stApp .st-key-am_guide_explanation [data-testid="stText"],
+        .stApp .st-key-am_guide_explanation [data-testid="stText"] p,
+        .stApp .st-key-am_guide_explanation pre {{
+          font-size:1.06rem!important;line-height:1.56!important;
+          white-space:pre-wrap!important;overflow-wrap:anywhere;
+        }}
+        .stApp .wa-bubble {{
+          font-size:1.05rem!important;line-height:1.55!important;
+        }}
         .am-home-section {{
           background:#173a35;border:1px solid #477a70;border-radius:12px;
           padding:.75rem 1rem;color:#e4fff5;font-size:1.06rem;font-weight:800;
@@ -2531,12 +2596,14 @@ def render_diagnosis_answer(history: List[Dict[str, Any]], image_answer: bool) -
     with st.container(key="am_feature_guide_intro"):
         st.markdown("#### Visual guide")
         st.info("Example vehicle. These are safe next steps, not a confirmed diagnosis or a repair procedure.")
-    for idx, (column, (svg, title, description)) in enumerate(zip(st.columns(3), illustrated_steps(vehicle, category, language, urgent))):
-        with column, st.container(key=f"am_feature_visual_step_{idx}"):
-            st.image(svg, use_container_width=True)
-            feature_heading(str(idx + 1), title, description)
-    with st.expander("Read the AI's explanation"):
-        st.text(clean_diagnosis_text(answer))
+    with st.container(key="am_guide_steps"):
+        for idx, (column, (svg, title, description)) in enumerate(zip(st.columns(3), illustrated_steps(vehicle, category, language, urgent))):
+            with column, st.container(key=f"am_feature_visual_step_{idx}"):
+                st.image(svg, use_container_width=True)
+                feature_heading(str(idx + 1), title, description)
+    with st.container(key="am_guide_explanation"):
+        with st.expander("Read the AI's explanation"):
+            st.text(clean_diagnosis_text(answer))
 
 
 def render_diagnosis() -> None:
@@ -2562,12 +2629,14 @@ def render_diagnosis() -> None:
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
         return
-    st.warning("If you notice brake failure, smoke, a fuel leak or overheating, stop safely and get professional help. Never open a hot radiator cap.")
+    with st.container(key="am_breakdown_notice"):
+        st.warning("If you notice brake failure, smoke, a fuel leak or overheating, stop safely and get professional help. Never open a hot radiator cap.")
     if get_api_key() is None:
         st.info("AI checks are not available in this deployment. Workshop search still works.")
     else:
-        with st.expander("Privacy note"):
-            st.markdown("Submitted text, photos and audio are sent to our AI provider. Leave out license plates, faces and contact details.")
+        with st.container(key="am_breakdown_privacy"):
+            with st.expander("Privacy note"):
+                st.markdown("Submitted text, photos and audio are sent to our AI provider. Leave out license plates, faces and contact details.")
 
     with st.container(key="am_feature_vehicle"):
         feature_heading("1", "Your vehicle", "Model is optional.")
