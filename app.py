@@ -1532,6 +1532,20 @@ def inject_css() -> None:
         .stApp .st-key-am_feature_signin_google {{
           --tile-bg:#1b3452;--tile-ink:#e8f6ff;--tile-border:#5f8db3;
         }}
+        /* Keep Google access legible despite the legacy white secondary-button style. */
+        .stApp .st-key-am_feature_signin_google .st-key-btn_signin_google button {{
+          background:#244964!important;border-color:#80b4d1!important;
+          color:#f5fbff!important;min-height:48px;
+        }}
+        .stApp .st-key-am_feature_signin_google .st-key-btn_signin_google button * {{
+          color:#f5fbff!important;-webkit-text-fill-color:#f5fbff!important;
+        }}
+        .stApp .st-key-am_feature_signin_google .st-key-btn_signin_google button:hover {{
+          background:#2e5574!important;border-color:#9dcbeb!important;
+        }}
+        .stApp .st-key-am_feature_signin_google .st-key-btn_signin_google button:focus-visible {{
+          outline:2px solid #a9dcff!important;outline-offset:3px;
+        }}
         .stApp .st-key-am_feature_signin_gmail {{
           --tile-bg:#392857;--tile-ink:#f6eaff;--tile-border:#8468aa;
         }}
@@ -1966,9 +1980,9 @@ def render_signin_screen() -> None:
 
 def render_google_alternative() -> None:
     with st.container(key="am_feature_signin_google"):
-        st.markdown("#### Or continue with Google")
+        st.markdown("#### Or use your Google account")
         st.caption("Secure Google OpenID Connect sign-in.")
-        if st.button("G   Sign in with Google", type="secondary", use_container_width=True, key="btn_signin_google"):
+        if st.button("Continue with Google", type="secondary", use_container_width=True, key="btn_signin_google"):
             try:
                 cfg = st.secrets.get("auth", {})
                 if cfg.get("google", {}).get("client_id"):
