@@ -1336,40 +1336,43 @@ def inject_css() -> None:
 
 
         .stApp [class*="st-key-am_feature_"], .stApp [class*="st-key-desktop_action_"] {{
-          --tile-bg:#e7f4ec; --tile-ink:#18382f; --tile-accent:#17624f; --tile-border:#a9cbbe;
+          --tile-bg:#132d32; --tile-ink:#e9fbf7; --tile-accent:#17624f; --tile-border:#427269;
           background:var(--tile-bg)!important; color:var(--tile-ink)!important;
           border:1px solid var(--tile-border)!important; border-radius:18px!important;
           padding:1.05rem!important; box-shadow:0 7px 21px rgba(12,47,42,.08);
         }}
         .stApp .st-key-desktop_action_0 {{
-          --tile-bg:#f8e4bd; --tile-ink:#412c14; --tile-accent:#804706; --tile-border:#cfaa62;
-          border-top:6px solid var(--tile-accent)!important;
+          --tile-bg:#412815; --tile-ink:#fff2d9; --tile-accent:#804706; --tile-border:#af7438;
+          --tile-art:#ffd07d;
+          border-top:5px solid var(--tile-art)!important;
         }}
         .stApp .st-key-desktop_action_1 {{
-          --tile-bg:#e0eafa; --tile-ink:#192f58; --tile-accent:#34568e; --tile-border:#94add9;
-          border-left:6px solid var(--tile-accent)!important;
+          --tile-bg:#182b50; --tile-ink:#edf5ff; --tile-accent:#34568e; --tile-border:#628eca;
+          --tile-art:#a5c9ff;
+          border-left:5px solid var(--tile-art)!important;
         }}
         .stApp .st-key-desktop_action_2 {{
-          --tile-bg:#cfece0; --tile-ink:#133b30; --tile-accent:#12614e; --tile-border:#85bfab;
-          border-bottom:6px solid var(--tile-accent)!important;
+          --tile-bg:#103b31; --tile-ink:#e8fff4; --tile-accent:#12614e; --tile-border:#479d81;
+          --tile-art:#87f2c6;
+          border-bottom:5px solid var(--tile-art)!important;
         }}
         .stApp .st-key-am_feature_vehicle,.stApp .st-key-am_feature_manual {{
-          --tile-bg:#e7edf1; --tile-ink:#243b49; --tile-accent:#36596b; --tile-border:#aabfc9;
+          --tile-bg:#1b3447; --tile-ink:#edf7ff; --tile-accent:#36596b; --tile-border:#52778c;
         }}
         .stApp .st-key-am_feature_check_methods {{
-          --tile-bg:#e1eafa; --tile-ink:#192f58; --tile-accent:#34568e; --tile-border:#94add9;
+          --tile-bg:#192d56; --tile-ink:#edf5ff; --tile-accent:#34568e; --tile-border:#628eca;
         }}
         .stApp .st-key-am_feature_check_results {{
-          --tile-bg:#f8e4bd; --tile-ink:#412c14; --tile-accent:#804706; --tile-border:#cfaa62;
+          --tile-bg:#412815; --tile-ink:#fff2d9; --tile-accent:#804706; --tile-border:#af7438;
         }}
         .stApp .st-key-am_feature_gps {{
-          --tile-bg:#e7e2f5; --tile-ink:#372955; --tile-accent:#62458b; --tile-border:#b9a9d8;
+          --tile-bg:#382854; --tile-ink:#f9efff; --tile-accent:#62458b; --tile-border:#8e75bf;
         }}
         .stApp .st-key-am_feature_location_status {{
-          --tile-bg:#f5ead1; --tile-ink:#413317; --tile-accent:#6f5017; --tile-border:#cabb8c;
+          --tile-bg:#402e19; --tile-ink:#fff4da; --tile-accent:#6f5017; --tile-border:#987342;
         }}
         .stApp .st-key-am_feature_map {{
-          --tile-bg:#d6ebe9; --tile-ink:#123b3f; --tile-accent:#18606a; --tile-border:#90bfbd;
+          --tile-bg:#153840; --tile-ink:#e4f9fa; --tile-accent:#18606a; --tile-border:#528b94;
         }}
         [class*="st-key-desktop_action_"] h3 {{
           color:var(--tile-ink)!important;font-size:1.45rem!important;line-height:1.2!important;
@@ -1378,7 +1381,7 @@ def inject_css() -> None:
           color:var(--tile-ink);font-size:1.03rem;font-weight:650;margin:.25rem 0 .6rem;line-height:1.45;
         }}
         .am-object-art {{
-          height:82px;display:flex;align-items:center;color:var(--tile-accent);
+          height:82px;display:flex;align-items:center;color:var(--tile-art,#7cf2cb);
           border-bottom:1px solid var(--tile-border);padding-bottom:.45rem;margin-bottom:.45rem;
         }}
         .am-object-art svg {{display:block;width:min(100%,240px);height:100%;}}
@@ -1395,14 +1398,14 @@ def inject_css() -> None:
         }}
         .stApp [class*="st-key-desktop_action_"] [data-testid="stButton"] > button:hover {{filter:brightness(.86);}}
         .stApp .st-key-am_feature_check_methods [data-testid="stButton"] > button {{
-          background:#d7e5fa!important;color:#17335f!important;border-color:#7694c3!important;
+          background:#233f6d!important;color:#f0f6ff!important;border-color:#7694c3!important;
           font-size:1rem!important;opacity:1;
         }}
         .stApp .st-key-am_feature_check_methods [data-testid="stButton"] > button * {{
-          color:#17335f!important;-webkit-text-fill-color:#17335f!important;opacity:1;
+          color:#f0f6ff!important;-webkit-text-fill-color:#f0f6ff!important;opacity:1;
         }}
         .stApp .st-key-am_feature_check_methods [data-testid="stButton"] > button:disabled {{
-          background:#e7effb!important;border-style:dashed!important;cursor:not-allowed;
+          background:#243653!important;border-style:dashed!important;cursor:not-allowed;
         }}
         .am-feature-heading {{display:flex;gap:.75rem;align-items:flex-start;margin:0 0 .4rem;}}
         .am-feature-step {{display:grid;place-items:center;flex:none;min-width:36px;height:36px;
@@ -1419,14 +1422,14 @@ def inject_css() -> None:
           color:var(--tile-ink)!important;font-size:.96rem!important;font-weight:650;
         }}
         [class*="st-key-am_feature_"] [data-testid="stForm"], [class*="st-key-am_feature_"] [data-testid="stExpander"] {{
-          background:rgba(255,255,255,.32)!important;border:1px solid var(--tile-border)!important;border-radius:12px!important;
+          background:rgba(5,12,24,.23)!important;border:1px solid var(--tile-border)!important;border-radius:12px!important;
         }}
         .stApp .st-key-am_feature_check_methods button[role="tab"] {{
-          background:#eaf1fb!important;color:#193962!important;min-height:2.7rem;
+          background:#1c3154!important;color:#e6f2ff!important;min-height:2.7rem;
           padding:.4rem .7rem;border-radius:8px;font-size:1rem!important;font-weight:750;
         }}
         .stApp .st-key-am_feature_check_methods button[role="tab"] * {{
-          color:#193962!important;-webkit-text-fill-color:#193962!important;
+          color:#e6f2ff!important;-webkit-text-fill-color:#e6f2ff!important;
         }}
         .stApp .st-key-am_feature_check_methods button[role="tab"][aria-selected="true"] {{
           background:#34568e!important;color:#fff!important;
@@ -1435,8 +1438,8 @@ def inject_css() -> None:
           color:#fff!important;-webkit-text-fill-color:#fff!important;
         }}
         .am-home-section {{
-          background:#dceee6;border:1px solid #a8cbbc;border-radius:12px;
-          padding:.75rem 1rem;color:#14382d;font-size:1.06rem;font-weight:800;
+          background:#173a35;border:1px solid #477a70;border-radius:12px;
+          padding:.75rem 1rem;color:#e4fff5;font-size:1.06rem;font-weight:800;
         }}
         @media(max-width:640px) {{
           .stApp [class*="st-key-am_feature_"],.stApp [class*="st-key-desktop_action_"] {{padding:.8rem!important;}}
@@ -1451,12 +1454,12 @@ def inject_css() -> None:
           background-size:auto!important;background-repeat:no-repeat!important;
         }}
         .stApp .st-key-am_nav {{
-          border:1px solid #80afa2;border-radius:15px;padding:.54rem .65rem;
-          background:#cae9dd;box-shadow:0 5px 16px rgba(21,60,51,.09);
+          border:1px solid #5c8b82;border-radius:15px;padding:.54rem .65rem;
+          background:#143632;box-shadow:0 5px 16px rgba(21,60,51,.09);
         }}
-        .stApp .st-key-nav_home_btn {{--nav-bg:#17614f;--nav-tint:#edfaf4;--nav-ink:#143d32;}}
-        .stApp .st-key-nav_diag_btn {{--nav-bg:#80500e;--nav-tint:#f7e5bc;--nav-ink:#422d14;}}
-        .stApp .st-key-nav_map_btn {{--nav-bg:#34568e;--nav-tint:#deeafa;--nav-ink:#1a365c;}}
+        .stApp .st-key-nav_home_btn {{--nav-bg:#17614f;--nav-tint:#224d40;--nav-ink:#e4f9ef;}}
+        .stApp .st-key-nav_diag_btn {{--nav-bg:#80500e;--nav-tint:#52341e;--nav-ink:#fff3d9;}}
+        .stApp .st-key-nav_map_btn {{--nav-bg:#34568e;--nav-tint:#294063;--nav-ink:#eaf3ff;}}
         .stApp .st-key-am_nav [data-testid="stButton"] > button {{
           color:var(--nav-ink)!important;background:var(--nav-tint)!important;
           border:1px solid var(--nav-bg)!important;border-radius:10px!important;
@@ -1476,49 +1479,94 @@ def inject_css() -> None:
         }}
         .stApp .st-key-am_nav [data-testid="stButton"] > button:hover {{filter:brightness(.93);}}
         .stApp .st-key-top_lang_switch [data-baseweb="select"] > div {{
-          background:#eae2f8!important;border-color:#927eb4!important;min-height:2.7rem;
+          background:#433462!important;border-color:#8875b1!important;min-height:2.7rem;
         }}
         .stApp .st-key-top_lang_switch [data-baseweb="select"] * {{
-          color:#352459!important;-webkit-text-fill-color:#352459!important;
+          color:#f6edff!important;-webkit-text-fill-color:#f6edff!important;
         }}
         .stApp .st-key-am_feature_location_status {{padding:.46rem .72rem!important;box-shadow:none;}}
         .am-location-chip {{
           display:flex;gap:.6rem;align-items:center;min-height:2.25rem;flex-wrap:wrap;
-          font-size:.97rem;color:#2c402c;
+          font-size:.97rem;color:#fff2d4;
         }}
         .am-location-chip::after {{
           content:"";display:inline-block;width:40px;height:17px;margin-left:auto;flex:none;
-          background-image:radial-gradient(#8d712f 1.25px,transparent 1.65px);
+          background-image:radial-gradient(#ffc978 1.25px,transparent 1.65px);
           background-size:7px 7px;opacity:.43;
         }}
         .am-location-chip .am-chip-icon {{
           display:inline-grid;place-items:center;flex:none;width:27px;height:27px;border-radius:50%;
-          background:#c3e8d8;color:#135140;font-weight:800;
+          background:#2c624e;color:#effff6;font-weight:800;
         }}
         .am-location-chip .am-chip-radius {{
-          background:#e7d6a5;color:#412e0c;font-size:.86rem;font-weight:750;
+          background:#644526;color:#ffe6b9;font-size:.86rem;font-weight:750;
           padding:.2rem .5rem;border-radius:7px;
         }}
         .am-credit-chip {{
-          display:flex;gap:.8rem;align-items:center;background:#e5def5;border:1px solid #ad9ac9;
-          padding:.82rem 1rem;border-radius:13px;color:#32204f;
-          background-image:radial-gradient(ellipse at 100% 0%,#cdb9e7,transparent 140px);
+          display:flex;gap:.8rem;align-items:center;background:#32234b;border:1px solid #8c71b0;
+          padding:.82rem 1rem;border-radius:13px;color:#f7ecff;
+          background-image:radial-gradient(ellipse at 100% 0%,#5c4482,transparent 140px);
         }}
         .am-credit-chip .am-credit-monogram {{
           display:inline-grid;place-items:center;width:40px;height:40px;border-radius:11px;
           background:#59417c;color:#fff;font-weight:800;flex:none;
         }}
-        .am-credit-chip .am-credit-label {{font-size:.89rem;color:#4d396a;font-weight:700;}}
+        .am-credit-chip .am-credit-label {{font-size:.89rem;color:#e5d2f8;font-weight:700;}}
         .am-credit-chip .am-credit-name {{
-          color:#32204f;font-size:1.24rem;font-weight:850;line-height:1.2;overflow-wrap:anywhere;
+          color:#f7ecff;font-size:1.24rem;font-weight:850;line-height:1.2;overflow-wrap:anywhere;
         }}
         .stApp .st-key-am_feature_signin_google {{
-          --tile-bg:#d9eaf8;--tile-ink:#203d5c;--tile-border:#94b5cf;
+          --tile-bg:#1b3452;--tile-ink:#e8f6ff;--tile-border:#5f8db3;
         }}
         .stApp .st-key-am_feature_signin_gmail {{
-          --tile-bg:#e9e0f5;--tile-ink:#3b2a5a;--tile-border:#b5a5ca;
+          --tile-bg:#392857;--tile-ink:#f6eaff;--tile-border:#8468aa;
         }}
 
+
+        /* Dark foreground surrounds the retained road photograph. */
+        .stApp [data-testid="stAppViewContainer"], .stApp[data-testid="stAppViewContainer"] {{
+          color:#eaf6f5;
+          background-color:#0b1925!important;
+          background-image:linear-gradient(90deg,rgba(9,24,34,.60),rgba(10,23,38,.90) 36%,rgba(11,24,38,.76) 66%,rgba(9,24,34,.52)),var(--am-road)!important;
+          background-size:cover,cover!important;background-position:center,center 43%!important;
+          background-attachment:fixed,fixed!important;
+        }}
+        .stApp [data-testid="stHeader"] {{
+          background-color:rgba(11,25,39,.92)!important;border-color:#324b5a!important;
+        }}
+        .stApp [data-testid="stVerticalBlockBorderWrapper"] {{
+          background:#162c3c!important;border-color:#3d5e71!important;
+        }}
+        .stApp .am-page-head {{
+          background:#18394b;border-left-color:#66cbb0;
+        }}
+        .stApp .am-page-head h2,.stApp .am-page-head p {{color:#ebf9ff!important;}}
+        .stApp .am-page-head .am-hero-kicker {{color:#a0e9d7!important;}}
+        .stApp [data-testid="stMain"] [data-baseweb="input"],.stApp [data-testid="stMain"] [data-baseweb="base-input"],
+        .stApp [data-testid="stMain"] [data-baseweb="select"] > div {{
+          background:#172b3f;color:#f0f7ff;border-color:#587385!important;
+        }}
+        .stApp [data-testid="stMain"] input,.stApp [data-testid="stMain"] textarea {{
+          color:#f5faff!important;-webkit-text-fill-color:#f5faff!important;
+        }}
+        .stApp [data-testid="stMain"] input::placeholder,.stApp [data-testid="stMain"] textarea::placeholder {{
+          color:#bacedb!important;-webkit-text-fill-color:#bacedb!important;opacity:1;
+        }}
+        .stApp [data-testid="stMain"] .stButton > button[kind="secondary"],
+        .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondary"] {{
+          background:#1d3d50;color:#f2fbff!important;border-color:#58798b!important;
+        }}
+        .stApp [data-testid="stMain"] .stButton > button[kind="secondary"] p,
+        .stApp [data-testid="stMain"] [data-testid="stBaseButton-secondary"] p {{
+          color:#f2fbff!important;
+        }}
+        .stApp [data-testid="stMain"] a {{color:#9be7d5;}}
+        .stApp [data-testid="stMain"] [data-testid="stLinkButton"] a {{
+          background:#1d3d50;color:#eefbff!important;border-color:#58798b!important;
+        }}
+        .stApp [data-testid="stMain"] [data-testid="stLinkButton"] a p {{color:#eefbff!important;}}
+        .stApp [data-testid="stMain"] .am-object-note {{text-wrap:pretty;}}
+        .stApp [data-testid="stMain"] [data-testid="stCaptionContainer"] code {{color:#eff8ff;}}
         .am-brand-lockup {{
             display:flex;align-items:center;gap:.65rem;color:#f1faf8;
             font-size:1rem;font-weight:800;letter-spacing:-.02em;
@@ -1805,7 +1853,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Refreshed navigation, clearer buttons, and compact location cards.")
+    st.caption("A new dark dashboard with color-coded tools and the same workshop directory.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2077,7 +2125,7 @@ def feature_heading(number: str, title: str, body: str = "") -> None:
 FEATURE_ART = (
     '<path d="M38 60a44 44 0 0 1 88 0H38Z"/><path d="M52 47l6 4m11-18 3 7m12-11v7m16 1-4 7m17 3-6 4M83 57l17-19"/><circle cx="82" cy="58" r="4" fill="currentColor"/><path d="M151 33l14 24h-28l14-24Zm0 8v6m0 5v1"/>',
     '<rect x="26" y="20" width="74" height="52" rx="9"/><circle cx="78" cy="36" r="5"/><path d="m34 64 18-18 17 15 9-8 13 11m22-20v6m10-13v20m10-31v42m10-34v26m10-20v14m10-10v6"/>',
-    '<path opacity=".45" d="M18 57l32-36 40 18 55-20 31 34M21 37l39 27 32-15 32 14 42-29M50 21l10 43m30-25 2 10m53-30-21 44"/><path d="M28 63c28 0 26-22 49-22 14 0 21 12 36 12h32" stroke-dasharray="4 6"/><circle cx="28" cy="63" r="5"/><path fill="currentColor" d="M146 31a10 10 0 0 0-10 10c0 6 7 14 10 18 3-4 10-12 10-18a10 10 0 0 0-10-10Z"/><circle cx="146" cy="41" r="3.5" fill="#cfece0" stroke="none"/>',
+    '<path opacity=".45" d="M18 57l32-36 40 18 55-20 31 34M21 37l39 27 32-15 32 14 42-29M50 21l10 43m30-25 2 10m53-30-21 44"/><path d="M28 63c28 0 26-22 49-22 14 0 21 12 36 12h32" stroke-dasharray="4 6"/><circle cx="28" cy="63" r="5"/><path fill="currentColor" d="M146 31a10 10 0 0 0-10 10c0 6 7 14 10 18 3-4 10-12 10-18a10 10 0 0 0-10-10Z"/><circle cx="146" cy="41" r="3.5" fill="#103b31" stroke="none"/>',
 )
 
 
