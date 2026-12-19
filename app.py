@@ -18,6 +18,7 @@ import smtplib
 import sqlite3
 import secrets
 import time
+from textwrap import wrap
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from pathlib import Path
@@ -1567,6 +1568,63 @@ def inject_css() -> None:
         .stApp [data-testid="stMain"] [data-testid="stLinkButton"] a p {{color:#eefbff!important;}}
         .stApp [data-testid="stMain"] .am-object-note {{text-wrap:pretty;}}
         .stApp [data-testid="stMain"] [data-testid="stCaptionContainer"] code {{color:#eff8ff;}}
+
+        .stApp [data-testid="stSidebar"] [data-testid="stForm"] {{
+          background:#1c3344!important;border:1px solid #587486!important;
+        }}
+        .stApp [data-testid="stSidebar"] [data-baseweb="input"],
+        .stApp [data-testid="stSidebar"] [data-baseweb="base-input"],
+        .stApp [data-testid="stSidebar"] [data-baseweb="input"] > div,
+        .stApp [data-testid="stSidebar"] [data-baseweb="select"] > div {{
+          background:#284757!important;color:#eefbff!important;border-color:#7696a4!important;
+        }}
+        .stApp [data-testid="stSidebar"] [data-baseweb="select"] *,
+        .stApp [data-testid="stSidebar"] [data-baseweb="input"] input,
+        .stApp [data-testid="stSidebar"] input {{
+          color:#eefbff!important;-webkit-text-fill-color:#eefbff!important;caret-color:#eefbff!important;
+        }}
+        .stApp [data-testid="stSidebar"] input::placeholder {{
+          color:#c3dce5!important;-webkit-text-fill-color:#c3dce5!important;opacity:1!important;
+        }}
+        .stApp [data-testid="stSidebar"] [data-baseweb="select"] svg {{
+          color:#eefbff!important;fill:#eefbff!important;
+        }}
+        .stApp [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button,
+        .stApp [data-testid="stSidebar"] [data-testid="stFormSubmitButton"] button p {{
+          color:#e8fcf5!important;-webkit-text-fill-color:#e8fcf5!important;background:#285950!important;
+        }}
+        .stApp [data-baseweb="popover"] [role="listbox"],
+        .stApp [data-baseweb="popover"] [role="option"] {{
+          background:#284757!important;color:#eefbff!important;
+        }}
+        .stApp [data-baseweb="popover"] [role="option"] * {{color:#eefbff!important;}}
+        .stApp [data-baseweb="popover"] [role="option"]:hover,
+        .stApp [data-baseweb="popover"] [role="option"][aria-selected="true"] {{
+          background:#365c6d!important;
+        }}
+        .stApp .st-key-am_feature_gps {{--tile-bg:#28354a;--tile-border:#687d9b;--tile-ink:#eff6ff;}}
+        .stApp .st-key-am_feature_location_status {{--tile-bg:#2d3d42;--tile-border:#748e89;--tile-ink:#ecf8f4;}}
+        .stApp .st-key-am_feature_workshop_notices {{--tile-bg:#293c45;--tile-border:#65858d;--tile-ink:#effbfc;}}
+        .stApp .st-key-am_feature_workshop_notices [data-testid="stAlertContainer"],
+        .stApp .st-key-am_feature_workshop_notices [data-testid="stAlert"] {{
+          background:#3a4648!important;border:1px solid #a48a5a!important;color:#fff4da!important;
+        }}
+        .stApp .st-key-am_feature_workshop_notices [data-testid="stAlertContainer"] p,
+        .stApp .st-key-am_feature_workshop_notices [data-testid="stAlert"] p {{
+          color:#fff4da!important;-webkit-text-fill-color:#fff4da!important;
+        }}
+        .stApp .st-key-am_feature_gps iframe {{background:#28354a!important;border-radius:9px;}}
+        .stApp .st-key-am_feature_location_status .am-location-chip {{color:#ecf8f4!important;}}
+        .stApp .st-key-am_feature_location_status [data-testid="stButton"] button,
+        .stApp .st-key-am_feature_gps [data-testid="stButton"] button,
+        .stApp .st-key-am_feature_workshop_notices [data-testid="stButton"] button {{
+          background:#345062!important;border-color:#7893a3!important;
+        }}
+        .stApp .st-key-am_feature_location_status [data-testid="stButton"] button *,
+        .stApp .st-key-am_feature_gps [data-testid="stButton"] button *,
+        .stApp .st-key-am_feature_workshop_notices [data-testid="stButton"] button * {{
+          color:#f6fbff!important;-webkit-text-fill-color:#f6fbff!important;
+        }}
         .am-brand-lockup {{
             display:flex;align-items:center;gap:.65rem;color:#f1faf8;
             font-size:1rem;font-weight:800;letter-spacing:-.02em;
@@ -1853,7 +1911,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("A new dark dashboard with color-coded tools and the same workshop directory.")
+    st.caption("Choose a text or illustrated answer in Breakdown Check. Workshop search stays inside the app.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2188,10 +2246,84 @@ def send_diagnosis_message(text_to_send: str) -> None:
         st.session_state.escalate_needed = True
 
 
+def build_diagnosis_card_images(answer: str, category: str, urgent: bool = False) -> List[str]:
+    """Render the actual diagnosis as offline SVG cards without calling an image provider."""
+    answer = re.sub(r"[\x00-\x08\x0b-\x0c\x0e-\x1f]", "", answer)
+    answer = re.sub(r"\[([^\]]+)\]\([^\s]+\)", r"\1", answer)
+    answer = answer.replace("**", "").replace("`", "")
+    rtl = has_urdu_script(answer)
+    max_width = 42 if rtl else 53
+    rows: List[str] = []
+    for paragraph in answer.splitlines():
+        paragraph = paragraph.strip()
+        if paragraph:
+            rows.extend(wrap(paragraph.removeprefix("### ").removeprefix("## ").removeprefix("- "),
+                             width=max_width, break_long_words=True, break_on_hyphens=False))
+    if not rows:
+        return []
+    paths = {
+        "battery": '<rect x="9" y="19" width="46" height="28" rx="5"/><path d="M19 13v6m25-6v6M20 33h9m-4.5-4.5v9M38 33h8"/>',
+        "overheating": '<path d="M27 13a5 5 0 0 1 10 0v22a11 11 0 1 1-10 0zM32 20v23m10-25h10m-10 8h8"/><circle cx="32" cy="44" r="3" fill="currentColor"/>',
+        "tyre": '<circle cx="32" cy="32" r="23"/><circle cx="32" cy="32" r="11"/><path d="M32 9v11m0 24v11M9 32h11m24 0h11"/>',
+        "brakes": '<circle cx="32" cy="32" r="20"/><path d="M32 21v13m0 7v1M9 15l-5 5v24l5 5m46-34 5 5v24l-5 5"/>',
+        "dashboard": '<path d="M10 46a22 22 0 0 1 44 0H10Zm8-11 5 3m9-14v7m14 3-5 4m-9 7 11-12"/><circle cx="32" cy="46" r="2"/>',
+    }
+    art = paths.get(category, paths["dashboard"])
+    accent = "#ffad9a" if urgent else "#99e2c8"
+    # Separate pages keep both long answers and safety details readable on narrow screens.
+    page_size = 9
+    pages: List[str] = []
+    for start in range(0, len(rows), page_size):
+        chunk = rows[start:start + page_size]
+        h = 145 + 32 * len(chunk)
+        x, anchor, direction = (690, "start", "rtl") if rtl else (34, "start", "ltr")
+        body = "".join(
+            f'<text x="{x}" y="{120 + i * 32}" text-anchor="{anchor}" direction="{direction}"'
+            f' unicode-bidi="plaintext">{escape(line)}</text>'
+            for i, line in enumerate(chunk)
+        )
+        kicker = "SAFETY FIRST" if urgent else "ILLUSTRATED AI CHECK"
+        page = 1 + start // page_size
+        total = (len(rows) + page_size - 1) // page_size
+        pages.append(
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="724" height="{h}" viewBox="0 0 724 {h}">'
+            f'<rect width="724" height="{h}" rx="20" fill="#172e3c"/>'
+            f'<g transform="translate(27,19) scale(.85)" color="{accent}" fill="none"'
+            f' stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">{art}</g>'
+            f'<g font-family="system-ui,Noto Sans Arabic,Noto Nastaliq Urdu,sans-serif" fill="#f4faff">'
+            f'<text x="93" y="48" font-size="22" font-weight="750" fill="{accent}">{kicker}</text>'
+            f'<text x="687" y="48" font-size="16" text-anchor="end">{page}/{total}</text>'
+            f'<path d="M32 78h660" stroke="#5d7c88"/><g font-size="22">{body}</g></g></svg>'
+        )
+    return pages
+
+
+def render_diagnosis_answer(history: List[Dict[str, Any]], image_answer: bool) -> None:
+    if not image_answer:
+        for turn in history:
+            render_whatsapp_chat_bubble(turn.get("role", "assistant"), turn.get("content", ""))
+        return
+    answer = next((t.get("content", "") for t in reversed(history) if t.get("role") == "assistant"), "")
+    if not answer:
+        return
+    category = st.session_state.get("last_visual_category", "dashboard")
+    urgent = bool(st.session_state.get("escalate_needed"))
+    for svg in build_diagnosis_card_images(str(answer), category, urgent):
+        st.image(svg, use_container_width=True)
+    st.caption("Illustrated AI guidance, not a verified diagnosis or repair procedure.")
+    with st.expander("Read the same answer as text"):
+        st.text(str(answer))
+
+
 def render_diagnosis() -> None:
     lang = st.session_state.ui_language
 
     section_header(TEXTS[lang]["nav_diag"], "01 / Driver workspace", "Describe the symptom or use a photo or voice note.", rtl=lang == "اردو (Urdu)")
+    answer_format = st.radio(
+        "Answer format", ["Text answer", "Image answer"], horizontal=True, key="diagnosis_answer_format",
+        help="Image answer draws illustrated cards from the AI response. No extra image service is needed.",
+    )
+    image_answer = answer_format == "Image answer"
     if st.session_state.demo_mode:
         st.caption("This walkthrough uses a sample symptom. No vehicle data is sent.")
         if st.button("Show example: engine overheating", type="primary", key="demo_check"):
@@ -2201,8 +2333,7 @@ def render_diagnosis() -> None:
                 {"role": "assistant", "content": "Pull over safely, switch off the engine, and turn on hazard lights. Do not open a hot radiator cap. Arrange professional help before driving again."},
             ]
         if st.session_state.chat_history:
-            for turn in st.session_state.chat_history:
-                render_whatsapp_chat_bubble(turn["role"], turn["content"])
+            render_diagnosis_answer(st.session_state.chat_history, image_answer)
             if st.button("Find a sample workshop", key="demo_find"):
                 st.session_state.page = "3. Find Mechanics & Map"
                 st.rerun()
@@ -2344,10 +2475,9 @@ def render_diagnosis() -> None:
 
         with st.container(key="am_feature_check_results"):
             feature_heading("3", "Check results", "Review before taking action.")
-            for turn in st.session_state.chat_history:
-                render_whatsapp_chat_bubble(turn.get("role", "assistant"), turn.get("content", ""))
+            render_diagnosis_answer(st.session_state.chat_history, image_answer)
 
-        if not st.session_state.escalate_needed:
+        if not image_answer and not st.session_state.escalate_needed:
             with st.expander("Illustrated explanation"):
                 render_visual_repair_diagram(st.session_state.last_visual_category, lang_mode=diag_lang_mode)
         b_c1, b_c2 = st.columns(2)
@@ -2369,15 +2499,19 @@ def render_diagnosis() -> None:
 
 def render_live_gps_setup_box() -> None:
     gps_html = """
-    <div style="font-family: 'Plus Jakarta Sans', sans-serif; padding: 2px 0;">
+    <style>
+      body { margin:0; background:#28354a; color:#eff6ff; }
+      .gps-note { color:#e6f4ff; font-size:13px; line-height:1.4; }
+    </style>
+    <div style="font-family:system-ui,sans-serif;padding:4px;">
       <button id="gpsBtn" type="button" onclick="requestBrowserGPS()" style="
-        background: #004d40; color: #ffffff; border: none; border-radius: 10px;
+        background:#3c6175;color:#f7fbff;border:1px solid #8caebd;border-radius:10px;
         padding: 10px 16px; font-weight: 700; font-size: 13.5px; cursor: pointer;
         box-shadow: 0 2px 8px rgba(0,77,64,0.18);">
         📍 Detect Current GPS
       </button>
-      <div id="gpsStatus" style="margin-top: 7px; font-size: 12.5px; color: #003d33; font-weight: 700;"></div>
-      <div id="gpsActionArea" style="margin-top: 4px; font-size: 12.5px;"></div>
+      <div id="gpsStatus" class="gps-note" style="margin-top:7px;font-weight:700;" aria-live="polite"></div>
+      <div id="gpsActionArea" class="gps-note" style="margin-top:4px;"></div>
     </div>
     <script>
     function setUrlCoords(lat, lon) {
@@ -2584,24 +2718,25 @@ def render_mechanics_and_map() -> None:
                zoom=12 if max_km <= 5 else 11 if max_km <= 10 else 10, height=340)
         st.caption("Blue: search location · Green: mapped workshops and tyre shops")
 
-    st.markdown("### Nearby workshops")
-    if live_osm_shops is None:
+    with st.container(key="am_feature_workshop_notices"):
+        st.markdown("### Nearby workshops")
+        if live_osm_shops is None:
+            if shops_to_show:
+                st.warning(f"The live OpenStreetMap data service is unavailable. Showing saved map listings from {snapshot_date}; contact details are not shown.")
+            elif snapshot_date:
+                st.warning(f"The live OpenStreetMap data service is unavailable. No saved listings within {max_km:g} km (snapshot: {snapshot_date}). Try a larger radius.")
+            else:
+                st.warning("The OpenStreetMap data service is unavailable right now. The map shows your search location only.")
+            st.button("Retry live search", key="retry_workshop_data")
+        elif not shops_to_show:
+            st.info(f"No workshops are mapped within {max_km:g} km of this point. Try a larger search radius.")
         if shops_to_show:
-            st.warning(f"The live OpenStreetMap data service is unavailable. Showing saved map listings from {snapshot_date}; contact details are not shown.")
-        elif snapshot_date:
-            st.warning(f"The live OpenStreetMap data service is unavailable. No saved listings within {max_km:g} km (snapshot: {snapshot_date}). Try a larger radius.")
-        else:
-            st.warning("The OpenStreetMap data service is unavailable right now. The map shows your search location only.")
-        st.button("Retry live search", key="retry_workshop_data")
-    elif not shops_to_show:
-        st.info(f"No workshops are mapped within {max_km:g} km of this point. Try a larger search radius.")
-    if shops_to_show:
-        count = len(shops_to_show)
-        st.caption(f"{count} mapped {'result' if count == 1 else 'results'} within {max_km:g} km · nearest first · straight-line distances")
-        st.markdown(
-            "Source: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). "
-            "Listings are not verified. Confirm services and availability before travelling."
-        )
+            count = len(shops_to_show)
+            st.caption(f"{count} mapped {'result' if count == 1 else 'results'} within {max_km:g} km · nearest first · straight-line distances")
+            st.markdown(
+                "Source: [© OpenStreetMap contributors](https://www.openstreetmap.org/copyright). "
+                "Listings are not verified. Confirm services and availability before travelling."
+            )
 
     total = len(shops_to_show)
     if total > 15 and not st.checkbox(f"Show all {total} results", key="workshop_show_all"):
