@@ -999,13 +999,6 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
         "https://overpass-api.de/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
     ]
-    default_photos = [
-        "https://images.unsplash.com/photo-1619642751034-765dfdf7c58e?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1530046339160-ce3e530c7d2f?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=800&q=80",
-        "https://images.unsplash.com/photo-1517524008697-84bbe3c3fd98?auto=format&fit=crop&w=800&q=80",
-    ]
-
     for ep in endpoints:
         try:
             data_bytes = f"data={quote_plus(overpass_query)}".encode("utf-8")
@@ -1027,7 +1020,7 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                     tags.get("name")
                     or tags.get("name:en")
                     or tags.get("operator")
-                    or f"Local Auto & Bike Workshop #{idx + 1}"
+                    or f"Unnamed map listing #{idx + 1}"
                 )
                 if name.lower() in seen_names:
                     continue
@@ -1046,26 +1039,25 @@ def fetch_free_osm_nearby_mechanics(lat: float, lon: float, radius_m: int = 1200
                     or tags.get("contact:mobile")
                     or ""
                 )
-                street = tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:city") or "Nearby Live GPS Area"
-                shop_kind = tags.get("shop", "auto_repair").replace("_", " ").title()
+                street = tags.get("addr:street") or tags.get("addr:suburb") or tags.get("addr:city") or ""
+                shop_kind = {
+                    "car_repair": "Car repair workshop",
+                    "motorcycle_repair": "Motorcycle repair workshop",
+                    "tyres": "Tyre shop",
+                }.get(tags.get("shop") or tags.get("craft"), "Workshop")
 
                 shops.append({
-                    "id": f"OSM-{el.get('id', idx)}",
+                    "id": f"OSM-{el.get('type', 'node')}-{el.get('id', idx)}",
                     "name": name,
-                    "province": "Live GPS Nearby (Free OSM)",
-                    "city": tags.get("addr:city", "Your Live GPS Area"),
+                    "city": tags.get("addr:city", ""),
                     "area": street,
                     "lat": s_lat_f,
                     "lon": s_lon_f,
                     "distance_km": haversine_km(lat, lon, s_lat_f, s_lon_f),
-                    "vehicle_types": ["Car", "Motorcycle / Bike", "Truck", "Bus"],
-                    "services": [shop_kind, "Roadside & Workshop Repair"],
+                    "services": [shop_kind],
                     "availability": tags.get("opening_hours", "Hours not listed"),
                     "phone": phone_raw,
                     "whatsapp": re.sub(r"[^\d]", "", str(tags.get("contact:whatsapp") or tags.get("whatsapp") or "")),
-                    "rating_label": "OpenStreetMap listing",
-                    "lead_mechanic": f"{shop_kind} Specialist",
-                    "photo_url": default_photos[idx % len(default_photos)],
                 })
 
             return sorted(shops, key=lambda x: x["distance_km"])
@@ -1097,26 +1089,67 @@ def build_google_maps_free_nearby_search(origin_coords: Optional[Tuple[float, fl
     return f"https://www.google.com/maps/search/?api=1&query={quote_plus(q)}"
 
 
-def build_whatsapp_sos_url(
-    shop_whatsapp: str,
+def build_workshop_contact_message(
     shop_name: str,
     vehicle: str,
-    issue_summary: str,
-    gps_coords: Optional[Tuple[float, float]],
-    landmark: str,
+    *,
+    issue_summary: str = "",
+    search_coords: Optional[Tuple[float, float]] = None,
+    search_label: str = "",
 ) -> str:
-    loc_part = f"https://maps.google.com/?q={gps_coords[0]},{gps_coords[1]}" if gps_coords else (landmark or "Pakistan")
-    text = (
-        f"Assalam-o-Alaikum {shop_name}, I found you on Asaan Mechanic's. "
-        f"My {vehicle} needs help. Issue: {issue_summary or 'Breakdown'}. "
-        f"My Location: {loc_part}"
-    )
-    clean_wa = re.sub(r"\D", "", shop_whatsapp)
-    if clean_wa.startswith("03"):
-        clean_wa = "92" + clean_wa[1:]
-    if clean_wa:
-        return f"https://wa.me/{clean_wa}?text={quote_plus(text)}"
-    return f"https://wa.me/?text={quote_plus(text)}"
+    lines = [
+        f"Assalam-o-Alaikum {shop_name}, I found your listing on Asaan Mechanic's.",
+        f"Can you help with my {vehicle}?",
+    ]
+    if issue_summary.strip():
+        lines.append(f"Issue: {issue_summary.strip()}")
+    if search_coords:
+        lat, lon = search_coords
+        label = search_label.strip()
+        prefix = f"Search location ({label})" if label else "Search location"
+        lines.append(f"{prefix}: https://maps.google.com/?q={lat},{lon}")
+    return "\n".join(lines)
+
+
+def build_whatsapp_draft_url(number: str, message: str) -> str:
+    if not re.fullmatch(r"(?:03\d{9}|923\d{9})", number):
+        raise ValueError("WhatsApp number is not listed in a supported format.")
+    clean_number = "92" + number[1:] if number.startswith("03") else number
+    return f"https://wa.me/{clean_number}?text={quote_plus(message)}"
+
+
+def render_whatsapp_contact(
+    shop: Dict[str, Any],
+    number: str,
+    vehicle: str,
+    issue_summary: str,
+    search_coords: Optional[Tuple[float, float]],
+    search_label: str,
+    key_prefix: str,
+) -> None:
+    with st.expander("Preview WhatsApp message"):
+        st.caption("Choose what to include. Nothing is sent automatically.")
+        share_location = st.checkbox(
+            "Include my selected search location", disabled=search_coords is None,
+            key=f"{key_prefix}_location",
+        )
+        share_issue = st.checkbox(
+            "Include my last issue description", disabled=not issue_summary.strip(),
+            key=f"{key_prefix}_issue",
+        )
+        message = build_workshop_contact_message(
+            str(shop["name"]), vehicle,
+            issue_summary=issue_summary if share_issue else "",
+            search_coords=search_coords if share_location else None,
+            search_label=search_label if share_location else "",
+        )
+        st.text(message)
+        if st.button("Prepare WhatsApp link", key=f"{key_prefix}_prepare"):
+            st.caption("Your selected details are included in the link. Review again in WhatsApp before sending.")
+            st.link_button(
+                "Open draft in WhatsApp", url=build_whatsapp_draft_url(number, message),
+                use_container_width=True,
+            )
 
 
 # ==============================================================================
@@ -1612,7 +1645,7 @@ def render_signin_screen() -> None:
 
     hero("Asaan Mechanic's", t["hero_badge"], t["hero_desc"], rtl=is_urdu)
     section_header(t["signin_title"], "Account access", t["signin_sub"], rtl=is_urdu)
-    st.caption("Workshop finder: search Pakistani cities, villages and landmarks, or use GPS.")
+    st.caption("Workshop finder: search Pakistani cities, villages and landmarks, or use GPS. Preview what you share before opening WhatsApp.")
 
     if os.getenv("ASAAN_ENABLE_DEMO") == "1" and st.button(
         "Open hackathon demo", type="primary", key="enter_demo"
@@ -2304,13 +2337,13 @@ def render_mechanics_and_map() -> None:
 
     map_rows = [{"lat": s["lat"], "lon": s["lon"], "name": s["name"]} for s in shops_to_show]
     if st.session_state.user_gps:
-        map_rows.insert(0, {"lat": st.session_state.user_gps[0], "lon": st.session_state.user_gps[1], "name": "You"})
+        map_rows.insert(0, {"lat": st.session_state.user_gps[0], "lon": st.session_state.user_gps[1], "name": "Search location"})
     if map_rows:
         st.map(pd.DataFrame(map_rows), latitude="lat", longitude="lon", zoom=12 if st.session_state.user_gps else 5)
 
     if shops_to_show:
         st.markdown("### Nearby workshops")
-        st.caption("Listed in OpenStreetMap. Call ahead to confirm hours and availability.")
+        st.caption("Map listings are unverified. Confirm services, hours and availability directly.")
 
     last_issue = ""
     for msg in reversed(st.session_state.chat_history):
@@ -2318,7 +2351,7 @@ def render_mechanics_and_map() -> None:
             last_issue = msg.get("content", "")
             break
 
-    for s in shops_to_show:
+    for idx, s in enumerate(shops_to_show):
         with st.container(border=True):
             sample = s.get("directory_sample", False)
             c_det, c_act = st.columns([2, 1])
@@ -2326,7 +2359,9 @@ def render_mechanics_and_map() -> None:
                 st.subheader(str(s["name"]))
                 dist = f"{s['distance_km']:.1f} km · " if "distance_km" in s else ""
                 st.caption(dist + ("Unverified directory listing" if sample else "OpenStreetMap listing"))
-                st.text(f"{s['city']} · {s['area']}")
+                area_parts = dict.fromkeys(value for value in (s.get("city"), s.get("area")) if value)
+                if area_parts:
+                    st.text(" · ".join(area_parts))
                 st.text(", ".join(s["services"]))
             with c_act:
                 if sample:
@@ -2340,11 +2375,11 @@ def render_mechanics_and_map() -> None:
                     st.caption("Phone number not listed")
                 whatsapp = str(s.get("whatsapp") or "")
                 if re.fullmatch(r"(?:03\d{9}|923\d{9})", whatsapp):
-                    st.link_button("Draft WhatsApp SOS", url=build_whatsapp_sos_url(
-                        whatsapp, s["name"], st.session_state.vehicle_type,
-                        last_issue, st.session_state.user_gps, custom_spot,
-                    ), use_container_width=True)
-                    st.caption("WhatsApp opens a draft with your location and issue. Review before sending.")
+                    render_whatsapp_contact(
+                        s, whatsapp, st.session_state.vehicle_type, str(last_issue or ""),
+                        st.session_state.user_gps, st.session_state.gps_label,
+                        key_prefix=f"contact_{idx}_{s.get('id', 'mapped')}",
+                    )
                 st.link_button("Get directions", url=build_google_maps_directions_url(
                     s["lat"], s["lon"], st.session_state.user_gps, custom_spot,
                 ), use_container_width=True)
