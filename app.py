@@ -23,7 +23,7 @@ from email.mime.text import MIMEText
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.error import HTTPError
-from urllib.parse import quote, quote_plus
+from urllib.parse import quote_plus
 from urllib.request import Request, urlopen
 
 import pandas as pd
@@ -80,12 +80,6 @@ ROADSIDE_SCENE = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 570 300
 <path d="M44 23a8 8 0 0 0-10 10l-9 9a3 3 0 0 0 4 4l9-9a8 8 0 0 0 10-10l-4 4-4-4Z" fill="#76e8cf"/>
 </g>
 </svg>"""
-ROADSIDE_WALLPAPER = quote("""<svg xmlns="http://www.w3.org/2000/svg" width="470" height="290" viewBox="0 0 470 290">
-<g fill="none" stroke="#75caba" stroke-opacity=".19" stroke-width="1.2">
-<path d="M0 65 115 90l100-59 135 43 120-21M0 230l100-54 130 26 106-83 134 36M86 0l28 90-14 86 52 114M280 0l-65 31 15 171 64 88M419 0l-69 74-14 45 18 171"/>
-</g><path d="M115 90c40-2 64 44 112 46 48 3 58-35 109-17" fill="none" stroke="#ffbd74" stroke-opacity=".32" stroke-width="2" stroke-dasharray="4 8"/>
-<circle cx="115" cy="90" r="4" fill="#84dccd" fill-opacity=".45"/><circle cx="336" cy="119" r="4" fill="#ffbd74" fill-opacity=".5"/>
-</svg>""", safe="")
 
 
 def render_roadside_hero(kicker: str, body: str, *, rtl: bool = False) -> None:
@@ -1652,13 +1646,16 @@ def inject_css() -> None:
           background:#315675!important;
         }}
 
-        /* Road-network motif over the retained road photograph, behind content. */
+        /* Clean slate canvas: illustrations belong in the banners, not behind controls. */
         .stApp [data-testid="stAppViewContainer"], .stApp[data-testid="stAppViewContainer"] {{
-          color:#eaf6f5;
-          background-color:#0b1925!important;
-          background-image:linear-gradient(120deg,rgba(9,24,34,.55),rgba(10,23,38,.87) 43%,rgba(11,24,38,.75)),url("data:image/svg+xml,{ROADSIDE_WALLPAPER}"),var(--am-road)!important;
-          background-size:cover,470px 290px,cover!important;background-position:center,right bottom,center 43%!important;
-          background-attachment:fixed,fixed,fixed!important;background-repeat:no-repeat,repeat,no-repeat!important;
+          color:#eef6fa;
+          background-color:#101d2c!important;
+          background-image:
+            radial-gradient(ellipse at 0% 5%,#1c3644 0%,transparent 43%),
+            radial-gradient(ellipse at 100% 90%,#23374c 0%,transparent 46%),
+            linear-gradient(155deg,#172736 0%,#101d2c 55%,#13263a 100%)!important;
+          background-size:cover!important;background-position:center!important;
+          background-attachment:fixed!important;background-repeat:no-repeat!important;
         }}
         .stApp [data-testid="stHeader"] {{
           background-color:rgba(11,25,39,.92)!important;border-color:#324b5a!important;
